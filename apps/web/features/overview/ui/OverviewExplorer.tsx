@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Gauge, Globe, RefreshCcw } from 'lucide-react';
+import { Gauge, RefreshCcw } from 'lucide-react';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
@@ -91,7 +91,8 @@ export function OverviewExplorer() {
   }, [operationsQuery.data?.statusBreakdown]);
 
   const topRegions = operationsQuery.data?.regions ?? [];
-  const clusterNodes = operationsQuery.data?.nodes ?? [];
+  const sdkVersions = operationsQuery.data?.sdkVersions ?? [];
+  const statusTotal = operationsQuery.data?.totals.requests ?? 0;
 
   if (!activeProjectId) {
     return (
@@ -282,31 +283,35 @@ export function OverviewExplorer() {
               </table>
             </div>
 
-            <div className="bg-surface-container p-5 border border-outline-variant rounded-lg">
+            <section aria-labelledby="status-breakdown-heading" className="bg-surface-container p-5 border border-outline-variant rounded-lg">
               <div className="mb-4">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Status Breakdown</h3>
+                <h3 id="status-breakdown-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">Status Breakdown</h3>
               </div>
-              <div className="flex flex-col gap-5">
-                <div className="relative w-32 h-32 mx-auto">
-                  <div
-                    className="absolute inset-0 rounded-full"
-                    style={{
-                      background: `conic-gradient(#ff4500 0 ${statusModel.ok}%, #f59e0b ${statusModel.ok}% ${statusModel.ok + statusModel.client}%, #737373 ${statusModel.ok + statusModel.client}% ${statusModel.ok + statusModel.client + statusModel.redirect}%, #ef4444 ${statusModel.ok + statusModel.client + statusModel.redirect}% 100%)`,
-                    }}
-                  />
-                  <div className="absolute inset-3.5 bg-surface-container rounded-full flex items-center justify-center flex-col">
-                    <span className="text-xs font-mono font-bold text-white">100%</span>
-                    <span className="text-[8px] text-secondary uppercase tracking-tighter">Total</span>
+              {statusTotal === 0 ? (
+                <div className="h-40 grid place-items-center text-secondary text-sm">No requests in this timeframe.</div>
+              ) : (
+                <div className="flex flex-col gap-5">
+                  <div className="relative w-32 h-32 mx-auto">
+                    <div
+                      className="absolute inset-0 rounded-full"
+                      style={{
+                        background: `conic-gradient(#ff4500 0 ${statusModel.ok}%, #f59e0b ${statusModel.ok}% ${statusModel.ok + statusModel.client}%, #737373 ${statusModel.ok + statusModel.client}% ${statusModel.ok + statusModel.client + statusModel.redirect}%, #ef4444 ${statusModel.ok + statusModel.client + statusModel.redirect}% 100%)`,
+                      }}
+                    />
+                    <div className="absolute inset-3.5 bg-surface-container rounded-full flex items-center justify-center flex-col">
+                      <span className="text-xs font-mono font-bold text-white">{formatCount(statusTotal)}</span>
+                      <span className="text-[8px] text-secondary uppercase tracking-tighter">Requests</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                    <StatusRow dot="bg-primary" label="2XX OK" value={`${statusModel.ok.toFixed(1)}%`} />
+                    <StatusRow dot="bg-tertiary" label="4XX CLIENT" value={`${statusModel.client.toFixed(1)}%`} />
+                    <StatusRow dot="bg-secondary" label="3XX REDIRECT" value={`${statusModel.redirect.toFixed(1)}%`} />
+                    <StatusRow dot="bg-error" label="5XX SERVER" value={`${statusModel.server.toFixed(1)}%`} />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                  <StatusRow dot="bg-primary" label="200 OK" value={`${statusModel.ok.toFixed(1)}%`} />
-                  <StatusRow dot="bg-tertiary" label="4XX REQ" value={`${statusModel.client.toFixed(1)}%`} />
-                  <StatusRow dot="bg-secondary" label="3XX RED" value={`${statusModel.redirect.toFixed(1)}%`} />
-                  <StatusRow dot="bg-error" label="5XX ERR" value={`${statusModel.server.toFixed(1)}%`} />
-                </div>
-              </div>
-            </div>
+              )}
+            </section>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pb-10">
@@ -340,37 +345,23 @@ export function OverviewExplorer() {
               </div>
             </div>
 
-            <div className="md:col-span-4 bg-surface-container border border-outline-variant p-5 flex flex-col justify-between rounded-lg">
-              <div>
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-white mb-4">Cluster Health</h3>
-                <div className="space-y-3">
-                  {clusterNodes.slice(0, 4).map((item) => (
-                    <div key={item.nodeId} className="flex items-center justify-between p-2 bg-app border border-outline-variant">
-                      <span className="text-[11px] font-mono text-secondary">{item.nodeId}</span>
-                      {item.status === 'ok' ? (
-                        <Activity className="w-3.5 h-3.5 text-primary" />
-                      ) : (
-                        <AlertTriangle className="w-3.5 h-3.5 text-tertiary" />
-                      )}
-                    </div>
-                  ))}
-                  {clusterNodes.length === 0 ? (
-                    <div className="text-[11px] font-mono text-secondary p-2 bg-app border border-outline-variant">No node health data in selected range.</div>
-                  ) : null}
-                </div>
+            <section aria-labelledby="sdk-versions-heading" className="md:col-span-4 bg-surface-container border border-outline-variant p-5 rounded-lg">
+              <div className="flex items-center justify-between mb-4">
+                <h3 id="sdk-versions-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">SDK Versions</h3>
+                <span className="text-[10px] text-secondary font-mono">Requests by SDK</span>
               </div>
-
-              <div className="mt-6">
-                <div className="text-[10px] text-secondary uppercase font-bold mb-2">Resource Utilization</div>
-                <div className="flex items-center gap-4">
-                  <UtilRow label="CPU" value={Math.min(95, Math.round(summary.apdex * 70 + 20))} tone="bg-primary" />
-                  <UtilRow label="MEM" value={Math.min(98, Math.round(summary.errorRate * 4 + 58))} tone="bg-tertiary" />
-                </div>
-                <div className="mt-4 text-[10px] text-secondary font-mono flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5" /> {series.length} telemetry buckets ingested
-                </div>
+              <div className="space-y-3">
+                {sdkVersions.slice(0, 5).map((item) => (
+                  <div key={item.version} className="flex items-center justify-between p-2 bg-app border border-outline-variant text-[11px] font-mono">
+                    <span className="text-white">{item.version}</span>
+                    <span className="text-secondary">{formatCount(item.requests)} req · {item.errorRate.toFixed(2)}% err</span>
+                  </div>
+                ))}
+                {sdkVersions.length === 0 ? (
+                  <div className="h-40 grid place-items-center text-secondary text-sm">No SDK traffic in this timeframe.</div>
+                ) : null}
               </div>
-            </div>
+            </section>
           </div>
         </>
       ) : null}
@@ -422,20 +413,6 @@ function StatusRow({ dot, label, value }: { dot: string; label: string; value: s
       <div className="flex flex-col">
         <span className="text-[10px] text-secondary font-bold">{label}</span>
         <span className="text-[12px] font-mono text-white">{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function UtilRow({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div className="flex-1">
-      <div className="flex justify-between text-[10px] mb-1">
-        <span className="text-secondary">{label}</span>
-        <span className="text-white">{value}%</span>
-      </div>
-      <div className="w-full h-1 bg-surface-container-high rounded-full">
-        <div className={`h-full ${tone}`} style={{ width: `${value}%` }} />
       </div>
     </div>
   );

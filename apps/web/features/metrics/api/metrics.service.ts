@@ -46,13 +46,12 @@ export interface OperationsMetricsResponse {
     errorRate: number;
     avgLatency: number;
   }>;
-  nodes: Array<{
-    nodeId: string;
-    source: string;
+  /** Traffic per SDK version reported by ingest batches. */
+  sdkVersions: Array<{
+    version: string;
     requests: number;
     errorRate: number;
     avgLatency: number;
-    status: 'ok' | 'warning' | 'critical';
   }>;
   generatedAt: string;
 }

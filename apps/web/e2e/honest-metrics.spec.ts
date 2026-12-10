@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { createProjectAndKeyViaUi, ingest, registerViaUi, selectProject } from './helpers';
+
+// KI-43: every number on screen comes from real data, and empty data looks empty.
+
+test('a project with no data shows empty states, not made-up numbers', async ({ page }) => {
+  await registerViaUi(page);
+
+  await page.goto('/overview');
+  const status = page.getByRole('region', { name: 'Status Breakdown' });
+  await expect(status.getByText('No requests in this timeframe.')).toBeVisible();
+  await expect(status.getByText('100%')).toHaveCount(0);
+  await expect(page.getByText(/Resource Utilization|Cluster Health/i)).toHaveCount(0);
+  await expect(page.getByText(/^CPU$|^MEM$/)).toHaveCount(0);
+
+  await page.goto('/live-traffic');
+  await expect(page.getByText('Request Velocity', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(/Compute Load|Detection Confidence|CORE v2/i)).toHaveCount(0);
+
+  await page.goto('/analytics');
+  await expect(page.getByText(/Web Analytics/).first()).toBeVisible();
+  await expect(page.getByText('GOOD', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/System Health/i)).toHaveCount(0);
+  await expect(page.getByText(/Current Visitors|Active now|Bounce Rate|vs prev period/i)).toHaveCount(0);
+  await expect(page.getByText('No data', { exact: true })).toHaveCount(3); // TTFB, FCP, LCP
+
+  await page.goto('/keys');
+  await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+  await expect(page.getByText(/Network Health|KEY_GOVERNANCE/i)).toHaveCount(0);
+});
+
+test('with traffic, the overview shows request share per SDK version', async ({ page }) => {
+  await registerViaUi(page);
+  const projectName = `Sdk ${Date.now()}`;
+  const apiKey = await createProjectAndKeyViaUi(page, projectName);
+  await selectProject(page, projectName);
+  await ingest(page.request, apiKey, [
+    { endpoint: '/a' },
+    { endpoint: '/b', statusCode: 500 },
+  ]);
+
+  await page.goto('/overview');
+  const versions = page.getByRole('region', { name: 'SDK Versions' });
+  await expect(async () => {
+    await page.reload();
+    await expect(versions.getByText('1.0.0')).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 45_000 });
+  await expect(versions.getByText('2 req · 50.00% err')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Status Breakdown' }).getByText('No requests in this timeframe.')).toHaveCount(0);
+});

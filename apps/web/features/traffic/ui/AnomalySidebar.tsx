@@ -12,16 +12,14 @@ interface AnomalySidebarProps {
 }
 
 export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, isGeoLoading }: AnomalySidebarProps) {
-  const confidence = insights.length > 0 ? Math.min(99.9, 90 + insights.length * 1.1) : 94.2;
-
   return (
     <aside className="w-full lg:w-80 xl:w-96 flex flex-col bg-surface-container border-t lg:border-t-0 lg:border-l border-outline-variant">
       <div className="p-3 sm:p-4 border-b border-outline-variant flex items-center justify-between gap-3">
         <span className="text-[10px] font-bold text-white uppercase tracking-widest flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
-          AI Anomaly Detection
+          Anomaly Detection
         </span>
-        <span className="text-[8px] bg-surface-container-high px-1.5 py-0.5 text-secondary rounded">CORE v2.4</span>
+        <span className="text-[8px] text-secondary">p99 vs 30-min baseline</span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 custom-scrollbar">
@@ -65,14 +63,7 @@ export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, is
       </div>
 
       <div className="p-4 bg-app border-t border-outline-variant">
-        <div className="flex items-center justify-between text-[10px] text-secondary mb-2">
-          <span>DETECTION CONFIDENCE</span>
-          <span className="text-white">{confidence.toFixed(1)}%</span>
-        </div>
-        <div className="w-full h-1 bg-surface-container-high">
-          <div className="h-full bg-primary" style={{ width: `${confidence}%` }}></div>
-        </div>
-        <div className="mt-2 text-[9px] font-mono text-muted">
+        <div className="text-[9px] font-mono text-muted">
           WebSocket: {isSocketConnected ? 'CONNECTED' : 'DISCONNECTED'}
         </div>
       </div>

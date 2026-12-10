@@ -3,12 +3,10 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react';
-import Link from 'next/link';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { keysService } from '../api/keys.service';
-import { ROUTES } from '@/shared/routes/routes';
 
 export function ApiKeysSection() {
   const queryClient = useQueryClient();
@@ -125,9 +123,7 @@ export function ApiKeysSection() {
   };
 
   const totalKeys = statsQuery.data?.totalKeys ?? 0;
-  const criticalProjects = statsQuery.data?.criticalProjects ?? 0;
-  const healthyRate = statsQuery.data?.healthyRate ?? 100;
-  const staleKeys = statsQuery.data?.staleKeys ?? 0;
+  const createdInWindow = statsQuery.data?.createdInWindow ?? 0;
 
   return (
     <section className="space-y-10">
@@ -322,35 +318,13 @@ export function ApiKeysSection() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
-          <div className="text-secondary uppercase text-[10px] font-bold tracking-[0.2em] mb-4">Network Health</div>
-          <div className="text-4xl font-mono font-bold mb-2">{healthyRate.toFixed(2)}%</div>
-          <p className="text-xs text-secondary">Key hygiene health in {timeframe} window. {staleKeys} stale key(s) detected.</p>
-        </div>
-
-        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
-          <div className="text-secondary uppercase text-[10px] font-bold tracking-[0.2em] mb-4">Keys Provisioned</div>
-          <div className="text-4xl font-mono font-bold mb-2">{totalKeys}</div>
-          <p className="text-xs text-secondary">{criticalProjects} critical project(s), {Math.max(0, (statsQuery.data?.projectScopeCount ?? groupedKeys.length) - criticalProjects)} non-prod project(s).</p>
-        </div>
-
-        <div className="bg-primary rounded-xl p-6 text-on-primary relative overflow-hidden">
-          <div className="text-black/70 uppercase text-[10px] font-bold tracking-[0.2em] mb-4">Subscription Plan</div>
-          <div className="text-2xl font-bold mb-1">KEY_GOVERNANCE</div>
-          <p className="text-sm font-medium mb-4">{statsQuery.data?.createdInWindow ?? 0} key(s) created in selected window.</p>
-          <Link href={ROUTES.dashboard.billing} className="block w-full py-2 bg-black text-white text-xs font-bold rounded uppercase tracking-widest text-center">Manage Billing</Link>
-        </div>
+      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
+        <div className="text-secondary uppercase text-[10px] font-bold tracking-[0.2em]">Active keys</div>
+        <div className="text-4xl font-mono font-bold">{totalKeys}</div>
+        <p className="text-xs text-secondary">
+          Across {groupedKeys.length} project(s). {createdInWindow} created in the last {timeframe}.
+        </p>
       </div>
-
-      <footer className="pt-8 border-t border-outline-variant flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center text-secondary text-[10px] font-mono uppercase tracking-[0.2em]">
-        <div>ApexMonitor Systems 2024</div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href={ROUTES.dashboard.logs} className="hover:text-white transition-colors">API Status</Link>
-          <Link href={ROUTES.dashboard.insights} className="hover:text-white transition-colors">Insights</Link>
-          <Link href={ROUTES.dashboard.settings} className="hover:text-white transition-colors">Security</Link>
-        </div>
-      </footer>
 
       {projectDialogOpen ? (
         <DialogShell title="Create Project" onClose={() => setProjectDialogOpen(false)}>

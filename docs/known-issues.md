@@ -25,15 +25,6 @@ _None open._
 
 ## P1
 
-### KI-43 Dashboard shows made-up numbers
-- Overview › Cluster Health › Resource Utilization: CPU = `apdex*70+20`, MEM = `errorRate*4+58` (`features/overview/ui/OverviewExplorer.tsx`). Shows "CPU 90% / MEM 58%" with zero data.
-- Overview › Cluster Health "nodes" are Mongo logs grouped by `sdkVersion` and renamed `edge-<version>-n` (`metrics.repository.ts` `nodesAgg`).
-- Live Traffic › Compute Load = `avgLatency*0.7` capped at 99.9 (`features/traffic/ui/LiveThroughputCard.tsx`); Detection Confidence is a constant 94.2 or `90+1.1×insights` (`AnomalySidebar.tsx`); "CORE v2.4" badge.
-- Overview › Status Breakdown ring always reads "100%" and renders fully red (5xx colour) when there is no data.
-- Web Analytics shows "GOOD" web vitals and a non-empty sparkline at 0 page views; "System Health: Optimal" badge.
-- Keys: "Network health 100.00%" with no keys, 0.00% with one key created seconds ago; plan box titled `KEY_GOVERNANCE`.
-**Fix:** remove widgets with no real data source (or wire real ones); every metric shows an explicit empty state when there's no data.
-
 ### KI-25 Trace waterfall spans are invented
 `modules/traces/traces.repository.ts` builds four spans for every request log ("Application Handler" / `app-service`, "Database Query" / `postgres`, "Response Transfer" / `edge-network`) with durations derived from the log's latency. Requests that never touch a database show a Postgres span. There are no real spans, parent/child relationships or propagation (the `traceId` is the server `reqId`).
 **Fix:** until OTLP ingest (plan 4c) lands, show a single "request" span and label the page "Request detail", not "Trace".

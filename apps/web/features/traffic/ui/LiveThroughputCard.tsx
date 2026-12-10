@@ -70,7 +70,7 @@ export function LiveThroughputCard({
   const requestVelocity = liveRps ?? summary?.rps ?? 0;
   const avgLatency = summary?.avgLatency ?? 0;
   const errorRate = liveErrorRate ?? summary?.errorRate ?? 0;
-  const computeLoad = Math.min(99.9, Math.max(12, avgLatency * 0.7));
+  const totalRequests = summary?.totalRequests ?? 0;
 
   return (
     <section className="flex-1 bg-surface min-w-0 border-r border-outline-variant flex flex-col">
@@ -97,10 +97,10 @@ export function LiveThroughputCard({
           accent="text-tertiary"
         />
         <StatTile
-          title="Compute Load"
-          value={computeLoad.toFixed(1)}
-          unit="GZ"
-          delta={`${Math.min(99, Math.round(computeLoad * 0.75))}% CAP`}
+          title="Requests"
+          value={totalRequests.toLocaleString('en-US')}
+          unit="REQ"
+          delta="IN TIMEFRAME"
           accent="text-white"
         />
       </div>

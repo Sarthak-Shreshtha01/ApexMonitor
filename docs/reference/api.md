@@ -170,7 +170,7 @@ All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|
 |---|---|---|
 | GET | `/overview` | Totals, error rate, latency summary, Apdex |
 | GET | `/latency` | Latency percentiles over time / per endpoint |
-| GET | `/operations` | Per-endpoint operations table |
+| GET | `/operations` | `{totals:{requests,errors}, statusBreakdown, regions[], sdkVersions:[{version,requests,errorRate,avgLatency}]}` from raw logs |
 
 ## Logs: `/api/v1/logs`
 

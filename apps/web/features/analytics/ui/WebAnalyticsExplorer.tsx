@@ -1,7 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
-import { CheckCircle2, RefreshCcw } from 'lucide-react';
+import { RefreshCcw } from 'lucide-react';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useRumAnalytics } from '@/features/analytics/hooks/useAnalytics';
@@ -24,25 +23,6 @@ export function WebAnalyticsExplorer() {
   const devices = analytics.devices.data ?? [];
   const geo = analytics.geo.data ?? [];
   const referrers = analytics.referrers.data ?? [];
-
-  const health = useMemo(() => {
-    if (!overview) return { label: 'NO_DATA', tone: 'text-zinc-400 border-zinc-500/30 bg-zinc-500/10' };
-
-    const poorVitals = [overview.avg_ttfb_ms > 1800, overview.avg_fcp_ms > 3000, overview.avg_lcp_ms > 4000].filter(Boolean).length;
-    if (poorVitals >= 2) {
-      return { label: 'DEGRADED', tone: 'text-error border-error/50 bg-error/10' };
-    }
-
-    if (poorVitals === 1) {
-      return { label: 'WATCH', tone: 'text-amber-500 border-amber-500/50 bg-amber-500/10' };
-    }
-
-    return { label: 'OPTIMAL', tone: 'text-emerald-500 border-emerald-500/50 bg-emerald-500/10' };
-  }, [overview]);
-
-  const activeVisitors = useMemo(() => {
-    return Math.max(0, Math.round((overview?.unique_sessions ?? 0) / (timeframe === '1h' ? 12 : timeframe === '6h' ? 24 : timeframe === '24h' ? 48 : 96)));
-  }, [overview?.unique_sessions, timeframe]);
 
   if (!activeProjectId) {
     return (
@@ -83,13 +63,13 @@ export function WebAnalyticsExplorer() {
         {analytics.isError ? <div className="bg-red-500/10 border border-red-500/40 p-4 rounded text-red-300 text-sm">Failed to load analytics APIs.</div> : null}
 
         <GlobalPulseCards
-          activeVisitors={activeVisitors}
           pageViews={overview?.page_views ?? 0}
           uniqueVisitors={overview?.unique_visitors ?? 0}
           uniqueSessions={overview?.unique_sessions ?? 0}
         />
 
         <CoreWebVitals
+          hasData={(overview?.page_views ?? 0) > 0}
           ttfbMs={overview?.avg_ttfb_ms ?? 0}
           fcpMs={overview?.avg_fcp_ms ?? 0}
           lcpMs={overview?.avg_lcp_ms ?? 0}
@@ -104,10 +84,6 @@ export function WebAnalyticsExplorer() {
         </section>
       </div>
 
-      <div className={`fixed bottom-6 right-6 flex items-center gap-3 px-4 py-2 backdrop-blur-md rounded-lg shadow-lg z-50 border ${health.tone}`}>
-        <CheckCircle2 className="w-4 h-4" />
-        <span className="text-[10px] font-mono font-bold uppercase tracking-widest">System Health: {health.label}</span>
-      </div>
     </div>
   );
 }

@@ -62,6 +62,14 @@ describe('ingest → workers → query APIs (real stack)', () => {
     expect(ops.body.data.totals.requests).toBe(5);
   });
 
+  it('GET /metrics/operations reports SDK versions as such, not as made-up "nodes" (KI-43)', async () => {
+    const ops = await api('GET', `/api/v1/metrics/operations?projectId=${t.projectId}`, { token: t.accessToken });
+    expect(ops.body.data).not.toHaveProperty('nodes');
+    expect(ops.body.data.sdkVersions).toEqual([
+      { version: '1.2.3', requests: 5, errorRate: 40, avgLatency: expect.any(Number) },
+    ]);
+  });
+
   it('GET /logs filters by status class, method, endpoint and search, and paginates', async () => {
     const q = (s: string) => api('GET', `/api/v1/logs?projectId=${t.projectId}${s}`, { token: t.accessToken });
     expect((await q('')).body.data).toMatchObject({ total: 5, summary: { total: 5, errorRate: 40 } });

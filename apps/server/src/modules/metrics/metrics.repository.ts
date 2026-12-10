@@ -143,7 +143,7 @@ export class MetricsRepository {
   async getOperations(query: MetricsQuery) {
     const from = this.timeframeToDate(query.timeframe);
 
-    const [statusAgg, regionsAgg, nodesAgg] = await Promise.all([
+    const [statusAgg, regionsAgg, sdkVersionsAgg] = await Promise.all([
       ApiLog.aggregate([
         { $match: { projectId: query.projectId, timestamp: { $gte: from } } },
         {
@@ -237,24 +237,15 @@ export class MetricsRepository {
           avgLatency: Number(Number(row.avgLatency ?? 0).toFixed(2)),
         };
       }),
-      nodes: nodesAgg.map((row, index) => {
+      // Traffic per SDK version (from the ingest batch's sdkVersion). Useful when rolling out an SDK upgrade.
+      sdkVersions: sdkVersionsAgg.map((row) => {
         const requests = Number(row.requests ?? 0);
         const errors = Number(row.errors ?? 0);
-        const errorRate = requests > 0 ? (errors / requests) * 100 : 0;
-        const avgLatency = Number(Number(row.avgLatency ?? 0).toFixed(2));
-        const status = errorRate >= 12 || avgLatency >= 1200
-          ? 'critical'
-          : errorRate >= 4 || avgLatency >= 650
-            ? 'warning'
-            : 'ok';
-
         return {
-          nodeId: `edge-${String(row._id ?? 'unknown').replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}-${index + 1}`,
-          source: String(row._id ?? 'unknown'),
+          version: String(row._id ?? 'unknown'),
           requests,
-          errorRate: Number(errorRate.toFixed(2)),
-          avgLatency,
-          status,
+          errorRate: requests > 0 ? Number(((errors / requests) * 100).toFixed(2)) : 0,
+          avgLatency: Number(Number(row.avgLatency ?? 0).toFixed(2)),
         };
       }),
       generatedAt: new Date().toISOString(),
