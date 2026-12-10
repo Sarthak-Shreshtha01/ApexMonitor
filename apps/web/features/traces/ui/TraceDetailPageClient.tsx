@@ -24,14 +24,14 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
   }
 
   if (traceQuery.isLoading) {
-    return <div className="p-8 text-secondary">Loading trace details...</div>;
+    return <div className="p-8 text-secondary">Loading request details...</div>;
   }
 
   if (traceQuery.isError || !traceQuery.data) {
     return (
       <div className="p-8">
         <div className="max-w-xl bg-surface-container-low border border-outline-variant/20 rounded-2xl p-6">
-          <h1 className="text-2xl font-bold text-white mb-2">Trace Not Found</h1>
+          <h1 className="text-2xl font-bold text-white mb-2">Request Not Found</h1>
           <p className="text-sm text-secondary mb-4">This trace is unavailable or does not belong to your project.</p>
           <Link href={ROUTES.dashboard.traces} className="text-primary text-sm font-bold hover:underline">Back to Traces</Link>
         </div>
@@ -46,7 +46,7 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
     <div className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] uppercase tracking-widest text-secondary">Trace ID</p>
+          <p className="text-[11px] uppercase tracking-widest text-secondary">Request Detail</p>
           <h1 className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight break-all">{trace.traceId}</h1>
           <p className="text-sm text-secondary mt-2">{trace.method} {trace.endpoint}</p>
         </div>
@@ -85,6 +85,10 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
               );
             })}
           </div>
+          <p className="px-5 py-3 border-t border-outline-variant/10 text-[11px] text-secondary">
+            Only the request itself is recorded. Breakdowns into database, cache or downstream calls need
+            distributed tracing (OpenTelemetry), which isn&apos;t supported yet.
+          </p>
         </section>
 
         <aside className="xl:col-span-4 bg-surface-container-lowest border border-outline-variant/15 rounded-2xl p-4 sm:p-5 space-y-5">

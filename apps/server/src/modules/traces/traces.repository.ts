@@ -69,62 +69,24 @@ export class TracesRepository {
     const log = await ApiLog.findOne({ projectId, reqId: traceId }).lean<IApiLog | null>();
     if (!log) return null;
 
-    const dbMs = Math.max(1, Math.round(log.latencyMs * 0.2));
-    const appMs = Math.max(1, Math.round(log.latencyMs * 0.55));
-    const networkMs = Math.max(1, log.latencyMs - dbMs - appMs);
-
-    const rootAttributes: Record<string, string | number | boolean> = {
-      'http.method': log.method,
-      'http.route': log.endpoint,
-      'http.status_code': log.statusCode,
-    };
-    const appAttributes: Record<string, string | number | boolean> = {
-      region: log.region,
-      'sdk.version': log.sdkVersion,
-    };
-    const dbAttributes: Record<string, string | number | boolean> = {
-      operation: 'SELECT',
-      outcome: log.statusCode >= 500 ? 'degraded' : 'ok',
-    };
-    const networkAttributes: Record<string, string | number | boolean> = {
-      ip: log.ip,
-      'user.agent': log.userAgent || 'unknown',
-    };
-
+    // A request log is one measured span. There is no in-process instrumentation yet, so no
+    // child spans are reported rather than inventing them (KI-25); OTLP ingest will add real ones.
     const spans: TraceSpanItem[] = [
       {
         spanId: `${log.reqId}_root`,
         name: `${log.method} ${log.endpoint}`,
-        service: 'api-gateway',
+        service: 'http',
         durationMs: log.latencyMs,
         startOffsetMs: 0,
-        attributes: rootAttributes,
+        attributes: {
+          'http.method': log.method,
+          'http.route': log.endpoint,
+          'http.status_code': log.statusCode,
+          'sdk.version': log.sdkVersion,
+          region: log.region,
+        },
       },
-      {
-        spanId: `${log.reqId}_app`,
-        name: 'Application Handler',
-        service: 'app-service',
-        durationMs: appMs,
-        startOffsetMs: Math.max(1, networkMs - 1),
-        attributes: appAttributes,
-      },
-      {
-        spanId: `${log.reqId}_db`,
-        name: 'Database Query',
-        service: 'postgres',
-        durationMs: dbMs,
-        startOffsetMs: Math.max(2, networkMs + Math.round(appMs * 0.35)),
-        attributes: dbAttributes,
-      },
-      {
-        spanId: `${log.reqId}_network`,
-        name: 'Response Transfer',
-        service: 'edge-network',
-        durationMs: networkMs,
-        startOffsetMs: Math.max(1, log.latencyMs - networkMs),
-        attributes: networkAttributes,
-      },
-    ].sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+    ];
 
     return {
       traceId: log.reqId,

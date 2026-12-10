@@ -92,7 +92,11 @@ describe('ingest → workers → query APIs (real stack)', () => {
     const detail = await api('GET', `/api/v1/traces/${traceId}?projectId=${t.projectId}`, { token: t.accessToken });
     expect(detail.status).toBe(200);
     expect(detail.body.data.trace).toMatchObject({ traceId, statusCode: 500, latencyMs: 2500 });
-    expect(detail.body.data.trace.spans).toHaveLength(4);
+    // Only what was measured: one span for the request itself, no invented app/DB/network spans (KI-25).
+    expect(detail.body.data.trace.spans).toEqual([
+      expect.objectContaining({ name: 'GET /orders/:id', durationMs: 2500, startOffsetMs: 0 }),
+    ]);
+    expect(JSON.stringify(detail.body.data.trace.spans)).not.toMatch(/postgres|Database Query|Application Handler/);
     expect((await api('GET', `/api/v1/traces/${crypto.randomUUID()}?projectId=${t.projectId}`, { token: t.accessToken })).status).toBe(404);
   });
 

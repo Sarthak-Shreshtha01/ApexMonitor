@@ -25,10 +25,6 @@ _None open._
 
 ## P1
 
-### KI-25 Trace waterfall spans are invented
-`modules/traces/traces.repository.ts` builds four spans for every request log ("Application Handler" / `app-service`, "Database Query" / `postgres`, "Response Transfer" / `edge-network`) with durations derived from the log's latency. Requests that never touch a database show a Postgres span. There are no real spans, parent/child relationships or propagation (the `traceId` is the server `reqId`).
-**Fix:** until OTLP ingest (plan 4c) lands, show a single "request" span and label the page "Request detail", not "Trace".
-
 ### KI-44 Overview "Latency Distribution" percentiles are wrong
 `OverviewExplorer.tsx` computes P50/P90/P99 by sorting the hourly *average* latencies of the series. With one or two buckets all three equal the same average (203 ms shown next to a 2148 ms P99 card). Same class of error as KI-8, reintroduced client-side.
 **Fix:** return p50/p90/p99 from the API using `sqlLatencyPercentile()` over the histogram; the client only renders.

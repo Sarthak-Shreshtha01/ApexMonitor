@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { TraceDetailPageClient } from '@/features/traces/ui/TraceDetailPageClient';
 
 export const metadata: Metadata = {
-  title: 'Trace Detail',
+  title: 'Request Detail',
   description: 'Inspect distributed trace spans, timing waterfalls, and request metadata.',
 };
 

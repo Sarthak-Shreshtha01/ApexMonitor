@@ -185,7 +185,7 @@ All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|
 | GET | `/` | JWT+P [query] | `projectId, statusClass?, search?, from?, to?, page, limit (1–100, 20)` |
 | GET | `/:traceId` | JWT+P [query] | `projectId` |
 
-Traces are request logs; `traceId` = server-generated `reqId` (KI-25).
+Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one span for the request itself (name `METHOD route`, `durationMs` = measured latency); child spans need OTLP ingest (plan 4c).
 
 ## Insights: `/api/v1/insights`
 
