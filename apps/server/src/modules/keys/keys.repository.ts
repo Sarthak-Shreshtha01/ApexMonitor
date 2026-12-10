@@ -10,6 +10,15 @@ export interface KeyRecord {
   lastUsedAt: string | null;
 }
 
+export interface RumKeyRecord {
+  id: number;
+  label: string;
+  keyPrefix: string;
+  allowedOrigins: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export class KeysRepository {
   private get db() { return getPg(); }
 
@@ -98,6 +107,39 @@ export class KeysRepository {
   async revokeKey(projectId: string, keyId: number): Promise<boolean> {
     const { rowCount } = await this.db.query(
       `UPDATE api_keys
+       SET revoked_at = NOW()
+       WHERE id = $1
+         AND project_id = $2
+         AND revoked_at IS NULL`,
+      [keyId, projectId]
+    );
+
+    return (rowCount ?? 0) > 0;
+  }
+
+  async listRumKeys(projectId: string): Promise<RumKeyRecord[]> {
+    const { rows } = await this.db.query(
+      `SELECT id, COALESCE(label, 'Unnamed Key') AS label, key_prefix, allowed_origins, created_at, last_used_at
+       FROM rum_public_keys
+       WHERE project_id = $1
+         AND revoked_at IS NULL
+       ORDER BY created_at DESC`,
+      [projectId]
+    );
+
+    return rows.map((row) => ({
+      id: Number(row.id),
+      label: String(row.label),
+      keyPrefix: String(row.key_prefix),
+      allowedOrigins: Array.isArray(row.allowed_origins) ? row.allowed_origins.map(String) : [],
+      createdAt: new Date(row.created_at).toISOString(),
+      lastUsedAt: row.last_used_at ? new Date(row.last_used_at).toISOString() : null,
+    }));
+  }
+
+  async revokeRumKey(projectId: string, keyId: number): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `UPDATE rum_public_keys
        SET revoked_at = NOW()
        WHERE id = $1
          AND project_id = $2

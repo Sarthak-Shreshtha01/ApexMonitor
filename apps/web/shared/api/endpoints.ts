@@ -48,6 +48,9 @@ export const ENDPOINTS = {
     stats: '/api/v1/keys/stats',
     create: '/api/v1/keys',
     revoke: (keyId: number) => `/api/v1/keys/${keyId}`,
+    rumList: '/api/v1/keys/rum',
+    rumCreate: '/api/v1/auth/rum-keys',
+    rumRevoke: (keyId: number) => `/api/v1/keys/rum/${keyId}`,
   },
   alerts: {
     rules: '/api/v1/alerts/rules',

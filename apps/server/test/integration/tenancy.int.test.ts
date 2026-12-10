@@ -64,6 +64,8 @@ describe('tenant isolation (real stack)', () => {
       ['DELETE', () => `/api/v1/keys/1?projectId=${P()}`, undefined],
       ['POST', () => '/api/v1/auth/keys', () => ({ projectId: P() })],
       ['POST', () => '/api/v1/auth/rum-keys', () => ({ projectId: P() })],
+      ['GET', () => `/api/v1/keys/rum?projectId=${P()}`, undefined],
+      ['DELETE', () => `/api/v1/keys/rum/1?projectId=${P()}`, undefined],
       ['GET', () => `/api/v1/users/${P()}/members`, undefined],
       ['POST', () => `/api/v1/users/${P()}/members`, () => ({ email: b.email, role: 'owner' })],
       ['PATCH', () => `/api/v1/users/${P()}/members/${b.userId}`, () => ({ role: 'owner' })],

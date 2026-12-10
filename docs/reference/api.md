@@ -72,7 +72,7 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
 | POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
 | POST | `/keys` | JWT+O [body] | `{projectId, label?}` | Legacy ingest key issuance (prefer `POST /keys`) |
-| POST | `/rum-keys` | JWT+O [body] | `{projectId, label?, allowedOrigins?}` | RUM key issuance |
+| POST | `/rum-keys` | JWT+O [body] | `{projectId, label?, allowedOrigins?}` | RUM key issuance; returns `{key}` once. Empty `allowedOrigins` accepts any origin. List/revoke under `/api/v1/keys/rum` |
 
 ## Users: `/api/v1/users`
 
@@ -103,6 +103,8 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 | GET | `/stats` | JWT (service checks access) | `?projectId?&timeframe` |
 | POST | `/` | JWT+O [body] | `{projectId, label(1–100)}`; raw key returned once |
 | DELETE | `/:keyId` | JWT+O [query] | `?projectId` |
+| GET | `/rum` | JWT+P [query] | `?projectId` → `{keys:[{id,label,keyPrefix,allowedOrigins,createdAt,lastUsedAt}]}`; never the key itself |
+| DELETE | `/rum/:keyId` | JWT+O [query] | `?projectId`; revokes a RUM key immediately (cache evicted). 204, 404 unknown/already revoked |
 
 ## Ingest: `/api/v1/ingest`
 

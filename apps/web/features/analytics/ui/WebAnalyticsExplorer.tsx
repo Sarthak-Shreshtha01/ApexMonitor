@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { RefreshCcw } from 'lucide-react';
+import { ROUTES } from '@/shared/routes/routes';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useRumAnalytics } from '@/features/analytics/hooks/useAnalytics';
@@ -61,6 +63,20 @@ export function WebAnalyticsExplorer() {
 
         {analytics.isLoading ? <div className="bg-[#131313] border border-[#242424] p-4 rounded text-zinc-400 text-sm">Loading analytics...</div> : null}
         {analytics.isError ? <div className="bg-red-500/10 border border-red-500/40 p-4 rounded text-red-300 text-sm">Failed to load analytics APIs.</div> : null}
+
+        {overview && (overview.page_views ?? 0) === 0 ? (
+          <section aria-labelledby="rum-setup-heading" className="bg-[#131313] border border-[#FF4500]/40 p-5 rounded-lg space-y-2">
+            <h2 id="rum-setup-heading" className="text-sm font-bold text-white">Set up web analytics</h2>
+            <p className="text-sm text-zinc-400">
+              No page views in this timeframe. Create a browser key for this project, then add the
+              <code className="mx-1 font-mono text-zinc-200">@apexmonitor/browser-sdk</code>
+              snippet shown with it to your site.
+            </p>
+            <Link href={ROUTES.dashboard.keys} className="inline-block text-sm font-bold text-[#FF4500] hover:underline">
+              Create a browser key
+            </Link>
+          </section>
+        ) : null}
 
         <GlobalPulseCards
           pageViews={overview?.page_views ?? 0}

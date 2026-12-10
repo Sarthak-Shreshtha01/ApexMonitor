@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createIngestKey, logEntry, pgQuery, redisClient, registerTenant, Tenant, waitFor } from './harness';
+import { api, createIngestKey, createRumKey, logEntry, pgQuery, redisClient, registerTenant, Tenant, waitFor } from './harness';
 
 describe('API keys (real stack)', () => {
   let owner: Tenant;
@@ -91,6 +91,26 @@ describe('API keys (real stack)', () => {
     expect(untouched.key_lookup).toBeNull(); // only the key that was actually presented is backfilled
   });
 
+  it('RUM keys are listed without the secret and stop working as soon as they are revoked (KI-45)', async () => {
+    const origin = 'https://shop.example';
+    const rumKey = await createRumKey(owner, [origin]);
+    const event = { type: 'page_view', path: '/', timestamp: new Date().toISOString() };
+    expect((await api('POST', '/api/v1/rum', { rumKey, headers: { origin }, body: { events: [event] } })).status).toBe(202);
+
+    const list = await api('GET', `/api/v1/keys/rum?projectId=${owner.projectId}`, { token: owner.accessToken });
+    expect(list.status).toBe(200);
+    const listed = list.body.data.keys.find((k: any) => rumKey.startsWith(k.keyPrefix));
+    expect(listed).toMatchObject({ label: 'web', allowedOrigins: [origin] });
+    expect(JSON.stringify(list.body)).not.toContain(rumKey);
+
+    const revoked = await api('DELETE', `/api/v1/keys/rum/${listed.id}?projectId=${owner.projectId}`, { token: owner.accessToken });
+    expect(revoked.status).toBe(204);
+    expect((await api('POST', '/api/v1/rum', { rumKey, headers: { origin }, body: { events: [event] } })).status).toBe(401);
+    const after = await api('GET', `/api/v1/keys/rum?projectId=${owner.projectId}`, { token: owner.accessToken });
+    expect(after.body.data.keys.map((k: any) => k.id)).not.toContain(listed.id);
+    expect((await api('DELETE', `/api/v1/keys/rum/${listed.id}?projectId=${owner.projectId}`, { token: owner.accessToken })).status).toBe(404);
+  });
+
   it('legacy /auth/keys issues working proj_ keys for owners', async () => {
     const res = await api('POST', '/api/v1/auth/keys', { token: owner.accessToken, body: { projectId: owner.projectId, label: 'legacy' } });
     expect(res.status).toBe(201);
@@ -123,6 +143,8 @@ describe('project members and roles (real stack)', () => {
     expect((await api('GET', members(), { token: dev.accessToken })).status).toBe(200);
     expect((await api('POST', '/api/v1/keys', { token: dev.accessToken, body: { projectId: owner.projectId, label: 'x' } })).status).toBe(403);
     expect((await api('POST', '/api/v1/auth/rum-keys', { token: dev.accessToken, body: { projectId: owner.projectId } })).status).toBe(403);
+    expect((await api('GET', `/api/v1/keys/rum?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(200);
+    expect((await api('DELETE', `/api/v1/keys/rum/1?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(403);
     expect((await api('POST', members(), { token: dev.accessToken, body: { email: owner.email, role: 'developer' } })).status).toBe(403);
     expect((await api('PATCH', `${members()}/${dev.userId}`, { token: dev.accessToken, body: { role: 'owner' } })).status).toBe(403);
   });

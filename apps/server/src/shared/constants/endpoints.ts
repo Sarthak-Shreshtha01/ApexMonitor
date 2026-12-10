@@ -72,6 +72,8 @@ export const SERVER_ENDPOINTS = {
   keys: {
     root: '/',
     stats: '/stats',
+    rum: '/rum',
+    rumKey: '/rum/:keyId',
     key: '/:keyId',
   },
   traces: {

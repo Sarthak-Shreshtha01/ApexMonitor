@@ -25,10 +25,6 @@ _None open._
 
 ## P1
 
-### KI-45 No way to create a RUM key in the dashboard
-`/rum-keys` exists server-side but `apps/web` never calls it; the Keys page only issues ingest keys. Web Analytics can't be set up without curl, and the page has no setup instructions.
-**Fix:** RUM key section on the Keys page plus a copy-paste browser SDK snippet in Web Analytics' empty state.
-
 ### KI-7 Billing has no subscription lifecycle
 `modules/billing/*`: one successful payment upgrades the user to PRO forever. There is no billing period, renewal, expiry or downgrade, and billing is per user, not per org. (Configuration was fixed: no sandbox fallbacks, production guard, redirect from `FRONTEND_URL`, 401 on bad signatures.)
 **Fix:** plan Phase 5 (real subscriptions).

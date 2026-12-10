@@ -12,7 +12,7 @@ _Last updated: 2026-12-10_
 
 ## Now: from the 2026-12-10 UI/UX review (P1)
 
-6. [ ] **RUM key UI + browser SDK snippet** on Keys and the Web Analytics empty state. (KI-45)
+_All done (see Done)._
 
 ## Next: launch blockers (P1)
 
@@ -57,6 +57,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Done
 
+- [x] 2026-12-10: Browser (RUM) keys from the dashboard: create with an origin allow-list (key + SDK snippet shown once), list, revoke (new `GET /keys/rum`, `DELETE /keys/rum/:id`); Web Analytics empty state links to setup (KI-45)
 - [x] 2026-12-10: Overview latency distribution shows P50/P95/P99 merged server-side from histograms (`/metrics/overview` summary) instead of percentiles of hourly averages (KI-44)
 - [x] 2026-12-10: Request detail shows only the measured request span (no invented app/Postgres/network spans) and says why there's no breakdown; page renamed "Request Detail" (KI-25)
 - [x] 2026-12-10: No made-up numbers: removed Overview CPU/MEM, Live Traffic Compute Load and Detection Confidence, Web Analytics "current visitors", fake bounce rate, static sparkline and health badge, and Keys "network health"/`KEY_GOVERNANCE`. `/metrics/operations` returns `sdkVersions` instead of SDK versions disguised as cluster `nodes`; status ring and web vitals have real empty states (KI-43)

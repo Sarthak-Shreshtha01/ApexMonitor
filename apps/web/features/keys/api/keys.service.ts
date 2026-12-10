@@ -37,6 +37,16 @@ export interface KeysStatsResponse {
   healthyRate: number;
 }
 
+/** A browser (RUM) key as listed: never the key itself, only its prefix. */
+export interface RumKeyItem {
+  id: number;
+  label: string;
+  keyPrefix: string;
+  allowedOrigins: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export const keysService = {
   async list(projectId?: string): Promise<ApiKeyItem[]> {
     const response = await apiClient.get<ListKeysResponse>(ENDPOINTS.keys.list, {
@@ -66,5 +76,20 @@ export const keysService = {
     await apiClient.delete(ENDPOINTS.keys.revoke(keyId), {
       params: { projectId },
     });
+  },
+
+  async listRum(projectId: string): Promise<RumKeyItem[]> {
+    const response = await apiClient.get<{ keys: RumKeyItem[] }>(ENDPOINTS.keys.rumList, { params: { projectId } });
+    return response.data.keys;
+  },
+
+  /** Returns the plaintext key. It is shown once and can't be retrieved again. */
+  async createRum(input: { projectId: string; label: string; allowedOrigins: string[] }): Promise<string> {
+    const response = await apiClient.post<{ key: string }>(ENDPOINTS.keys.rumCreate, input);
+    return response.data.key;
+  },
+
+  async revokeRum(keyId: number, projectId: string): Promise<void> {
+    await apiClient.delete(ENDPOINTS.keys.rumRevoke(keyId), { params: { projectId } });
   },
 };

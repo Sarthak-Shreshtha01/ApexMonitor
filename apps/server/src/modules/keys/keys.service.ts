@@ -81,6 +81,23 @@ export class KeysService {
     await evictRevokedKey(getRedis(), 'api', keyId);
   }
 
+  /** RUM (browser) keys of one project. Never includes the key itself, only its prefix. */
+  async listRumKeys(userId: string, projectId: string) {
+    await this.assertProjectAccess(userId, projectId);
+    return { keys: await this.repository.listRumKeys(projectId) };
+  }
+
+  async revokeRumKey(userId: string, projectId: string, keyId: number) {
+    await this.assertProjectAccess(userId, projectId);
+    const revoked = await this.repository.revokeRumKey(projectId, keyId);
+
+    if (!revoked) {
+      throw new Error('KEY_NOT_FOUND');
+    }
+
+    await evictRevokedKey(getRedis(), 'rum', keyId);
+  }
+
   private async assertProjectAccess(userId: string, projectId: string): Promise<void> {
     const projects = await this.usersService.listProjects(userId);
     const hasAccess = projects.some((project) => project.id === projectId);
