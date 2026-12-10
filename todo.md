@@ -20,28 +20,29 @@ _KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing
 
 ## Soon: UI/UX before inviting users (P2)
 
-8. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
+_All done (see Done)._
 
 ## Then: restructure (P2 phase)
 
-9. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 10–14.**
-10. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
-11. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
-12. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
-13. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
-14. [ ] Split `apps/api` and `apps/worker`.
-15. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
+8. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 9–13.**
+9. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
+10. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
+11. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
+12. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
+13. [ ] Split `apps/api` and `apps/worker`.
+14. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
 
 ## Later: cleanup (P3)
 
-16. [ ] **Accessibility pass:** accessible names, label association, `aria-pressed`, timeframe on mobile. (KI-50)
-17. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
-18. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+15. [ ] **Accessibility pass:** accessible names, label association, `aria-pressed`, timeframe on mobile. (KI-50)
+16. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
+17. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
 - [ ] Orgs, email verification, forgot/reset password, invitations, 2FA (P4a)
 - [ ] Email / Slack / PagerDuty notification channels (P4b)
+- [ ] Request-capture middleware in the SDKs (Express, Fastify, Nest, Next; Flask, FastAPI, Django) with batching and flush-on-exit. Today users copy a per-request snippet from Overview; the SDKs only offer a raw `ingest` call (P4d)
 - [ ] OTLP ingest + real distributed traces (P4c)
 - [ ] ClickHouse migration + mergeable percentiles + rollup tiers (P3); prune or partition Postgres aggregates, insights and alert events (KI-53)
 - [ ] Error tracking, uptime checks, status pages, infra metrics (P4c). For uptime checks: schedule in Postgres with claimed turns, fair claiming so one tenant can't starve others, backpressure (course episodes 9–11)
@@ -55,6 +56,7 @@ _KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing
 
 ## Done
 
+- [x] 2026-12-10: Onboarding on Overview: an empty project shows a first-request guide (create an ingest key in place, curl / Express / Python snippets filled with the API URL and key, waits for the first request and disappears when it arrives). All three snippets were run against the real API; the browser test runs the curl one (P4d, part)
 - [x] 2026-12-10: Retention and limits shown are the ones enforced: one `LOG_RETENTION_DAYS` constant drives the `api_logs` TTL index and `projects.log_retention_days` (Billing now shows it), raw RUM TTL from `RUM_RAW_EVENT_RETENTION_DAYS`, and the project list reports the plan and ingest limit ingest really applies (owner tier, `RATE_LIMIT_RPM`) instead of stored defaults; runbook for changing retention. KI-53 narrowed to Postgres aggregates being kept forever (P3)
 - [x] 2026-12-10: Honest headline metrics: Overview shows total requests with a req/min (or req/hour) rate instead of a 24 h-average RPS that read 0.00; Live Traffic throughput in req/min; Apdex treats every error the error rate counts (status ≥ 400) as frustrated; unknown regions read "Unknown" instead of `XX` (KI-49)
 - [x] 2026-12-10: No dead controls: header search opens Logs with the term, bell links to Alerts, help to the docs; Insights is a real page listing detected latency anomalies with a link to their logs; sign-in pages show OAuth buttons only for configured providers (new `GET /auth/oauth/providers`); landing/about/footer links all go somewhere, the fabricated "PulseAI" cards and `/about` fake pricing tiers are gone; Settings "Enhance Security" removed; unused mock AI-insights components deleted (KI-48)

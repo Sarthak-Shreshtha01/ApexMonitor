@@ -6,6 +6,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
 import { formatRequestRate, regionLabel } from '@/shared/format/metrics';
+import { OnboardingCard } from './OnboardingCard';
 
 export function OverviewExplorer() {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
@@ -120,6 +121,10 @@ export function OverviewExplorer() {
 
       {overviewQuery.isError || operationsQuery.isError ? (
         <div className="bg-error/10 border border-error/30 rounded-lg p-6 text-error">Failed to load overview metrics. Please retry.</div>
+      ) : null}
+
+      {!overviewQuery.isLoading && !overviewQuery.isError && summary && summary.totalRequests === 0 && activeProjectId ? (
+        <OnboardingCard projectId={activeProjectId} />
       ) : null}
 
       {!overviewQuery.isLoading && !operationsQuery.isLoading && !overviewQuery.isError && !operationsQuery.isError && summary ? (

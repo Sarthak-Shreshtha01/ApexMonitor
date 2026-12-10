@@ -159,7 +159,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] Time-range picker consistent across pages, URL-shareable state.
 - [ ] Custom dashboards (saved queries + panels).
 - [ ] SLOs with error budgets and burn-rate alerts.
-- [ ] Onboarding wizard with copy-paste snippets per framework (Express, Fastify, Nest, Next, Flask, FastAPI, Django).
+- [ ] Onboarding wizard with copy-paste snippets per framework (Express, Fastify, Nest, Next, Flask, FastAPI, Django). _Started 2026-12-10: Overview shows a first-request guide (create key, curl / Express / Python snippets, waits for the first event). Still to do: the other frameworks, ideally as SDK middleware rather than snippets._
 - [ ] Empty states, loading skeletons, error boundaries on every page.
 - [ ] No placeholder or derived-from-something-else metrics on any page (KI-43); every control either works or is removed (KI-48).
 
