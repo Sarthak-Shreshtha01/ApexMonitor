@@ -119,6 +119,7 @@ sequenceDiagram
     participant AW as AlertWorker
     participant M as Mongo api_logs
     participant PG as Postgres
+    participant R as OutboxRelay (any replica)
     participant H as Webhook URL
     T->>AW: tick (skipped if the previous pass is still running)
     AW->>PG: SELECT * FROM alert_rules WHERE is_active
@@ -126,21 +127,25 @@ sequenceDiagram
         AW->>M: count, errors, $percentile p99 for the last window_minutes
         AW->>PG: UPDATE last_value, last_evaluated_at
         alt breached and state = ok
-            AW->>PG: UPDATE state = firing WHERE state = ok + INSERT alert_events(kind = triggered)
-            AW->>H: POST {text, status: triggered, rule, value}
+            AW->>PG: one statement: UPDATE state = firing WHERE state = ok + INSERT alert_events(triggered) + INSERT outbox rows
         else healthy and state = firing
-            AW->>PG: UPDATE state = ok WHERE state = firing + INSERT alert_events(kind = resolved)
-            AW->>H: POST {text, status: resolved, rule, value}
+            AW->>PG: one statement: UPDATE state = ok WHERE state = firing + INSERT alert_events(resolved) + INSERT outbox rows
         end
     end
+    AW->>R: wake (same process; others poll every 2 s)
+    R->>PG: claim due rows (FOR UPDATE SKIP LOCKED, 60 s lease)
+    R->>R: alert.realtime → eventBus.emit('alert.triggered')
+    R->>H: alert.webhook → POST {eventId, text, status, rule, value} + X-ApexMonitor-Event-Id
+    R->>PG: delivered, or retry later with backoff
 ```
 
 - Only transitions notify. A rule that stays breached is not re-sent every minute; it notifies again only after it has resolved.
-- The transition and its event row are one SQL statement that changes the rule only if it is still in the old state, so two evaluators (or replicas) can't both notify.
+- The transition, its event row and its notifications (outbox rows) are one SQL statement that changes the rule only if it is still in the old state, so two evaluators (or replicas) can't both notify, and a crash can't commit the state change without its notifications (ADR-0006).
+- Notifications are delivered by the outbox relay at least once: a failed webhook is retried after 30 s, 1 min, 2 min … (capped at 1 h), 10 attempts in about 3 hours, then kept as failed with its last error. Receivers dedupe by `eventId` / `X-ApexMonitor-Event-Id`.
 - No traffic in the window never breaches, and resolves a firing rule.
 - Editing a rule's condition, threshold, window or endpoint, or disabling it, resets it to `ok`.
 - `eventBus.emit('alert.triggered')` (severity `critical` or `info`) updates live dashboards.
-- Webhooks go through the SSRF guard in `shared/net/webhook.ts` (https only, public addresses only, no redirects, 5 s timeout).
+- Webhooks go through the SSRF guard in `shared/net/webhook.ts` (https only, public addresses only, no redirects, 5 s timeout). A URL the guard refuses fails its row at once, without retries.
 - `notify_email` is stored, but no email is sent yet (notification channels are plan Phase 4b).
 
 ## 6. Authentication

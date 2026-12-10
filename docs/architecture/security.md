@@ -60,6 +60,8 @@ Alert webhooks go to user-supplied URLs, so they are sent only through `shared/n
 - literal IPs are checked before connecting; hostnames are checked inside the socket's DNS lookup, so the address that was checked is the one connected to (no DNS-rebinding gap)
 - redirects are not followed; 5 s timeout for the whole request
 
+Alert webhooks are sent by the outbox relay (ADR-0006); a URL refused by these checks fails its outbox row permanently instead of being retried.
+
 Any new outbound call to a user-supplied URL must use `sendWebhook` (or the same guards).
 
 ## Audit

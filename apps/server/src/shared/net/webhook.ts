@@ -127,16 +127,18 @@ export interface WebhookDeps {
   request: typeof https.request;
   lookup: LookupFn;
   timeoutMs: number;
+  /** Extra request headers (e.g. the event id receivers dedupe by). Cannot replace the fixed ones. */
+  headers: Record<string, string>;
 }
 
-const defaultDeps: WebhookDeps = { request: https.request, lookup: dns.lookup, timeoutMs: WEBHOOK_TIMEOUT_MS };
+const defaultDeps: WebhookDeps = { request: https.request, lookup: dns.lookup, timeoutMs: WEBHOOK_TIMEOUT_MS, headers: {} };
 
 /**
  * POSTs `payload` as JSON to a user-supplied webhook URL with the SSRF guards above.
  * Resolves on 2xx; rejects on anything else, including redirects.
  */
 export function sendWebhook(rawUrl: string, payload: unknown, deps: Partial<WebhookDeps> = {}): Promise<number> {
-  const { request, lookup, timeoutMs } = { ...defaultDeps, ...deps };
+  const { request, lookup, timeoutMs, headers } = { ...defaultDeps, ...deps };
   let url: URL;
   try {
     url = assertSafeWebhookUrl(rawUrl);
@@ -151,6 +153,7 @@ export function sendWebhook(rawUrl: string, payload: unknown, deps: Partial<Webh
       {
         method: 'POST',
         headers: {
+          ...headers,
           'content-type': 'application/json',
           'content-length': Buffer.byteLength(body),
           'user-agent': 'ApexMonitor-Webhook/1.0',

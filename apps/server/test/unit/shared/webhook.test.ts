@@ -124,6 +124,14 @@ describe('sendWebhook', () => {
     expect(JSON.parse(body)).toEqual({ text: 'hi' });
   });
 
+  it('sends extra headers, which cannot replace the fixed ones (ADR-0006 event id)', async () => {
+    const fake = fakeRequest(200);
+    await sendWebhook('https://hooks.example/x', { a: 1 }, { ...fake, headers: { 'x-apexmonitor-event-id': '41', 'content-type': 'text/plain' } });
+    const [{ options }] = fake.calls;
+    expect(options.headers['x-apexmonitor-event-id']).toBe('41');
+    expect(options.headers['content-type']).toBe('application/json');
+  });
+
   it('refuses unsafe URLs without opening a connection', async () => {
     const fake = fakeRequest(200);
     for (const url of ['http://hooks.example/x', 'https://169.254.169.254/', 'https://[::1]/', 'https://user:pw@hooks.example/']) {

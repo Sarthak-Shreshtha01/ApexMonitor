@@ -12,6 +12,7 @@ import { AggregationWorker } from '@workers/aggregation.worker';
 import { WebSocketService } from '@modules/websocket';
 import { AnomalyWorker } from '@workers/anomaly.worker';
 import { AlertWorker } from '@workers/alert.worker';
+import { OutboxRelay } from '@workers/outbox.relay';
 import { RumWorker } from '@workers/rum.worker';
 
 async function bootstrap() {
@@ -47,7 +48,10 @@ async function bootstrap() {
       anomalyWorker.start(),
       rumWorker.start(),
     ]);
-    alertWorker.start()
+    alertWorker.start();
+    // Delivers alert webhooks and realtime events queued in the outbox (ADR-0006).
+    const outboxRelay = new OutboxRelay();
+    outboxRelay.start();
 
     // 2. Start HTTP Server
     const app = createApp();
@@ -83,6 +87,8 @@ async function bootstrap() {
           },
         },
         { name: 'stop alert evaluation', run: async () => { alertWorker.stop(); await waitUntil(() => !alertWorker.isBusy(), 10_000); } },
+        // Undelivered rows stay in the outbox; another replica (or the next start) delivers them.
+        { name: 'stop outbox relay', run: async () => { outboxRelay.stop(); await waitUntil(() => !outboxRelay.isBusy(), 10_000); } },
         { name: 'drain queue consumers', run: async () => { if (!(await stopConsuming(10_000))) throw new Error(`${inFlightMessages()} message(s) still in flight; they will be redelivered`); } },
         { name: 'close RabbitMQ', run: closeRabbitMQ },
         { name: 'stop event bridge', run: () => eventBus.disconnectBridge() },

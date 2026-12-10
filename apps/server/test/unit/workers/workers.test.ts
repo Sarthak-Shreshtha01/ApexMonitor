@@ -18,13 +18,16 @@ vi.mock('@modules/insights/insights.repository', () => ({ InsightsRepository: cl
 const alertsRepo = { getActiveRules: vi.fn(), getWindowStats: vi.fn(), recordEvaluation: vi.fn(), transition: vi.fn() };
 vi.mock('@modules/alerts/alerts.repository', () => ({ AlertsRepository: class { constructor() { return alertsRepo; } } }));
 const sendWebhook = vi.fn();
-vi.mock('@shared/net/webhook', () => ({ sendWebhook: (...a: unknown[]) => sendWebhook(...a) }));
+class UnsafeWebhookError extends Error {}
+vi.mock('@shared/net/webhook', () => ({ sendWebhook: (...a: unknown[]) => sendWebhook(...a), UnsafeWebhookError }));
 
 const { RawLogWorker } = await import('@workers/raw-log.worker');
 const { AggregationWorker } = await import('@workers/aggregation.worker');
 const { AnomalyWorker, minuteHistKey, cooldownKey } = await import('@workers/anomaly.worker');
 const { RumWorker } = await import('@workers/rum.worker');
 const { AlertWorker, evaluateRule, ALERT_PASS_LOCK_KEY } = await import('@workers/alert.worker');
+const { OutboxRelay, defaultOutboxHandlers } = await import('@workers/outbox.relay');
+const { OUTBOX_MAX_ATTEMPTS, PermanentDeliveryError, outboxRetryDelaySeconds } = await import('@shared/outbox/outbox');
 const { eventBus } = await import('@events/event-bus');
 
 const log = (o: Record<string, unknown> = {}) => ({
@@ -301,16 +304,17 @@ describe('AlertWorker (KI-18)', () => {
   const healthy = { totalRequests: 100, totalErrors: 0, p99Ms: 10 };
   // singleton: false — the cluster-wide pass lock has its own tests below
   const worker = new AlertWorker({ singleton: false }) as unknown as { evaluateRules(): Promise<boolean>; start(): void; stop(): void };
+  const queued = () => alertsRepo.transition.mock.calls.at(-1)![5];
 
   beforeEach(() => {
     Object.values(alertsRepo).forEach((f) => f.mockReset());
-    alertsRepo.transition.mockResolvedValue(true);
+    alertsRepo.transition.mockResolvedValue(41);
     sendWebhook.mockReset();
     sendWebhook.mockResolvedValue(200);
   });
   afterEach(() => worker.stop());
 
-  it('ok → firing on breach: records the event, emits, and sends one webhook with details', async () => {
+  it('ok → firing on breach: commits the event with its realtime event and webhook queued, sends nothing itself (ADR-0006)', async () => {
     const emitted: any[] = [];
     eventBus.once('alert.triggered', (p) => emitted.push(p));
     alertsRepo.getActiveRules.mockResolvedValue([rule({ notify_webhook: 'https://hooks.example/x', endpoint_filter: '/pay' })]);
@@ -318,12 +322,18 @@ describe('AlertWorker (KI-18)', () => {
     await worker.evaluateRules();
     expect(alertsRepo.getWindowStats).toHaveBeenCalledWith(PROJECT_A, '/pay', 5);
     expect(alertsRepo.recordEvaluation).toHaveBeenCalledWith(1, 6);
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'ok', 'firing', expect.stringContaining('6.00%'), 6);
-    expect(emitted[0]).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
-    expect(sendWebhook).toHaveBeenCalledWith('https://hooks.example/x', expect.objectContaining({
-      text: expect.stringContaining('Alert: r.'), status: 'triggered', value: 6, projectId: PROJECT_A,
-      rule: expect.objectContaining({ id: 1, condition: 'error_rate_high', threshold: 5, windowMinutes: 5 }),
-    }));
+    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'ok', 'firing', expect.stringContaining('6.00%'), 6, expect.anything());
+    expect(queued().realtime).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
+    expect(queued().webhook).toEqual({
+      url: 'https://hooks.example/x',
+      body: expect.objectContaining({
+        text: expect.stringContaining('Alert: r.'), status: 'triggered', value: 6, projectId: PROJECT_A,
+        rule: expect.objectContaining({ id: 1, condition: 'error_rate_high', threshold: 5, windowMinutes: 5 }),
+      }),
+    });
+    // Delivery is the relay's job, after the commit.
+    expect(emitted).toEqual([]);
+    expect(sendWebhook).not.toHaveBeenCalled();
   });
 
   it('a rule that stays breached does not re-notify every minute (cooldown)', async () => {
@@ -332,19 +342,23 @@ describe('AlertWorker (KI-18)', () => {
     await worker.evaluateRules();
     await worker.evaluateRules();
     expect(alertsRepo.transition).not.toHaveBeenCalled();
-    expect(sendWebhook).not.toHaveBeenCalled();
     expect(alertsRepo.recordEvaluation).toHaveBeenCalledTimes(2); // still evaluated and visible in the UI
   });
 
-  it('firing → ok when it recovers: one "resolved" event and webhook', async () => {
-    const emitted: any[] = [];
-    eventBus.once('alert.triggered', (p) => emitted.push(p));
+  it('firing → ok when it recovers: one "resolved" event queued', async () => {
     alertsRepo.getActiveRules.mockResolvedValue([rule({ state: 'firing', notify_webhook: 'https://hooks.example/x' })]);
     alertsRepo.getWindowStats.mockResolvedValue(healthy);
     await worker.evaluateRules();
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.anything(), 'firing', 'ok', expect.stringMatching(/^Resolved: r\./), 0);
-    expect(emitted[0]).toMatchObject({ severity: 'info' });
-    expect(sendWebhook).toHaveBeenCalledWith('https://hooks.example/x', expect.objectContaining({ status: 'resolved' }));
+    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.anything(), 'firing', 'ok', expect.stringMatching(/^Resolved: r\./), 0, expect.anything());
+    expect(queued().realtime).toMatchObject({ severity: 'info' });
+    expect(queued().webhook.body).toMatchObject({ status: 'resolved' });
+  });
+
+  it('rules without a webhook queue only the realtime event', async () => {
+    alertsRepo.getActiveRules.mockResolvedValue([rule()]);
+    alertsRepo.getWindowStats.mockResolvedValue(breaching);
+    await worker.evaluateRules();
+    expect(queued().webhook).toBeNull();
   });
 
   it('no traffic resolves a firing error-rate rule and never fires an ok one', async () => {
@@ -352,25 +366,16 @@ describe('AlertWorker (KI-18)', () => {
     alertsRepo.getWindowStats.mockResolvedValue({ totalRequests: 0, totalErrors: 0, p99Ms: null });
     await worker.evaluateRules();
     expect(alertsRepo.transition).toHaveBeenCalledTimes(1);
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'firing', 'ok', expect.any(String), null);
+    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'firing', 'ok', expect.any(String), null, expect.anything());
   });
 
-  it('does not notify when another evaluator already made the transition', async () => {
-    alertsRepo.getActiveRules.mockResolvedValue([rule({ notify_webhook: 'https://hooks.example/x' })]);
-    alertsRepo.getWindowStats.mockResolvedValue(breaching);
-    alertsRepo.transition.mockResolvedValue(false);
-    await worker.evaluateRules();
-    expect(sendWebhook).not.toHaveBeenCalled();
-  });
-
-  it('one failing rule does not stop the others; repository and webhook failures are contained', async () => {
+  it('one failing rule does not stop the others; repository failures are contained', async () => {
     alertsRepo.getActiveRules.mockRejectedValueOnce(new Error('pg down'));
     await expect(worker.evaluateRules()).resolves.toBe(false); // the pass failed as a whole
     alertsRepo.getActiveRules.mockResolvedValue([rule({ id: 1 }), rule({ id: 2, notify_webhook: 'https://hooks.example/x' })]);
     alertsRepo.getWindowStats.mockRejectedValueOnce(new Error('mongo down')).mockResolvedValue(breaching);
-    sendWebhook.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     await expect(worker.evaluateRules()).resolves.toBe(true); // one rule failed, the pass completed
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'ok', 'firing', expect.any(String), 6);
+    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'ok', 'firing', expect.any(String), 6, expect.anything());
   });
 
   it('a slow pass never overlaps the next one', async () => {
@@ -382,17 +387,77 @@ describe('AlertWorker (KI-18)', () => {
     release();
     await first;
   });
+});
 
-  it('sends webhooks only through the SSRF-guarded sender (KI-6)', async () => {
+describe('OutboxRelay (ADR-0006)', () => {
+  type Msg = { id: number; topic: string; projectId: string | null; payload: Record<string, unknown>; attempts: number };
+  const fakeStore = (batches: Msg[][]) => ({
+    claim: vi.fn(async () => batches.shift() ?? []),
+    markDelivered: vi.fn(async () => undefined),
+    markFailed: vi.fn(async (m: Msg, _e: string, permanent: boolean) => (permanent || m.attempts >= OUTBOX_MAX_ATTEMPTS ? 'failed' : 'retry')),
+    deleteOldDelivered: vi.fn(async () => 0),
+  });
+  const msg = (o: Partial<Msg> = {}): Msg => ({ id: 1, topic: 'alert.webhook', projectId: PROJECT_A, payload: {}, attempts: 1, ...o });
+
+  it('delivers each claimed row once and marks it delivered', async () => {
+    const store = fakeStore([[msg({ id: 1 }), msg({ id: 2, topic: 'alert.realtime' })]]);
+    const handled: number[] = [];
+    const relay = new OutboxRelay({ 'alert.webhook': async (m) => void handled.push(m.id), 'alert.realtime': async (m) => void handled.push(m.id) }, store as never);
+    expect(await relay.runOnce()).toBe(2);
+    expect(handled).toEqual([1, 2]);
+    expect(store.markDelivered.mock.calls.map((c) => c[0])).toEqual([1, 2]);
+  });
+
+  it('a failing row is retried later and does not block the others', async () => {
+    const store = fakeStore([[msg({ id: 1 }), msg({ id: 2 })]]);
+    const relay = new OutboxRelay({ 'alert.webhook': async (m) => { if (m.id === 1) throw new Error('HTTP 503'); } }, store as never);
+    expect(await relay.runOnce()).toBe(1);
+    expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'HTTP 503', false);
+    expect(store.markDelivered).toHaveBeenCalledWith(2);
+  });
+
+  it('permanent errors and unknown topics fail the row without retrying', async () => {
+    const store = fakeStore([[msg({ id: 1 }), msg({ id: 2, topic: 'nope' })]]);
+    const relay = new OutboxRelay({ 'alert.webhook': async () => { throw new PermanentDeliveryError('unsafe URL'); } }, store as never);
+    await relay.runOnce();
+    expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'unsafe URL', true);
+    expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), expect.stringContaining('No handler'), true);
+  });
+
+  it('keeps claiming while full batches come back', async () => {
+    const full = Array.from({ length: 50 }, (_, i) => msg({ id: i + 1 }));
+    const store = fakeStore([full, [msg({ id: 51 })]]);
+    const relay = new OutboxRelay({ 'alert.webhook': async () => undefined }, store as never);
+    expect(await relay.runOnce()).toBe(51);
+    expect(store.claim).toHaveBeenCalledTimes(2);
+  });
+
+  it('backs off 30 s, 1 min, 2 min … capped at 1 h', () => {
+    expect([1, 2, 3, 4, 7, 8, 9, 20].map(outboxRetryDelaySeconds)).toEqual([30, 60, 120, 240, 1920, 3600, 3600, 3600]);
+  });
+
+  it('alert.webhook goes through the SSRF-guarded sender with the event id header; refused URLs are permanent (KI-6)', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
-    alertsRepo.getActiveRules.mockResolvedValue([rule({ notify_webhook: 'http://169.254.169.254/latest/meta-data' })]);
-    alertsRepo.getWindowStats.mockResolvedValue(breaching);
-    sendWebhook.mockRejectedValueOnce(new Error('Webhook URL must use https'));
-    await worker.evaluateRules();
-    expect(sendWebhook).toHaveBeenCalledWith('http://169.254.169.254/latest/meta-data', expect.anything());
+    sendWebhook.mockReset();
+    sendWebhook.mockResolvedValueOnce(200);
+    const payload = { url: 'https://hooks.example/x', body: { eventId: 41, status: 'triggered' } };
+    await defaultOutboxHandlers['alert.webhook'](msg({ payload }));
+    expect(sendWebhook).toHaveBeenCalledWith('https://hooks.example/x', payload.body, { headers: { 'x-apexmonitor-event-id': '41' } });
+
+    sendWebhook.mockRejectedValueOnce(new UnsafeWebhookError('Webhook URL must use https'));
+    await expect(defaultOutboxHandlers['alert.webhook'](msg({ payload: { ...payload, url: 'http://169.254.169.254/' } }))).rejects.toBeInstanceOf(PermanentDeliveryError);
+    sendWebhook.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(defaultOutboxHandlers['alert.webhook'](msg({ payload }))).rejects.not.toBeInstanceOf(PermanentDeliveryError);
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('alert.realtime emits the alert to websocket clients', async () => {
+    const emitted: any[] = [];
+    eventBus.once('alert.triggered', (p) => emitted.push(p));
+    await defaultOutboxHandlers['alert.realtime'](msg({ topic: 'alert.realtime', payload: { eventId: 41, alertRuleId: 1, projectId: PROJECT_A, message: 'Alert: r.', severity: 'critical' } }));
+    expect(emitted).toEqual([{ alertRuleId: 1, projectId: PROJECT_A, message: 'Alert: r.', severity: 'critical' }]);
   });
 });
 

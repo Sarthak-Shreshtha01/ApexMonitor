@@ -1,6 +1,5 @@
 import { AlertsRepository, AlertRule, WindowStats } from '@modules/alerts/alerts.repository';
-import { eventBus } from '@events/event-bus';
-import { sendWebhook } from '@shared/net/webhook';
+import { wakeOutboxRelay } from './outbox.relay';
 import { getRedis } from '@infrastructure/redis';
 import { INSTANCE_ID } from '@shared/instance';
 
@@ -108,38 +107,40 @@ export class AlertWorker {
 
     if (evaluation.breached && rule.state === 'ok') {
       const message = `Alert: ${rule.name}. ${capitalize(evaluation.summary)}.`;
-      if (await this.repo.transition(rule, 'ok', 'firing', message, evaluation.value)) {
-        this.notify(rule, 'triggered', message, evaluation.value);
-      }
+      await this.moveAndNotify(rule, 'ok', 'firing', message, evaluation.value);
     } else if (!evaluation.breached && rule.state === 'firing') {
       const message = `Resolved: ${rule.name}. ${capitalize(evaluation.summary)}.`;
-      if (await this.repo.transition(rule, 'firing', 'ok', message, evaluation.value)) {
-        this.notify(rule, 'resolved', message, evaluation.value);
-      }
+      await this.moveAndNotify(rule, 'firing', 'ok', message, evaluation.value);
     }
   }
 
-  private notify(rule: AlertRule, kind: 'triggered' | 'resolved', message: string, value: number | null): void {
-    console.log(`🚨 [Alert] ${message}`);
-    eventBus.emit('alert.triggered', {
-      alertRuleId: rule.id,
-      projectId: rule.project_id,
-      message,
-      severity: kind === 'triggered' ? 'critical' : 'info',
+  /**
+   * The state change, the event row and its notifications are committed together; the outbox
+   * relay then delivers the realtime event and the webhook, retrying until they succeed
+   * (ADR-0006). A crash here loses nothing: either all of it is stored, or none of it.
+   */
+  private async moveAndNotify(rule: AlertRule, from: 'ok' | 'firing', to: 'ok' | 'firing', message: string, value: number | null): Promise<void> {
+    const kind = to === 'firing' ? 'triggered' : 'resolved';
+    const eventId = await this.repo.transition(rule, from, to, message, value, {
+      realtime: { alertRuleId: rule.id, projectId: rule.project_id, message, severity: kind === 'triggered' ? 'critical' : 'info' },
+      // SSRF checks happen at delivery (sendWebhook); a refused URL fails the row for good.
+      webhook: rule.notify_webhook
+        ? {
+            url: rule.notify_webhook,
+            body: {
+              text: message,
+              source: 'ApexMonitor',
+              status: kind,
+              rule: { id: rule.id, name: rule.name, condition: rule.condition_type, threshold: rule.threshold, windowMinutes: rule.window_minutes },
+              projectId: rule.project_id,
+              value,
+            },
+          }
+        : null,
     });
-
-    // Fire and forget. sendWebhook refuses non-https URLs and private/internal addresses,
-    // and never follows redirects (KI-6).
-    if (rule.notify_webhook) {
-      sendWebhook(rule.notify_webhook, {
-        text: message,
-        source: 'ApexMonitor',
-        status: kind,
-        rule: { id: rule.id, name: rule.name, condition: rule.condition_type, threshold: rule.threshold, windowMinutes: rule.window_minutes },
-        projectId: rule.project_id,
-        value,
-      }).catch((err: Error) => console.error(`[AlertWorker] Webhook for rule ${rule.id} not sent: ${err.message}`));
-    }
+    if (eventId === null) return; // another evaluator moved it first
+    console.log(`🚨 [Alert] ${message}`);
+    wakeOutboxRelay();
   }
 }
 

@@ -89,7 +89,8 @@ Publishing (`publish()`) uses a separate confirm channel and resolves only when 
 | `AggregationWorker` | `aggregation_queue` | 100 | Groups by project/endpoint/method/hour, computes stats, upserts `hourly_metrics`, emits `aggregation.completed` |
 | `AnomalyWorker` | `anomaly_queue` | 50 | Counts each request into a per-minute latency histogram for its method + endpoint (by the request's timestamp, so batching doesn't matter). For recent minutes: p99 vs the p99s of up to 30 earlier minutes (≥5 minutes with ≥3 requests each); a spike (z > 3, ≥1.5× and ≥50 ms above normal) → `insights` row + `anomaly.detected`, then a 5-minute cooldown per endpoint. Tuning: `ANOMALY` in `shared/utils/anomaly.utils.ts` |
 | `RumWorker` | `rum_queue` | 150 | Writes `rum_raw_events` (Mongo, 7-day TTL), aggregates into `hourly_rum_metrics`, HyperLogLog for uniques |
-| `AlertWorker` | n/a (interval 60 s) | n/a | One replica per minute (Redis lock `alerts:evaluation-pass`); evaluates active `alert_rules` over raw logs, records triggered/resolved events, emits `alert.triggered`, POSTs webhooks |
+| `AlertWorker` | n/a (interval 60 s) | n/a | One replica per minute (Redis lock `alerts:evaluation-pass`); evaluates active `alert_rules` over raw logs; a transition records the event and queues its notifications in `outbox` in the same statement |
+| `OutboxRelay` | n/a (poll 2 s, woken after a transition) | 50 per claim | Every replica. Claims due `outbox` rows (`FOR UPDATE SKIP LOCKED`, 60 s lease), delivers them (`alert.realtime` → `alert.triggered` event, `alert.webhook` → `sendWebhook`), retries failures with backoff, deletes delivered rows after 7 days. See [Transactional outbox](#transactional-outbox) |
 
 ## Event bus
 
@@ -99,7 +100,18 @@ Publishing (`publish()`) uses a separate confirm channel and resolves only when 
 |---|---|---|
 | `aggregation.completed` | AggregationWorker | MetricsService (clears cached overview data) |
 | `anomaly.detected` | AnomalyWorker | WebSocketService (`latestInsights`) |
-| `alert.triggered` | AlertWorker | (nothing yet) |
+| `alert.triggered` | OutboxRelay (`alert.realtime` rows) | (nothing yet) |
+
+## Transactional outbox
+
+ADR-0006. A side effect that must follow a database write is stored in `outbox` by the same statement or transaction as the write, then delivered by `OutboxRelay` (`workers/outbox.relay.ts`, store in `shared/outbox/outbox.ts`). Today that is the alert notifications.
+
+- **Delivery is at least once.** A row is marked delivered after its handler succeeds, so a crash between the two repeats it. Payloads carry an event id for deduplication.
+- **One row per effect** (`alert.realtime`, `alert.webhook`), so retrying a webhook never repeats the realtime event.
+- **Claiming:** `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING` sets `locked_until = now + 60 s` and counts the attempt. Two replicas never deliver the same row at once; a replica that dies loses its lease and another one picks the row up.
+- **Retries:** `available_at` moves 30 s × 2^(attempt−1) ahead, capped at 1 h; after 10 attempts, or a `PermanentDeliveryError` (unknown topic, a webhook URL the SSRF guard refuses), the row gets `failed_at` and keeps `last_error`.
+- **Adding a topic:** insert the row in the writing transaction, add a handler to `defaultOutboxHandlers`. To publish to RabbitMQ from the outbox, the handler calls `publish()`.
+- **Inspecting:** `SELECT topic, attempts, last_error, failed_at FROM outbox WHERE delivered_at IS NULL ORDER BY id DESC LIMIT 50;`
 
 ## Running several replicas
 
@@ -143,7 +155,7 @@ On SIGTERM or SIGINT (`bootstrap.ts`, steps in `shared/lifecycle.ts`), within `S
 
 1. `/ready` starts answering 503 and every response carries `Connection: close`, so load balancers and keep-alive clients move to other instances.
 2. WebSocket clients are disconnected; the HTTP server stops accepting connections and waits for in-flight requests (stragglers are cut off after 10 s).
-3. The alert loop stops and its current pass finishes.
+3. The alert loop stops and its current pass finishes; the outbox relay stops after its current batch (undelivered rows stay in `outbox` for the next replica or start).
 4. Queue consumers are cancelled and messages already being handled are allowed to finish (`stopConsuming`). Prefetched but unhandled messages return to the queue.
 5. RabbitMQ, MongoDB, PostgreSQL and Redis connections are closed.
 

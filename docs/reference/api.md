@@ -234,7 +234,7 @@ Rule fields:
 - `conditionType`: `error_rate_high` (threshold = percent, 0–100, errors are status ≥ 400) or `latency_p99_high` (threshold = ms).
 - `windowMinutes`: 1–1440, default 5. Evaluated over raw logs whose `timestamp` falls in the last N minutes.
 - `endpointFilter`: a normalised endpoint such as `/orders/:id`.
-- `notifyWebhook`: must be `https://` to a public host. It receives `{text, source, status: "triggered" | "resolved", rule: {id, name, condition, threshold, windowMinutes}, projectId, value}`.
+- `notifyWebhook`: must be `https://` to a public host. It receives `{eventId, text, source, status: "triggered" | "resolved", rule: {id, name, condition, threshold, windowMinutes}, projectId, value}` with header `X-ApexMonitor-Event-Id: <eventId>`. Delivery is at least once (retried with backoff for about 3 hours when the receiver fails or is down), so a receiver may see the same `eventId` twice and should ignore repeats. Any 2xx counts as delivered.
 - `notifyEmail`: stored but not sent yet.
 
 Response fields add `state` (`ok` | `firing`), `lastValue`, `lastEvaluatedAt`, `lastTriggeredAt`, `lastResolvedAt`, `createdAt` and `updatedAt`.

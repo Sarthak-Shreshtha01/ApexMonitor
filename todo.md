@@ -25,15 +25,14 @@ _All done (see Done)._
 ## Then: restructure (P2 phase)
 
 1. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
-2. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
-3. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
-4. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
-5. [ ] Split `apps/api` and `apps/worker`.
+2. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
+3. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
+4. [ ] Split `apps/api` and `apps/worker`.
 
 ## Later: cleanup (P3)
 
-6. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
-7. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+5. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
+6. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -53,6 +52,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: Transactional outbox (ADR-0006): an alert transition commits its event and its notifications (`outbox` rows) in one statement; `OutboxRelay` in every replica delivers them at least once (SKIP LOCKED claims with a lease, backoff retries for ~3 h, failed rows kept with their error). Webhooks carry `eventId` and `X-ApexMonitor-Event-Id` for dedupe. Migration 0012
 - [x] 2026-12-10: One route per operation (ADR-0007): `POST /auth/register`, `/auth/login`, `/auth/logout`, `POST /keys` and `POST /keys/rum`, members under `/projects/:id/members`. The old paths are deprecated aliases served by the same code with `Deprecation`/`Sunset`/`Link` headers until at least 2027-06-30. One login and one key-issuing implementation (the users-module login and the `proj_` key generator are gone). Dashboard, TS SDK (same method signatures) and smoke scripts use the canonical routes; the smoke scripts work again (KI-23)
 - [x] 2026-12-10: ADRs 0002–0005 accepted (tenancy, API/worker split, ClickHouse, OTLP); new ADR 0006 (transactional outbox) and 0007 (canonical routes and deprecation policy)
 - [x] 2026-12-10: Landing copy describes what ApexMonitor does (no multi-cluster, gRPC, 1 s resolution or fake trace spans; mock panels marked sample data); landing has the site navbar and footer; real page title and sign-in/sign-up subtitles; dates spell out the month; development servers issue `pk_test_` keys; the builder credit moved from the dashboard sidebar to the public footer (KI-51, partly)

@@ -162,20 +162,47 @@ export class AlertsRepository {
    * Moves a rule from `from` to `to` only if it is still in `from`, and records the event in
    * the same statement. Returns false if another evaluation already made the transition.
    */
-  async transition(rule: AlertRule, from: AlertState, to: AlertState, message: string, value: number | null): Promise<boolean> {
+  /**
+   * Moves a rule between states, records the event and queues its notifications, all in one
+   * statement: either everything is committed or nothing is (ADR-0006). The conditional
+   * UPDATE makes concurrent evaluators race safely; only the winner inserts anything.
+   *
+   * `realtime` and `webhook` are the outbox payloads; the event id is added to both. Returns the
+   * new event id, or null if the rule was not in state `from` (someone else moved it).
+   */
+  async transition(
+    rule: AlertRule,
+    from: AlertState,
+    to: AlertState,
+    message: string,
+    value: number | null,
+    outbox: { realtime: Record<string, unknown>; webhook: { url: string; body: Record<string, unknown> } | null },
+  ): Promise<number | null> {
     const stamp = to === 'firing' ? 'last_triggered_at' : 'last_resolved_at';
     const { rows } = await this.db.query(
       `WITH moved AS (
          UPDATE alert_rules SET state = $3, ${stamp} = NOW()
           WHERE id = $1 AND state = $2 AND is_active = TRUE
         RETURNING id, project_id
+       ), event AS (
+         INSERT INTO alert_events (alert_rule_id, project_id, kind, message, value)
+         SELECT id, project_id, $4, $5, $6 FROM moved
+         RETURNING id, project_id
+       ), queued AS (
+         INSERT INTO outbox (topic, project_id, payload)
+         SELECT 'alert.realtime', e.project_id, $7::jsonb || jsonb_build_object('eventId', e.id) FROM event e
+         UNION ALL
+         SELECT 'alert.webhook', e.project_id,
+                jsonb_build_object('url', $8::text, 'body', $9::jsonb || jsonb_build_object('eventId', e.id))
+           FROM event e WHERE $8::text IS NOT NULL
        )
-       INSERT INTO alert_events (alert_rule_id, project_id, kind, message, value)
-       SELECT id, project_id, $4, $5, $6 FROM moved
-       RETURNING id`,
-      [rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value],
+       SELECT id FROM event`,
+      [
+        rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value,
+        JSON.stringify(outbox.realtime), outbox.webhook?.url ?? null, JSON.stringify(outbox.webhook?.body ?? {}),
+      ],
     );
-    return rows.length > 0;
+    return rows.length > 0 ? Number(rows[0].id) : null;
   }
 }
 

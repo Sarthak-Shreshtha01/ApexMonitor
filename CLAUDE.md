@@ -81,6 +81,7 @@ Full path-by-path map: [`docs/reference/repository-layout.md`](docs/reference/re
 - Time buckets must be computed in UTC.
 - Latency across several `hourly_metrics` rows: never `AVG(avg_ms)` or `MAX(p99_ms)`; use `SQL_AVG_LATENCY_MS` / `sqlLatencyPercentile()` from `shared/utils/latency-sql.ts`.
 - RabbitMQ: publish only with `publish()` (awaits broker confirms; failures become 503) and consume only with `consume(queue, prefetch, handler)` from `infrastructure/rabbitmq.ts`. Never use `getChannel()` for publishing or consuming; it survives reconnects only through those two functions.
+- Side effects that must follow a database write (notifications, webhooks, messages) go through the transactional outbox: insert the `outbox` row in the same statement/transaction and add a handler in `workers/outbox.relay.ts` (ADR-0006). Never send them straight after the commit.
 - When the wire contract changes, update all three SDKs, `scripts/sdk-conformance.mjs`, and `docs/reference/api.md` in the same change.
 
 ## Frontend
