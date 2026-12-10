@@ -2,6 +2,7 @@ import { AlertTriangle, ShieldAlert, Sparkles } from 'lucide-react';
 import type { InsightItem } from '../api/insights.service';
 import type { RumGeoRow } from '@/features/analytics/api/analytics.service';
 import { GeoIpLeafletMap } from '@/shared/ui/GeoIpLeafletMap';
+import { formatDateTime } from '@/shared/format/dates';
 
 interface AnomalySidebarProps {
   insights: InsightItem[];
@@ -51,7 +52,7 @@ export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, is
               </div>
               <p className="text-[10px] text-secondary leading-relaxed font-mono wrap-break-word">{insight.message}</p>
               <div className="text-[9px] font-mono text-muted">
-                {new Date(insight.createdAt).toLocaleString()} {insight.endpoint ? `· ${insight.endpoint}` : ''}
+                {formatDateTime(insight.createdAt)} {insight.endpoint ? `· ${insight.endpoint}` : ''}
               </div>
             </div>
           );

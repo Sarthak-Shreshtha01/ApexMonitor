@@ -150,17 +150,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="p-3 border-t border-outline-variant">
-          <div className="flex items-center gap-3 p-2 rounded-md bg-surface border border-outline-variant">
-            <div className="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-xs font-bold text-white">
-              SS
-            </div>
-            <div className="overflow-hidden">
-              <p className="text-[10px] text-secondary truncate">Made By </p>
-              <p className="text-xs font-bold text-primary-foreground truncate">Sarthak Shreshtha</p>
-            </div>
-          </div>
-        </div>
       </aside>
 
       {/* TopNavBar */}

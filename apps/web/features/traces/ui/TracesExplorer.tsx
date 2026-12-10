@@ -8,6 +8,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { tracesService, TracesQuery } from '@/features/traces/api/traces.service';
 import { ROUTES } from '@/shared/routes/routes';
+import { formatDateTime } from '@/shared/format/dates';
 
 const PAGE_SIZE = 20;
 
@@ -140,7 +141,7 @@ export function TracesExplorer() {
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-secondary mb-1">Timestamp</p>
-                    <p className="text-secondary">{new Date(trace.timestamp).toLocaleString()}</p>
+                    <p className="text-secondary">{formatDateTime(trace.timestamp)}</p>
                   </div>
                 </div>
               </article>
@@ -173,7 +174,7 @@ export function TracesExplorer() {
                   <td className="px-5 py-4 text-xs text-secondary">{trace.method}</td>
                   <td className="px-5 py-4 text-xs text-secondary">{trace.statusCode}</td>
                   <td className="px-5 py-4 text-xs text-secondary">{trace.latencyMs}ms</td>
-                  <td className="px-5 py-4 text-xs text-secondary">{new Date(trace.timestamp).toLocaleString()}</td>
+                  <td className="px-5 py-4 text-xs text-secondary">{formatDateTime(trace.timestamp)}</td>
                   <td className="px-5 py-4 text-right">
                     <Link href={ROUTES.dashboard.traceDetail(trace.traceId)} className="text-xs font-bold text-primary hover:underline">
                       View Trace

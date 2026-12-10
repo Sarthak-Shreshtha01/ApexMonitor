@@ -69,7 +69,7 @@ export default function RegisterPage() {
             <Activity className="text-primary w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-on-surface mb-2">ApexMonitor</h1>
-          <p className="text-on-surface-variant text-sm font-medium tracking-wide">OBSERVATORY ACCESS</p>
+          <p className="text-on-surface-variant text-sm font-medium tracking-wide">Create your account</p>
         </div>
 
         <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/20 rounded-2xl p-5 sm:p-8 md:p-10 shadow-2xl">

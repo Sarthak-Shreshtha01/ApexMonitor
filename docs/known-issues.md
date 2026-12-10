@@ -46,5 +46,5 @@ Raw data expires (request logs after 90 days, raw browser events after 7, via Mo
 - Ingest-key issuance exists at both `POST /auth/keys` and `POST /keys`.
 - Member management lives at `/users/:projectId/members` instead of `/projects/:projectId/members`.
 
-### KI-51 Copy, branding and polish
-Landing still claims multi-cluster, gRPC/message-queue propagation and 1 s resolution in its hero/features copy, and has no header nav or log-in link; page title is "Observability Platform". There are no Terms of Service or Privacy Policy pages (sign-up no longer links to them; add them, with your own text, before public launch). Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
+### KI-51 Legal pages and map tiles
+There are no Terms of Service or Privacy Policy pages; they need your own text before a public launch. The Live Traffic map uses Carto's free basemap tiles, which can show an "API KEY" watermark instead of tiles; choosing a tile provider (and key, if any) is an operator decision (`apps/web/shared/ui/GeoIpLeafletMapClient.tsx`).

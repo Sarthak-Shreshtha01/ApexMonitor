@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { OverviewMetricsResponse } from '@/features/metrics/api/metrics.service';
+import { formatDateTime } from '@/shared/format/dates';
 
 interface LiveThroughputCardProps {
   summary: OverviewMetricsResponse['summary'] | undefined;
@@ -157,7 +158,7 @@ export function LiveThroughputCard({
                     onMouseLeave={() => setHoveredIndex(null)}
                     onFocus={() => setHoveredIndex(index)}
                     className="h-full w-full"
-                    aria-label={`Traffic point ${new Date(point.bucket).toLocaleString()}`}
+                    aria-label={`Traffic point ${formatDateTime(point.bucket)}`}
                   />
                 ))}
               </div>

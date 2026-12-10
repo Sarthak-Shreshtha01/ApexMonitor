@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatDateTime } from '@/shared/format/dates';
 
 type TrafficPoint = {
   bucket: string;
@@ -112,7 +113,7 @@ export function TrafficChart({ points, timeframe }: TrafficChartProps) {
               onMouseEnter={() => setHoveredIndex(index)}
               onFocus={() => setHoveredIndex(index)}
               className="h-full w-full"
-              aria-label={`Traffic at ${new Date(point.bucket).toLocaleString()}`}
+              aria-label={`Traffic at ${formatDateTime(point.bucket)}`}
             />
           ))}
         </div>

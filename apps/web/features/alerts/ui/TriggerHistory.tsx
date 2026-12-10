@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, History } from 'lucide-react';
 import { alertsErrorMessage, alertsService } from '../api/alerts.service';
+import { formatDateTime } from '@/shared/format/dates';
 
 /** Latest triggered/resolved events of the active project's rules. */
 export function TriggerHistory({ projectId }: { projectId: string }) {
@@ -36,7 +37,7 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2">
                     <p className="text-sm font-bold text-white">{event.ruleName ?? `Rule ${event.ruleId}`} {triggered ? 'fired' : 'resolved'}</p>
-                    <time dateTime={event.at} className="text-[10px] text-secondary font-mono">{new Date(event.at).toLocaleString()}</time>
+                    <time dateTime={event.at} className="text-[10px] text-secondary font-mono">{formatDateTime(event.at)}</time>
                   </div>
                   <p className="text-xs text-secondary mt-1 break-words">{event.message}</p>
                 </div>

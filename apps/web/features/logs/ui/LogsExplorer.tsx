@@ -9,6 +9,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { logsService, LogsQuery, LogItem, StatusClass } from '../api/logs.service';
 import { ROUTES } from '@/shared/routes/routes';
+import { formatDateTime } from '@/shared/format/dates';
 
 const PAGE_SIZE = 25;
 
@@ -265,7 +266,7 @@ function LogRow({
         ? 'text-primary'
         : 'text-primary-foreground';
 
-  const formattedTime = new Date(log.timestamp).toLocaleString();
+  const formattedTime = formatDateTime(log.timestamp);
 
   return (
     <>

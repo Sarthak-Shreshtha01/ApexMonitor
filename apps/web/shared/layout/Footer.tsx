@@ -42,7 +42,7 @@ export function Footer() {
       </div>
 
       <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-outline-variant/10">
-        <p className="text-on-surface-variant text-xs">© {new Date().getFullYear()} ApexMonitor</p>
+        <p className="text-on-surface-variant text-xs">© {new Date().getFullYear()} ApexMonitor · Built by Sarthak Shreshtha</p>
       </div>
     </footer>
   );

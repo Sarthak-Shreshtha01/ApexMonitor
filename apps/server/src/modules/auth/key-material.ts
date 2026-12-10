@@ -17,6 +17,13 @@ import { config } from '@config';
  */
 
 export const DISPLAY_PREFIX_LENGTH = 10;
+
+/**
+ * `pk_live_` only on a production server; development and test servers issue `pk_test_`, so a
+ * key copied from a laptop is never mistaken for a production one. The prefix is a label:
+ * keys are found by `key_lookup`, so both kinds verify the same way.
+ */
+export const apiKeyPrefix = (nodeEnv: string = config.NODE_ENV): string => (nodeEnv === 'production' ? 'pk_live_' : 'pk_test_');
 /** Upper bound on legacy rows tried for one prefix, so a crafted prefix can't trigger unbounded argon2 work. */
 export const MAX_LEGACY_CANDIDATES = 8;
 

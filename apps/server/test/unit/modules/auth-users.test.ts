@@ -473,3 +473,12 @@ describe('UserService', () => {
     });
   });
 });
+
+describe('API key prefix (KI-51)', () => {
+  it('is pk_live_ only on a production server', async () => {
+    const { apiKeyPrefix } = await import('@modules/auth/key-material');
+    expect(apiKeyPrefix('production')).toBe('pk_live_');
+    expect(apiKeyPrefix('development')).toBe('pk_test_');
+    expect(apiKeyPrefix('test')).toBe('pk_test_');
+  });
+});

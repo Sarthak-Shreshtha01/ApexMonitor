@@ -161,7 +161,8 @@ describe('keys routes', () => {
     const res = await request(await app).post('/keys').set(auth).send({ projectId: PROJECT_A, label: 'ci' });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ keyId: 99, projectId: PROJECT_A, label: 'ci' });
-    expect(res.body.data.plaintextKey).toMatch(/^pk_live_/);
+    // Not a production server, so not a "live" key (KI-51).
+    expect(res.body.data.plaintextKey).toMatch(/^pk_test_[A-Za-z0-9_-]{32}$/);
     expect(keysRepo.insertKey.mock.calls.at(-1)![0].keyHash).not.toContain(res.body.data.plaintextKey);
   });
 

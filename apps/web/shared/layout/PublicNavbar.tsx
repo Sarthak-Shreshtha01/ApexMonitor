@@ -15,13 +15,13 @@ export function PublicNavbar() {
         </div>
         <div className="hidden md:flex items-center gap-6">
           <Link
-            href="#features"
+            href="/#features"
             className="text-xs font-medium uppercase tracking-widest text-primary border-b-2 border-primary py-5"
           >
             Features
           </Link>
           <Link
-            href="#pricing"
+            href="/#pricing"
             className="text-xs font-medium uppercase tracking-widest text-on-surface-variant hover:text-on-surface transition-colors"
           >
             Pricing
@@ -61,8 +61,8 @@ export function PublicNavbar() {
 
       {isMenuOpen ? (
         <div className="sm:hidden border-t border-outline-variant/20 px-4 py-4 bg-surface/95 backdrop-blur-xl flex flex-col gap-3">
-          <Link href="#features" className="text-xs font-medium uppercase tracking-widest text-primary" onClick={() => setIsMenuOpen(false)}>Features</Link>
-          <Link href="#pricing" className="text-xs font-medium uppercase tracking-widest text-on-surface-variant" onClick={() => setIsMenuOpen(false)}>Pricing</Link>
+          <Link href="/#features" className="text-xs font-medium uppercase tracking-widest text-primary" onClick={() => setIsMenuOpen(false)}>Features</Link>
+          <Link href="/#pricing" className="text-xs font-medium uppercase tracking-widest text-on-surface-variant" onClick={() => setIsMenuOpen(false)}>Pricing</Link>
           <a href={EXTERNAL_LINKS.docs} target="_blank" rel="noopener noreferrer" className="text-xs font-medium uppercase tracking-widest text-on-surface-variant">Docs</a>
           <div className="pt-2 flex gap-3">
             <Link href={ROUTES.auth.login} className="flex-1 text-center text-xs font-medium uppercase tracking-widest text-on-surface hover:bg-surface-container-high px-4 py-2 rounded-lg transition-all" onClick={() => setIsMenuOpen(false)}>Sign In</Link>

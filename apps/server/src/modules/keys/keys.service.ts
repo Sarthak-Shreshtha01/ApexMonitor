@@ -4,7 +4,7 @@ import { CreateKeyInput, KeysStatsQuery, ListKeysQuery } from './dto/keys.dto';
 import { KeysRepository } from './keys.repository';
 import { getRedis } from '@infrastructure/redis';
 import { evictRevokedKey } from '@modules/auth/key-cache';
-import { prepareKeyForStorage } from '@modules/auth/key-material';
+import { apiKeyPrefix, prepareKeyForStorage } from '@modules/auth/key-material';
 
 export class KeysService {
   private usersService = new UserService();
@@ -51,7 +51,7 @@ export class KeysService {
     await this.assertProjectAccess(userId, input.projectId);
 
     const random = crypto.randomBytes(24).toString('base64url');
-    const plaintextKey = `pk_live_${random}`;
+    const plaintextKey = `${apiKeyPrefix()}${random}`;
     const stored = await prepareKeyForStorage(plaintextKey);
 
     const createdId = await this.repository.insertKey({

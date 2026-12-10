@@ -7,6 +7,7 @@ import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
 import { formatRequestRate, regionLabel } from '@/shared/format/metrics';
 import { OnboardingCard } from './OnboardingCard';
+import { formatDateTime } from '@/shared/format/dates';
 
 export function OverviewExplorer() {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
@@ -209,7 +210,7 @@ export function OverviewExplorer() {
                         onFocus={() => setHoveredIndex(index)}
                         onMouseLeave={() => setHoveredIndex(null)}
                         className="h-full w-full outline-none"
-                        aria-label={`Point ${new Date(point.bucket).toLocaleString()}`}
+                        aria-label={`Point ${formatDateTime(point.bucket)}`}
                         type="button"
                       />
                     ))}

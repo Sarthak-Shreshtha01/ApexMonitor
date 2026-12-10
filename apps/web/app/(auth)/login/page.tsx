@@ -52,7 +52,7 @@ export default function LoginPage() {
           <Activity className="text-on-primary w-6 h-6 font-bold" />
         </div>
         <h1 className="text-2xl font-extrabold tracking-tighter text-on-surface mb-2">ApexMonitor</h1>
-        <p className="text-sm font-medium text-outline uppercase tracking-widest opacity-60">Kinetic Observatory</p>
+        <p className="text-sm font-medium text-outline uppercase tracking-widest opacity-60">Sign in to your dashboard</p>
       </div>
 
       <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
