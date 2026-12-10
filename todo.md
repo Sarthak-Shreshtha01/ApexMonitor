@@ -24,18 +24,17 @@ _All done (see Done)._
 
 ## Then: restructure (P2 phase)
 
-8. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 9–13.**
-9. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
-10. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
-11. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
-12. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
-13. [ ] Split `apps/api` and `apps/worker`.
-14. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
+1. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
+2. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
+3. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
+4. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
+5. [ ] Split `apps/api` and `apps/worker`.
+6. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
 
 ## Later: cleanup (P3)
 
-15. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
-16. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+7. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
+8. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -55,6 +54,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: ADRs 0002–0005 accepted (tenancy, API/worker split, ClickHouse, OTLP); new ADR 0006 (transactional outbox) and 0007 (canonical routes and deprecation policy)
 - [x] 2026-12-10: Landing copy describes what ApexMonitor does (no multi-cluster, gRPC, 1 s resolution or fake trace spans; mock panels marked sample data); landing has the site navbar and footer; real page title and sign-in/sign-up subtitles; dates spell out the month; development servers issue `pk_test_` keys; the builder credit moved from the dashboard sidebar to the public footer (KI-51, partly)
 - [x] 2026-12-10: Users routes (`/users/register`, `/login`, `/me`, members) answer in the standard envelopes with their specific error codes, a readable message and `requestId`; Settings disables role/remove for the only owner and for non-owners (with the reason), confirms removal, and shows the API's error message (KI-52)
 - [x] 2026-12-10: Accessibility: every public and dashboard page and the dashboard dialogs pass axe-core WCAG 2.1 A/AA in the browser tests. Fixed contrast (dark text on brand orange, lighter greys), labels for every select and modal input, linked login labels, named icon buttons, real dialogs (`role=dialog`, `aria-modal`), `aria-pressed` timeframe buttons, `aria-current` nav, a timeframe picker on phones. Removed links to pages that don't exist (Forgot password, Terms, Privacy) and four unused mock components (KI-50)

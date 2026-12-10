@@ -222,8 +222,8 @@ Goal: correct numbers at real volume, with no silent loss.
 | Decision | Options | Recommendation | ADR |
 |---|---|---|---|
 | Distribution model | SaaS / self-hosted / both | Both, SaaS first | to write |
-| Telemetry store | Postgres+Mongo / TimescaleDB / ClickHouse | ClickHouse | [0004](docs/adr/0004-telemetry-storage.md) |
-| Ingest wire format | Custom JSON / OTLP | OTLP primary, custom JSON kept for SDK compat | [0005](docs/adr/0005-otlp-ingest.md) |
+| Telemetry store | Postgres+Mongo / TimescaleDB / ClickHouse | ClickHouse (**accepted** 2026-12-10) | [0004](docs/adr/0004-telemetry-storage.md) |
+| Ingest wire format | Custom JSON / OTLP | OTLP primary, custom JSON kept for SDK compat (**accepted** 2026-12-10) | [0005](docs/adr/0005-otlp-ingest.md) |
 | Job scheduling | setInterval / BullMQ / pg-boss | pg-boss | to write |
 | Payments | PhonePe / Razorpay / Stripe | Razorpay (IN) + Stripe (intl) | to write |
 | License | Proprietary / open-core (AGPL core + commercial EE) | Open-core | to write |

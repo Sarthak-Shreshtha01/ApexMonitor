@@ -1,7 +1,10 @@
 # 0004. ClickHouse as the telemetry store
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-10
+- **Accepted:** 2026-12-10, by the project owner
+
+> Accepted 2026-12-10 as the target architecture. Not implemented yet (plan Phase 3). Until the migration, Postgres keeps the histogram rollups and MongoDB keeps raw events.
 
 ## Context
 

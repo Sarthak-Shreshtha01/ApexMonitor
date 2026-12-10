@@ -1,7 +1,10 @@
 # 0002. Tenant identity comes only from credentials
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-10
+- **Accepted:** 2026-12-10, by the project owner
+
+> Accepted 2026-12-10. Items 1–5 are in place (KI-2 fixed; `test/integration/tenancy.int.test.ts` covers cross-tenant denial). Item 6, Postgres row-level security, is implemented as described in [the RLS section of the backend guide](../architecture/backend.md#row-level-security).
 
 ## Context
 

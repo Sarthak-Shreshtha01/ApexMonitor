@@ -1,7 +1,10 @@
 # 0003. Split API and worker into separate deployables
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-10
+- **Accepted:** 2026-12-10, by the project owner
+
+> Accepted 2026-12-10. Not implemented yet: it follows `packages/contracts` and `packages/platform` (the restructure items in `todo.md`). Until then the process runs both roles; multi-replica safety comes from the Redis locks and event-bus bridge.
 
 ## Context
 

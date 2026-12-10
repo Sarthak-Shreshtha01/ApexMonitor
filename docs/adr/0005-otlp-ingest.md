@@ -1,7 +1,10 @@
 # 0005. OTLP as the primary ingest protocol
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-10
+- **Accepted:** 2026-12-10, by the project owner
+
+> Accepted 2026-12-10. Not implemented yet (plan Phase 4c); depends on ADR-0004 for span storage. `/api/v1/ingest` stays supported through 1.x.
 
 ## Context
 
