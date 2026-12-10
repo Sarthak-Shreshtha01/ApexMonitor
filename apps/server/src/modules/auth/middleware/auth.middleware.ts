@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../auth.service';
 import { errorBody, getRequestId } from '@shared/http/api-contract';
+import { runInTenantScope } from '@shared/tenancy/tenant-scope';
 
 declare global {
   namespace Express {
@@ -48,7 +49,7 @@ export const validateApiKey = async (req: Request, res: Response, next: NextFunc
   }
   // The project always comes from the key (tenant rule).
   req.project = { id: projectId };
-  next();
+  runInTenantScope({ userId: null, projectIds: [projectId] }, next);
 };
 
 export const validateRumWriteKey = async (req: Request, res: Response, next: NextFunction) => {
@@ -67,5 +68,5 @@ export const validateRumWriteKey = async (req: Request, res: Response, next: Nex
     return;
   }
   req.project = { id: projectId };
-  next();
+  runInTenantScope({ userId: null, projectIds: [projectId] }, next);
 };

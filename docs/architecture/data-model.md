@@ -122,3 +122,7 @@ Neither message carries a schema version.
 | Raw request logs | 90 days | Mongo TTL index (not per plan) |
 | Raw RUM events | 7 days | Mongo TTL index |
 | Hourly aggregates, insights, alert events, audit logs | forever | none |
+
+## Row-level security (v13)
+
+Role `apexmonitor_tenant` (NOLOGIN) and functions `app_project_ids()` / `app_user_id()` (from the transaction-local settings `app.project_ids` / `app.user_id`). Policy `tenant_isolation` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `insights`, `outbox` (`project_id` in the caller's projects), `projects` (also the owner), `project_members` (also your own rows; inserts only into your or your owned projects) and `audit_logs` (also your own actions). View `hourly_apdex` has `security_invoker = true`. Details: [backend.md](backend.md#row-level-security).

@@ -55,6 +55,20 @@ and pass both files: `-f infra/compose/docker-compose.prod.yml -f infra/compose/
 
 Supported: run more `api` containers behind the proxy (`docker compose … up -d --scale api=3` with the published port removed, or separate hosts). Queue work is shared, alert evaluation runs once per minute cluster-wide, and events reach websocket clients on every replica. No sticky sessions are needed. Run `migrate` once per release, not per replica.
 
+## Database role for row-level security
+
+Migration 0013 creates the non-login role `apexmonitor_tenant` and grants it to the user that runs migrations; the server switches to it for authenticated requests (row-level security). This needs a database user that may create roles (superuser or `CREATEROLE`), which the bundled Postgres has. On a managed database without that right the migration skips the role with a notice and the server logs `Row-level security inactive` at start-up; it still works with app-level checks only. To turn it on later, have an administrator run:
+
+```sql
+CREATE ROLE apexmonitor_tenant NOLOGIN NOBYPASSRLS NOINHERIT;
+GRANT apexmonitor_tenant TO <app user>;
+GRANT USAGE ON SCHEMA public TO apexmonitor_tenant;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO apexmonitor_tenant;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO apexmonitor_tenant;
+```
+
+then restart the server.
+
 ## Upgrades
 
 1. Build or pull the new images.

@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '@shared/auth/tokens';
 import { errorBody } from '@shared/http/api-contract';
+import { isRowLevelSecurityActive, runInTenantScope } from '@shared/tenancy/tenant-scope';
+import { getPg } from '@infrastructure/db/postgres';
 
 // Extend Express Request type
 declare global {
@@ -11,8 +13,17 @@ declare global {
   }
 }
 
-/** Requires a valid **access** token. Refresh and OAuth-state tokens are rejected. */
-export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+/** Projects the user belongs to: the rows their queries may see under row-level security. */
+async function memberProjectIds(userId: string): Promise<string[]> {
+  const { rows } = await getPg().query<{ project_id: string }>(`SELECT project_id FROM project_members WHERE user_id = $1`, [userId]);
+  return rows.map((r) => r.project_id);
+}
+
+/**
+ * Requires a valid **access** token. Refresh and OAuth-state tokens are rejected.
+ * With row-level security active, the rest of the request runs in the user's tenant scope.
+ */
+export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -23,8 +34,16 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
 
   try {
     req.user = verifyAccessToken(token);
-    next();
   } catch {
     return res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid or expired token'));
   }
+
+  if (!isRowLevelSecurityActive()) return next();
+  let projectIds: string[];
+  try {
+    projectIds = await memberProjectIds(req.user.id);
+  } catch (error) {
+    return next(error);
+  }
+  return runInTenantScope({ userId: req.user.id, projectIds }, next);
 };

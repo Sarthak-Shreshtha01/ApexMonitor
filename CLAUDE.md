@@ -73,6 +73,7 @@ Full path-by-path map: [`docs/reference/repository-layout.md`](docs/reference/re
 ## Backend conventions
 
 - **Tenant rule:** a project ID used for writes or reads must come from the authenticated credential (`req.project.id` set by `validateApiKey` / `requireProjectAccess`), never from the request body or query alone.
+- Postgres row-level security backs the tenant rule (ADR-0002): authenticated requests query as `apexmonitor_tenant`. A new table with tenant data needs a `project_id` column and a `tenant_isolation` policy in its migration; `test/integration/rls.int.test.ts` fails otherwise. Background work runs unscoped.
 - New HTTP routes: register the path in `shared/constants/endpoints.ts`, wire `requireAuth` + `requireProjectAccess(...)` (or a key middleware) in the router, wrap handlers with `asyncHandler`.
 - Validate every input with Zod in `dto/`. Respond with `successBody(res, data)` / `errorBody(res, code, msg)` from `shared/http/api-contract.ts`. Throw known error strings (see `shared/middleware/error-handler.ts`) rather than writing ad-hoc status codes.
 - Use path aliases: `@modules/*`, `@shared/*`, `@infrastructure/*`, `@workers/*`, `@events/*`, `@config`.

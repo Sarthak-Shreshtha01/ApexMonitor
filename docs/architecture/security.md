@@ -17,6 +17,8 @@
 - Roles: `owner` (manages keys, members, alert rules) and `developer` (reads all project data). Enforced by Zod on the member routes and by a CHECK constraint on `project_members.role` (v9). A project always keeps at least one owner: removing or demoting the last one is refused.
 - Services for `keys` and `rum` reads do their own membership checks (throw `PROJECT_ACCESS_DENIED`).
 
+- **Row-level security** (ADR-0002, migration 0013) backs this up in Postgres. An authenticated request runs its queries as the non-login role `apexmonitor_tenant`, with `app.user_id` and `app.project_ids` (all projects of the user, or the key's project) set per transaction. Policies on every tenant table only show and accept rows of those projects, so a handler that forgets `requireProjectAccess` or a project filter still cannot read or change another tenant's data. Workers, migrations and unauthenticated paths (login, key validation) use the connecting role and are not restricted. MongoDB (raw logs, RUM events) and the user-level tables (`users`, `subscriptions`, `billing_checkouts`) are not covered. See [backend.md](backend.md#row-level-security).
+
 **Invariant to keep:** the project a request acts on must come from a verified credential. Dashboard routes satisfy this through `requireProjectAccess`; ingest uses the project bound to the API key and rejects a mismatching body `projectId` with 403.
 
 ## Secrets at rest
@@ -75,5 +77,6 @@ Any new outbound call to a user-supplied URL must use `sendWebhook` (or the same
 | n/a | `/metrics/system` is unauthenticated and exposes queue/dependency details |
 | n/a | No brute-force protection / lockout on login |
 | n/a | No email verification; anyone can register any email |
+| n/a | Row-level security covers Postgres only; MongoDB reads rely on the app-level checks |
 
 Reporting vulnerabilities: add a `SECURITY.md` with a contact before public launch (plan Phase 6).

@@ -113,6 +113,18 @@ ADR-0006. A side effect that must follow a database write is stored in `outbox` 
 - **Adding a topic:** insert the row in the writing transaction, add a handler to `defaultOutboxHandlers`. To publish to RabbitMQ from the outbox, the handler calls `publish()`.
 - **Inspecting:** `SELECT topic, attempts, last_error, failed_at FROM outbox WHERE delivered_at IS NULL ORDER BY id DESC LIMIT 50;`
 
+## Row-level security
+
+ADR-0002 item 6, migration 0013. Defence in depth behind `requireProjectAccess`.
+
+- **Scope.** `requireAuth` looks up the user's projects (`project_members`) and runs the rest of the request in a tenant scope (`shared/tenancy/tenant-scope.ts`, `AsyncLocalStorage`). `validateApiKey` / `validateRumWriteKey` scope the request to the key's project.
+- **Queries.** Inside a scope, `getPg()` returns a facade: each statement runs in a transaction that starts with `SET LOCAL ROLE apexmonitor_tenant` and `set_config('app.user_id' / 'app.project_ids', …, true)`. On a checked-out client, `BEGIN` does the same and statements outside a transaction get their own. Settings and role end with the transaction, so pooled connections come back clean.
+- **Policies.** `project_id = ANY (app_project_ids())` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `insights` and `outbox`. `projects` also allows the owner (so creating a project works before its membership row exists), `project_members` your own memberships, and `audit_logs` your own actions. The `hourly_apdex` view runs with `security_invoker`.
+- **Not scoped:** workers, the outbox relay, migrations, Socket.IO handshakes and unauthenticated routes. They use the connecting role, which owns the tables (RLS is enabled, not forced).
+- **Activation.** At start-up the server checks that the role and policies exist and that it may `SET ROLE` to it (a superuser always can; migration 0013 grants the role to the migrating user). If not (for example a managed database where the migration user can't create roles), it logs a warning and runs with app-level checks only.
+- **Adding a tenant table:** give it a `project_id` and add it to the policy loop in a new migration. `test/integration/rls.int.test.ts` finds every table with a `project_id` column and fails if one has no policy, or if a tenant can read, update, delete or insert another tenant's rows in it.
+- **Cost:** two extra round trips per statement in a request (`BEGIN …` and `COMMIT`), plus one membership query per authenticated request.
+
 ## Running several replicas
 
 Several API processes can run against the same Postgres, Mongo, Redis and RabbitMQ:
