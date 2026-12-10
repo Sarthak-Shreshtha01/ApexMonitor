@@ -234,20 +234,62 @@ describe('RUM routes', () => {
     expect(res.status).toBe(401);
   });
 
-  it('extracts IP, country, region and idempotency from headers', async () => {
-    const res = await request(await app)
+  // KI-54: forwarded IP and CDN country headers count only behind a configured proxy.
+  const behindProxy = async (hops: false | number) => {
+    const { config } = await import('@config');
+    const previous = config.TRUST_PROXY;
+    (config as { TRUST_PROXY: false | number | string }).TRUST_PROXY = hops;
+    const proxied = await app;
+    proxied.set('trust proxy', hops);
+    return () => {
+      (config as { TRUST_PROXY: false | number | string }).TRUST_PROXY = previous;
+      proxied.set('trust proxy', previous);
+    };
+  };
+  const sendWithHeaders = async () =>
+    request(await app)
       .post('/rum')
       .set('x-rum-key', 'rum-a')
-      .set('x-forwarded-for', '203.0.113.9, 10.0.0.1')
+      .set('x-forwarded-for', '203.0.113.9')
       .set('cf-ipcountry', 'de')
       .set('x-region-code', 'by')
       .set('x-idempotency-key', 'abc')
       .set('referer', 'https://ref.example/x')
       .send({ events: [{ path: '/p', timestamp: new Date().toISOString() }] });
-    expect(res.status).toBe(202);
-    const e = (channel.published[0].body as any).events[0];
-    expect(e).toMatchObject({ countryCode: 'DE', regionCode: 'BY', referrerSource: 'ref.example' });
-    expect(redis.store.has(`rum:idempotency:${PROJECT_A}:abc`)).toBe(true);
+
+  it('behind a trusted proxy, takes IP, country and region from its headers', async () => {
+    const restore = await behindProxy(1);
+    try {
+      const res = await sendWithHeaders();
+      expect(res.status).toBe(202);
+      const e = (channel.published[0].body as any).events[0];
+      expect(e).toMatchObject({ countryCode: 'DE', regionCode: 'BY', referrerSource: 'ref.example' });
+      expect(redis.store.has(`rum:idempotency:${PROJECT_A}:abc`)).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+
+  it('without a trusted proxy, ignores client-sent IP and country headers', async () => {
+    const restore = await behindProxy(false);
+    try {
+      expect((await sendWithHeaders()).status).toBe(202);
+      const viaHeaders = (channel.published[0].body as any).events[0];
+      expect(viaHeaders).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
+      // The visitor is the connecting address, not the forwarded one: another forwarded IP
+      // from the same client is the same visitor.
+      channel.published.length = 0;
+      redis.store.clear();
+      await request(await app)
+        .post('/rum')
+        .set('x-rum-key', 'rum-a')
+        .set('x-forwarded-for', '198.51.100.1')
+        .set('x-idempotency-key', 'def')
+        .send({ events: [{ path: '/p', timestamp: new Date().toISOString() }] });
+      expect((channel.published[0].body as any).events[0].visitorHash).toBe(viaHeaders.visitorHash);
+    } finally {
+      restore();
+    }
   });
 
   it('defaults country/region when headers are absent', async () => {

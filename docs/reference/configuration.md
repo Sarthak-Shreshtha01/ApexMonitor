@@ -22,6 +22,7 @@ Read from the process environment and validated with Zod by `apps/server/src/con
 | `COOKIE_SECURE` | no | `true` in production (or with `COOKIE_SAMESITE=none`), else `false` | `Secure` flag on the refresh cookie |
 | `COOKIE_SAMESITE` | no | `lax` | `lax` \| `strict` \| `none`. Use `none` only if the web app and API are on different sites (requires Secure) |
 | `COOKIE_DOMAIN` | no | unset (API host only) | Share the cookie across subdomains, e.g. `.example.com` |
+| `TRUST_PROXY` | no | unset (none) | Proxies in front of the API: a hop count (`1` for one load balancer) or Express addresses/subnets (`loopback, 10.0.0.0/8`). Only then are the client IP taken from `X-Forwarded-For` (rate limits, audit log, visitor counting) and browser-analytics country/region from CDN headers (`CF-IPCountry`, `X-Vercel-IP-Country`, …). `true` is refused |
 | `RATE_LIMIT_RPM` | no | `60000` | Ingest **events** per minute per project on the FREE tier (sliding window); PRO gets 10×. RUM default is 2× this |
 | `RUM_RATE_LIMIT_RPM` | no | `2 × RATE_LIMIT_RPM` | RUM events per minute per project |
 | `LOG_LEVEL` | no | `info` | `debug` \| `info` \| `warn` \| `error` |
@@ -59,6 +60,8 @@ Next.js reads `apps/web/.env.local`.
 | `NEXT_PUBLIC_WS_URL` | `http://localhost:3000` | Socket.IO URL |
 | `NEXT_PUBLIC_MAP_TILE_URL` | unset | Optional Leaflet tile URL template (`https://tiles.example.com/{z}/{x}/{y}.png`) for the visitors-by-country map. Unset: a ranked country list, with no third-party requests from viewers' browsers. Build-time |
 | `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION` | unset | Attribution text your tile provider requires. Build-time |
+| `NEXT_PUBLIC_OPERATOR_NAME` | unset | Who runs this instance (a person or company), named on `/privacy` and `/terms`. Unset: the pages say so. Build-time |
+| `NEXT_PUBLIC_OPERATOR_CONTACT` | unset | How to reach the operator about privacy or the terms (an email address or URL). Build-time |
 | `WEB_SESSION_COOKIE_CHECK` | `true` | Runtime, server only (default off). Redirect dashboard pages to `/login` on the server when the API's `refresh_token` cookie is missing. Turn on only when the dashboard can see that cookie: same host as the API, or `COOKIE_DOMAIN` set to a parent domain of both. See `docs/architecture/frontend.md#auth-gating` |
 
 Run the web app on a port that isn't the API's (e.g. `npm run dev:web -- -p 3001`) and include it in `CORS_ORIGINS`.

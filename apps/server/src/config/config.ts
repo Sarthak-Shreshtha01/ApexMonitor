@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseTrustProxy } from '../shared/net/trust-proxy';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -65,6 +66,19 @@ const ConfigSchema = z
       .string()
       .optional()
       .transform((v) => v || undefined),
+    // Proxies in front of the API (KI-54): a hop count such as 1, or Express subnets. Unset: none,
+    // so X-Forwarded-For and CDN country headers are ignored. See shared/net/trust-proxy.ts.
+    TRUST_PROXY: z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        try {
+          return parseTrustProxy(v);
+        } catch (error) {
+          ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
     RATE_LIMIT_RPM: z.coerce.number().int().positive().default(60000),
     // Per-project RUM events per minute; defaults to 2 × RATE_LIMIT_RPM.
     RUM_RATE_LIMIT_RPM: z.coerce.number().int().positive().optional(),

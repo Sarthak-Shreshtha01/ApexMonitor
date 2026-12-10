@@ -29,6 +29,7 @@ x-server-env: &server-env
   FRONTEND_URL: ${FRONTEND_URL:?}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+  TRUST_PROXY: ${TRUST_PROXY:-}
   COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
 
 services:
@@ -118,6 +119,8 @@ services:
         NEXT_PUBLIC_WS_URL: ${API_BASE_URL:?}
         NEXT_PUBLIC_MAP_TILE_URL: ${MAP_TILE_URL:-}
         NEXT_PUBLIC_MAP_TILE_ATTRIBUTION: ${MAP_TILE_ATTRIBUTION:-}
+        NEXT_PUBLIC_OPERATOR_NAME: ${OPERATOR_NAME:-}
+        NEXT_PUBLIC_OPERATOR_CONTACT: ${OPERATOR_CONTACT:-}
     environment:
       # true only when the dashboard can see the API's refresh cookie (see .env.example)
       WEB_SESSION_COOKIE_CHECK: ${WEB_SESSION_COOKIE_CHECK:-false}

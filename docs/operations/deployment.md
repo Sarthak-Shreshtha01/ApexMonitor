@@ -31,12 +31,15 @@ Put a reverse proxy (Caddy, nginx, a cloud load balancer) in front of both ports
 - `API_BASE_URL` to the API's public URL. It is also baked into the dashboard image as `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL` at build time, so rebuild `web` after changing it.
 - `FRONTEND_URL` and `CORS_ORIGINS` to the dashboard's public URL.
 - The proxy must pass WebSocket upgrades for `/socket.io/` to the API.
+- `TRUST_PROXY` to the number of proxies in front of the API (usually `1`), so client IPs (rate limits, audit log, visitor counts) and CDN country headers are used. Leave it unset if clients reach the API directly: then those headers are ignored, because anyone could send them.
 
 The refresh cookie is `Secure` in production, so browsers only send it over HTTPS (or `http://localhost`). If the dashboard and API are on different sites (not just subdomains), set `COOKIE_SAMESITE=none`.
 
 Optional server-side redirect for signed-out visitors: set `COOKIE_DOMAIN` to a parent domain of both hosts (e.g. `.example.com`) so the dashboard can see the cookie, then `WEB_SESSION_COOKIE_CHECK=true`. Without the shared domain leave the check off; the dashboard still redirects in the browser.
 
 ### Optional settings
+
+Legal pages: `/privacy` and `/terms` describe what this code collects and keeps. Set `OPERATOR_NAME` and `OPERATOR_CONTACT` (who runs the instance and how to reach them) and rebuild `web`; review both texts with your own adviser before a public launch, because they are a starting point, not legal advice for your situation.
 
 Visitors-by-country map: by default the dashboard shows a ranked country list. To draw a map instead, set `MAP_TILE_URL` (a Leaflet URL template from a tile provider you have the rights to use, with its key if it needs one) and `MAP_TILE_ATTRIBUTION`, then rebuild `web`.
 

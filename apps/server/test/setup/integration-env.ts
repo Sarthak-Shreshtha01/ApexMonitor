@@ -13,6 +13,8 @@ process.env.JWT_SECRET = 'integration-access-secret-0123456789abcdef';
 process.env.ARGON2_PEPPER = 'integration-pepper-0123456789abcdefghijk';
 process.env.CORS_ORIGINS = 'http://localhost:3001';
 process.env.FRONTEND_URL = 'http://localhost:3001';
+// Tests reach the API over loopback and send X-Forwarded-For / CF-IPCountry as a proxy would (KI-54).
+process.env.TRUST_PROXY = 'loopback';
 // PhonePe's public sandbox test credentials, set explicitly (the server has no built-in defaults).
 process.env.PHONEPE_ENV = 'sandbox';
 process.env.PHONEPE_MERCHANT_ID = 'PGTESTPAYUAT';

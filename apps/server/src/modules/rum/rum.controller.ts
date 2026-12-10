@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { config } from '@config';
 import { RumService } from './rum.service';
 import { RumIngestBatchDto } from './dto/rum-ingest.dto';
 import { RumQueryDto } from './dto/rum-query.dto';
@@ -88,16 +89,14 @@ export class RumController {
     }
   }
 
+  /** Express resolves X-Forwarded-For only for trusted proxies (TRUST_PROXY), so clients can't pick an IP. */
   private resolveIp(req: Request): string {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (typeof forwarded === 'string' && forwarded.length > 0) {
-      return forwarded.split(',')[0].trim();
-    }
-
     return req.ip || '0.0.0.0';
   }
 
+  /** Country/region headers are set by a CDN or proxy; without a trusted one, any client could send them. */
   private resolveCountry(req: Request): string {
+    if (config.TRUST_PROXY === false) return 'XX';
     const candidate = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'];
 
     if (typeof candidate === 'string' && candidate.trim().length > 0) {
@@ -108,6 +107,7 @@ export class RumController {
   }
 
   private resolveRegion(req: Request): string {
+    if (config.TRUST_PROXY === false) return 'UNKNOWN';
     const candidate = req.headers['x-vercel-ip-country-region'] || req.headers['x-region-code'] || req.headers['cf-region'];
 
     if (typeof candidate === 'string' && candidate.trim().length > 0) {

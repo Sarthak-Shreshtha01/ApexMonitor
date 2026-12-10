@@ -61,7 +61,7 @@ Check: `curl localhost:3000/ready` should report all dependencies healthy.
 
 ## 6. Send test data
 
-Quickest: `npm run dev:seed` creates a demo account (`demo@example.com`, password in `scripts/dev-seed.mjs`) with a day of API traffic (errors, a latency spike), browser page views and web vitals from several countries, two alert rules and a teammate, so every dashboard page has something to show. `API_URL=… npm run dev:seed` targets another API. By hand:
+Quickest: `npm run dev:seed` creates a demo account (`demo@example.com`, password in `scripts/dev-seed.mjs`) with a day of API traffic (errors, a latency spike), browser page views and web vitals from several countries, two alert rules and a teammate, so every dashboard page has something to show. Start the API with `TRUST_PROXY=loopback` (or put it in `.env`) to see the seeded countries; without it the API ignores the country headers the seed sends. `API_URL=… npm run dev:seed` targets another API. By hand:
 
 1. Register at http://localhost:3001/register (creates a default project).
 2. Create an ingest key on **Keys**.

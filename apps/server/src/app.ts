@@ -25,6 +25,8 @@ import { isShuttingDown } from '@shared/lifecycle';
 
 export function createApp(): Application {
   const app = express();
+  // Only behind configured proxies does req.ip come from X-Forwarded-For (KI-54).
+  app.set('trust proxy', config.TRUST_PROXY);
   const platformController = new PlatformController();
 
   // While shutting down, close each keep-alive connection after its current response so
