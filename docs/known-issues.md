@@ -48,6 +48,3 @@ Raw data expires (request logs after 90 days, raw browser events after 7, via Mo
 
 ### KI-51 Copy, branding and polish
 Landing still claims multi-cluster, gRPC/message-queue propagation and 1 s resolution in its hero/features copy, and has no header nav or log-in link; page title is "Observability Platform". There are no Terms of Service or Privacy Policy pages (sign-up no longer links to them; add them, with your own text, before public launch). Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
-
-### KI-52 Inconsistent response shapes
-`POST /users/register` returns a bare object and `EMAIL_IN_USE` / `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` return `{error}` without the standard envelope and `requestId` (`modules/users/user.controller.ts`). Settings offers the sole owner "change role" / "remove" controls that the API then rejects.
