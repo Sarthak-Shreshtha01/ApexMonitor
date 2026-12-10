@@ -30,7 +30,9 @@ export function WebAnalyticsExplorer() {
     return (
       <div className="bg-[#0A0A0A] text-white min-h-[calc(100vh-4rem)] p-4 sm:p-8 selection:bg-orange-500/30 font-sans">
         <div className="max-w-400 mx-auto">
-          <div className="bg-[#131313] border border-[#242424] p-6 rounded-lg text-zinc-300">Select a project from the top bar to view Web Analytics.</div>
+          <div className="bg-[#131313] border border-[#242424] p-6 rounded-lg text-zinc-300">
+            Select a project from the top bar to view Web Analytics.
+          </div>
         </div>
       </div>
     );
@@ -61,12 +63,18 @@ export function WebAnalyticsExplorer() {
           </button>
         </header>
 
-        {analytics.isLoading ? <div className="bg-[#131313] border border-[#242424] p-4 rounded text-zinc-400 text-sm">Loading analytics...</div> : null}
-        {analytics.isError ? <div className="bg-red-500/10 border border-red-500/40 p-4 rounded text-red-300 text-sm">Failed to load analytics APIs.</div> : null}
+        {analytics.isLoading ? (
+          <div className="bg-[#131313] border border-[#242424] p-4 rounded text-zinc-400 text-sm">Loading analytics...</div>
+        ) : null}
+        {analytics.isError ? (
+          <div className="bg-red-500/10 border border-red-500/40 p-4 rounded text-red-300 text-sm">Failed to load analytics APIs.</div>
+        ) : null}
 
         {overview && (overview.page_views ?? 0) === 0 ? (
           <section aria-labelledby="rum-setup-heading" className="bg-[#131313] border border-[#FF4500]/40 p-5 rounded-lg space-y-2">
-            <h2 id="rum-setup-heading" className="text-sm font-bold text-white">Set up web analytics</h2>
+            <h2 id="rum-setup-heading" className="text-sm font-bold text-white">
+              Set up web analytics
+            </h2>
             <p className="text-sm text-zinc-400">
               No page views in this timeframe. Create a browser key for this project, then add the
               <code className="mx-1 font-mono text-zinc-200">@apexmonitor/browser-sdk</code>
@@ -99,7 +107,6 @@ export function WebAnalyticsExplorer() {
           <ReferrersMap referrers={referrers} geo={geo} />
         </section>
       </div>
-
     </div>
   );
 }

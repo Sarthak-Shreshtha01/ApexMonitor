@@ -12,11 +12,17 @@ export const RumEventSchema = z.object({
   ttfbMs: MetricValueSchema.optional(),
   fcpMs: MetricValueSchema.optional(),
   lcpMs: MetricValueSchema.optional(),
-  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional().default({}),
+  metadata: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional()
+    .default({}),
 });
 
 export const RumIngestBatchDto = z.object({
-  sdkVersion: z.string().regex(/^\d+\.\d+\.\d+$/).default('1.0.0'),
+  sdkVersion: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/)
+    .default('1.0.0'),
   events: z.array(RumEventSchema).min(1).max(200),
 });
 

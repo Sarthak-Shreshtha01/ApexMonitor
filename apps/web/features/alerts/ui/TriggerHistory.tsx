@@ -31,13 +31,19 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
             return (
               <li key={event.id} className="flex gap-4 relative">
                 {index < all.length - 1 && <div className="absolute left-[15px] top-8 w-[1px] h-[calc(100%-8px)] bg-outline-variant/30" />}
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${triggered ? 'bg-error/10 border-error/30' : 'bg-success/10 border-success/30'}`}>
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${triggered ? 'bg-error/10 border-error/30' : 'bg-success/10 border-success/30'}`}
+                >
                   <Icon className={`w-4 h-4 ${triggered ? 'text-error' : 'text-success'}`} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2">
-                    <p className="text-sm font-bold text-white">{event.ruleName ?? `Rule ${event.ruleId}`} {triggered ? 'fired' : 'resolved'}</p>
-                    <time dateTime={event.at} className="text-[10px] text-secondary font-mono">{formatDateTime(event.at)}</time>
+                    <p className="text-sm font-bold text-white">
+                      {event.ruleName ?? `Rule ${event.ruleId}`} {triggered ? 'fired' : 'resolved'}
+                    </p>
+                    <time dateTime={event.at} className="text-[10px] text-secondary font-mono">
+                      {formatDateTime(event.at)}
+                    </time>
                   </div>
                   <p className="text-xs text-secondary mt-1 break-words">{event.message}</p>
                 </div>

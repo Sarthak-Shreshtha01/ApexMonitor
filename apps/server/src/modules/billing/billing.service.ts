@@ -9,7 +9,9 @@ export const PRO_PLAN = { tier: 'PRO', amountPaise: 299900 } as const;
 type WebhookOutcome = 'upgraded' | 'failed' | 'ignored';
 
 export class BillingService {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   async createCheckoutSession(userId: string) {
     // Fail before recording anything if billing is off.
@@ -21,12 +23,17 @@ export class BillingService {
     await this.db.query(
       `INSERT INTO billing_checkouts (merchant_transaction_id, user_id, plan_tier, amount_paise)
        VALUES ($1, $2, $3, $4)`,
-      [merchantTransactionId, userId, PRO_PLAN.tier, PRO_PLAN.amountPaise]
+      [merchantTransactionId, userId, PRO_PLAN.tier, PRO_PLAN.amountPaise],
     );
 
     // PhonePe sends the customer back here; the webhook decides whether the payment succeeded.
     const redirectUrl = `${config.FRONTEND_URL}/billing?checkout=${encodeURIComponent(merchantTransactionId)}`;
-    const { base64Payload, checksum, merchantId, url } = PhonePeUtils.generateCheckoutPayload(merchantTransactionId, userId, PRO_PLAN.amountPaise, redirectUrl);
+    const { base64Payload, checksum, merchantId, url } = PhonePeUtils.generateCheckoutPayload(
+      merchantTransactionId,
+      userId,
+      PRO_PLAN.amountPaise,
+      redirectUrl,
+    );
 
     // Call PhonePe S2S API to get the payment page URL
     const response = await fetch(url, {
@@ -36,11 +43,11 @@ export class BillingService {
         'X-VERIFY': checksum,
         'X-MERCHANT-ID': merchantId,
       },
-      body: JSON.stringify({ request: base64Payload })
+      body: JSON.stringify({ request: base64Payload }),
     });
 
     const result = await response.json();
-    
+
     if (result.success) {
       return result.data.instrumentResponse.redirectInfo.url;
     }
@@ -83,7 +90,7 @@ export class BillingService {
            plan_tier = EXCLUDED.plan_tier, last_tx_id = EXCLUDED.last_tx_id,
            payment_status = 'SUCCESS', updated_at = NOW()
          RETURNING user_id`,
-        [txId, code, Number(decodedPayload.data?.amount)]
+        [txId, code, Number(decodedPayload.data?.amount)],
       );
 
       const userId: string | undefined = rows[0]?.user_id;
@@ -109,7 +116,7 @@ export class BillingService {
     await this.db.query(
       `UPDATE billing_checkouts SET status = $2, gateway_code = $3, completed_at = NOW()
         WHERE merchant_transaction_id = $1 AND status = 'PENDING'`,
-      [merchantTransactionId, status, gatewayCode.slice(0, 64)]
+      [merchantTransactionId, status, gatewayCode.slice(0, 64)],
     );
   }
 }

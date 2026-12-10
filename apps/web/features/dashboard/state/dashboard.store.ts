@@ -18,6 +18,6 @@ export const useDashboardStore = create<DashboardState>()(
       name: 'persistroot-dashboard',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ timeframe: state.timeframe }),
-    }
-  )
+    },
+  ),
 );

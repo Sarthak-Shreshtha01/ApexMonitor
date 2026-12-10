@@ -9,17 +9,17 @@ export interface EventMap {
   // Emitted by: AnomalyWorker after anomaly detection
   'anomaly.detected': {
     projectId: string;
-    endpoint:  string;
-    type:      'latency_spike' | 'error_surge' | 'traffic_anomaly';
-    meta:      Record<string, unknown>;
+    endpoint: string;
+    type: 'latency_spike' | 'error_surge' | 'traffic_anomaly';
+    meta: Record<string, unknown>;
   };
 
   // Emitted by: AlertWorker when a rule triggers or resolves
   'alert.triggered': {
     alertRuleId: number;
-    projectId:   string;
-    message:     string;
-    severity:    'info' | 'warning' | 'critical';
+    projectId: string;
+    message: string;
+    severity: 'info' | 'warning' | 'critical';
   };
 }
 
@@ -52,9 +52,9 @@ export class TypedEventBus extends EventEmitter {
     const handled = super.emit(event, payload);
     if (this.publisher) {
       const envelope: Envelope = { origin: this.instanceId, event, payload };
-      this.publisher.publish(EVENT_CHANNEL, JSON.stringify(envelope)).catch((err: Error) =>
-        console.error(`[EventBus] publish of ${event} failed: ${err.message}`),
-      );
+      this.publisher
+        .publish(EVENT_CHANNEL, JSON.stringify(envelope))
+        .catch((err: Error) => console.error(`[EventBus] publish of ${event} failed: ${err.message}`));
     }
     return handled;
   }

@@ -22,13 +22,15 @@ export interface InsightListItem {
 }
 
 export class InsightsRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   async createInsight(data: CreateInsightDTO): Promise<void> {
     await this.db.query(
       `INSERT INTO insights (project_id, endpoint, severity, type, message, metadata)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [data.projectId, data.endpoint, data.severity, data.type, data.message, data.metadata]
+      [data.projectId, data.endpoint, data.severity, data.type, data.message, data.metadata],
     );
   }
 
@@ -48,7 +50,7 @@ export class InsightsRepository {
        WHERE project_id = $1
        ORDER BY created_at DESC
        LIMIT $2`,
-      [projectId, limit]
+      [projectId, limit],
     );
 
     return rows.map((row) => ({

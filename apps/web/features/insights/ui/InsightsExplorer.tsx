@@ -33,16 +33,19 @@ export function InsightsExplorer() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-white">Insights</h1>
         <p className="mt-1 text-sm text-secondary max-w-3xl">
-          Latency anomalies found automatically. Every minute, each endpoint&apos;s p99 is compared with its own
-          30-minute baseline; a jump well outside that baseline and above a noise floor is recorded here (at most once per
-          endpoint every 5 minutes).
+          Latency anomalies found automatically. Every minute, each endpoint&apos;s p99 is compared with its own 30-minute baseline; a jump
+          well outside that baseline and above a noise floor is recorded here (at most once per endpoint every 5 minutes).
         </p>
       </div>
 
       <section aria-labelledby="insights-heading" className="rounded-lg border border-outline-variant bg-surface-container-low">
-        <h2 id="insights-heading" className="sr-only">Detected anomalies</h2>
+        <h2 id="insights-heading" className="sr-only">
+          Detected anomalies
+        </h2>
         {insightsQuery.isError ? (
-          <p role="alert" className="p-6 text-sm text-error">{apiErrorMessage(insightsQuery.error, 'Could not load insights.')}</p>
+          <p role="alert" className="p-6 text-sm text-error">
+            {apiErrorMessage(insightsQuery.error, 'Could not load insights.')}
+          </p>
         ) : null}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -53,7 +56,9 @@ export function InsightsExplorer() {
                 <th className="p-3 text-right">p99</th>
                 <th className="p-3 text-right">Baseline p99</th>
                 <th className="p-3 text-right">Change</th>
-                <th className="p-3"><span className="sr-only">Actions</span></th>
+                <th className="p-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>

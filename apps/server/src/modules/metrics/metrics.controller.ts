@@ -43,7 +43,7 @@ export class MetricsController {
       const query = MetricsQueryDto.parse(req.query);
 
       const data = await this.service.getLatencyBreakdown(query, userId);
-      
+
       res.status(200).json(successBody(res, data));
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {

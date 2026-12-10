@@ -30,7 +30,11 @@ export interface ShutdownResult {
  * (closing the database must not be skipped because the broker was already gone). If the
  * whole sequence takes longer than `timeoutMs`, it stops waiting and reports `timedOut`.
  */
-export async function runShutdown(steps: ShutdownStep[], timeoutMs: number, log: (line: string) => void = () => undefined): Promise<ShutdownResult> {
+export async function runShutdown(
+  steps: ShutdownStep[],
+  timeoutMs: number,
+  log: (line: string) => void = () => undefined,
+): Promise<ShutdownResult> {
   const result: ShutdownResult = { completed: [], failed: [], timedOut: false };
   let timer: NodeJS.Timeout | undefined;
   const deadline = new Promise<'timeout'>((resolve) => {

@@ -33,13 +33,17 @@ afterAll(async () => {
 
 const files = loadMigrationFiles();
 const tables = async (db: Client) =>
-  (await db.query<{ table_name: string }>(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1`)).rows.map((r) => r.table_name);
+  (
+    await db.query<{ table_name: string }>(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1`)
+  ).rows.map((r) => r.table_name);
 
 describe('migration runner on real Postgres (KI-15)', () => {
   it('builds an empty database from scratch, records every file, and a second run does nothing', async () => {
     const db = await open('fresh');
     expect(await runMigrations(db)).toEqual(files.map((f) => f.name));
-    expect(await tables(db)).toEqual(expect.arrayContaining(['users', 'projects', 'api_keys', 'hourly_metrics', 'alert_rules', 'billing_checkouts', 'schema_migrations']));
+    expect(await tables(db)).toEqual(
+      expect.arrayContaining(['users', 'projects', 'api_keys', 'hourly_metrics', 'alert_rules', 'billing_checkouts', 'schema_migrations']),
+    );
     expect(await runMigrations(db)).toEqual([]);
     const status = await migrationStatus(db);
     expect(status.pending).toEqual([]);
@@ -73,7 +77,15 @@ describe('migration runner on real Postgres (KI-15)', () => {
 
   it('a failing migration is rolled back and not recorded', async () => {
     const db = await open('broken');
-    const broken = [...files, { version: String(files.length + 1).padStart(4, '0'), name: 'zz_broken.sql', sql: 'CREATE TABLE half_done (id int); SELECT * FROM missing_table;', checksum: 'x'.repeat(64) }];
+    const broken = [
+      ...files,
+      {
+        version: String(files.length + 1).padStart(4, '0'),
+        name: 'zz_broken.sql',
+        sql: 'CREATE TABLE half_done (id int); SELECT * FROM missing_table;',
+        checksum: 'x'.repeat(64),
+      },
+    ];
     await expect(runMigrations(db, broken)).rejects.toThrow('Migration zz_broken.sql failed');
     expect(await tables(db)).not.toContain('half_done');
     expect((await migrationStatus(db, broken)).pending.map((m) => m.name)).toEqual(['zz_broken.sql']);

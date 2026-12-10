@@ -28,7 +28,7 @@ export class RawLogWorker {
         }
 
         console.error('❌ [RawLogWorker] Fatal insert error, sending to DLQ:', error);
-        
+
         // Requeue=false sends this message directly to the Dead Letter Queue (raw_log_dlq)
         channel.nack(msg, false, false);
       }

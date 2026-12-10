@@ -7,7 +7,7 @@ export async function connectRedis(): Promise<void> {
   client = new Redis(config.REDIS_URL, {
     maxRetriesPerRequest: 3,
   });
-  
+
   await client.ping();
   console.log('✅ [Redis] Connected');
 }

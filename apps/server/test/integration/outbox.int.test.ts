@@ -32,7 +32,15 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     const endpoint = `/outbox/${uniq()}`;
     const res = await api('POST', '/api/v1/alerts/rules', {
       token: t.accessToken,
-      body: { projectId: t.projectId, name: `Errors ${endpoint}`, conditionType: 'error_rate_high', threshold: 10, windowMinutes: 5, endpointFilter: endpoint, ...(webhook ? { notifyWebhook: webhook } : {}) },
+      body: {
+        projectId: t.projectId,
+        name: `Errors ${endpoint}`,
+        conditionType: 'error_rate_high',
+        threshold: 10,
+        windowMinutes: 5,
+        endpointFilter: endpoint,
+        ...(webhook ? { notifyWebhook: webhook } : {}),
+      },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const logs = Array.from({ length: 4 }, () => logEntry({ endpoint, statusCode: 500, timestamp: new Date().toISOString() }));
@@ -41,7 +49,10 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     return res.body.data.rule as { id: number };
   };
   const rowsFor = (ruleId: number) =>
-    pgQuery<OutboxRow>(`SELECT * FROM outbox WHERE project_id = $1 AND ((payload->>'alertRuleId')::int = $2 OR (payload->'body'->'rule'->>'id')::int = $2) ORDER BY id`, [t.projectId, ruleId]);
+    pgQuery<OutboxRow>(
+      `SELECT * FROM outbox WHERE project_id = $1 AND ((payload->>'alertRuleId')::int = $2 OR (payload->'body'->'rule'->>'id')::int = $2) ORDER BY id`,
+      [t.projectId, ruleId],
+    );
   const relayWith = async (handlers: Record<string, (m: any) => Promise<void>>) => {
     const { OutboxRelay } = await import('@workers/outbox.relay');
     return new OutboxRelay(handlers);
@@ -55,8 +66,16 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     expect(rows.map((r) => r.topic).sort()).toEqual(['alert.realtime', 'alert.webhook']);
     const realtime = rows.find((r) => r.topic === 'alert.realtime')!;
     const webhook = rows.find((r) => r.topic === 'alert.webhook')!;
-    expect(realtime.payload).toMatchObject({ eventId: Number(event.id), alertRuleId: rule.id, projectId: t.projectId, severity: 'critical' });
-    expect(webhook.payload).toMatchObject({ url: 'https://hooks.example/alerts', body: { eventId: Number(event.id), status: 'triggered', projectId: t.projectId } });
+    expect(realtime.payload).toMatchObject({
+      eventId: Number(event.id),
+      alertRuleId: rule.id,
+      projectId: t.projectId,
+      severity: 'critical',
+    });
+    expect(webhook.payload).toMatchObject({
+      url: 'https://hooks.example/alerts',
+      body: { eventId: Number(event.id), status: 'triggered', projectId: t.projectId },
+    });
     expect(rows.every((r) => r.delivered_at === null && r.attempts === 0)).toBe(true);
   });
 
@@ -83,7 +102,9 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     await evaluate();
     const { eventBus } = await import('@events/event-bus');
     const emitted: unknown[] = [];
-    const listener = (p: { alertRuleId: number }) => { if (p.alertRuleId === rule.id) emitted.push(p); };
+    const listener = (p: { alertRuleId: number }) => {
+      if (p.alertRuleId === rule.id) emitted.push(p);
+    };
     eventBus.on('alert.triggered', listener);
 
     const sent: number[] = [];
@@ -142,9 +163,12 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     expect(left).toEqual([]);
   });
 
-  it("a replica that dies mid-delivery loses its lease, and another one delivers the row", async () => {
+  it('a replica that dies mid-delivery loses its lease, and another one delivers the row', async () => {
     const marker = uniq();
-    await pgQuery(`INSERT INTO outbox (topic, project_id, payload) VALUES ('test.lease', $1, jsonb_build_object('marker', $2::text))`, [t.projectId, marker]);
+    await pgQuery(`INSERT INTO outbox (topic, project_id, payload) VALUES ('test.lease', $1, jsonb_build_object('marker', $2::text))`, [
+      t.projectId,
+      marker,
+    ]);
     const { OutboxStore } = await import('@shared/outbox/outbox');
     // Replica 1 claims it and "crashes" (never marks it).
     const claimed = (await new OutboxStore().claim(500)).filter((m) => m.payload.marker === marker);

@@ -60,7 +60,17 @@ const connect = vi.fn(async () => {
 vi.mock('amqplib', () => ({ default: { connect: (...a: unknown[]) => connect(...(a as [])) } }));
 
 const rabbit = await import('@infrastructure/rabbitmq');
-const { connectRabbitMQ, getChannel, publish, consume, closeRabbitMQ, isRabbitConnected, BrokerUnavailableError, stopConsuming, inFlightMessages } = rabbit;
+const {
+  connectRabbitMQ,
+  getChannel,
+  publish,
+  consume,
+  closeRabbitMQ,
+  isRabbitConnected,
+  BrokerUnavailableError,
+  stopConsuming,
+  inFlightMessages,
+} = rabbit;
 const latest = () => connections.at(-1)!;
 
 beforeEach(() => {
@@ -90,7 +100,10 @@ describe('RabbitMQ topology', () => {
     for (const q of ['raw_log', 'aggregation', 'anomaly', 'rum']) {
       expect(admin.assertQueue).toHaveBeenCalledWith(`${q}_dlq`, { durable: true });
       expect(admin.assertQueue).toHaveBeenCalledWith(`${q}_queue`, {
-        durable: true, deadLetterExchange: 'dlq.exchange', deadLetterRoutingKey: `${q}_dlq`, messageTtl: 86_400_000,
+        durable: true,
+        deadLetterExchange: 'dlq.exchange',
+        deadLetterRoutingKey: `${q}_dlq`,
+        messageTtl: 86_400_000,
       });
     }
     expect(admin.bindQueue).toHaveBeenCalledWith('raw_log_queue', 'logs.exchange', 'log.ingest');
@@ -104,7 +117,11 @@ describe('RabbitMQ topology', () => {
     const admin = latest().admin;
     for (const q of ['raw_log', 'aggregation', 'anomaly', 'rum']) {
       const workerArgs = (admin.assertQueue.mock.calls as unknown as [string, any][]).find(([name]) => name === `${q}_queue`)![1];
-      expect(admin.bindQueue).toHaveBeenCalledWith(workerArgs.deadLetterRoutingKey, workerArgs.deadLetterExchange, workerArgs.deadLetterRoutingKey);
+      expect(admin.bindQueue).toHaveBeenCalledWith(
+        workerArgs.deadLetterRoutingKey,
+        workerArgs.deadLetterExchange,
+        workerArgs.deadLetterRoutingKey,
+      );
     }
   });
 
@@ -121,7 +138,13 @@ describe('publish with confirms (KI-16)', () => {
     let done = false;
     const p = publish('logs.exchange', 'log.ingest', Buffer.from('{}'), { messageId: 'm1' }).then(() => (done = true));
     const pub = latest().confirmChannel!;
-    expect(pub.publish).toHaveBeenCalledWith('logs.exchange', 'log.ingest', expect.any(Buffer), { persistent: true, messageId: 'm1' }, expect.any(Function));
+    expect(pub.publish).toHaveBeenCalledWith(
+      'logs.exchange',
+      'log.ingest',
+      expect.any(Buffer),
+      { persistent: true, messageId: 'm1' },
+      expect.any(Function),
+    );
     await Promise.resolve();
     expect(done).toBe(false);
     pub.confirms[0](null);
@@ -197,7 +220,9 @@ describe('consumers', () => {
     await consume('raw_log_queue', 1, async () => {
       throw new Error('Channel closed');
     });
-    await expect(latest().consumerChannel('raw_log_queue').consumers.get('raw_log_queue')!({ content: Buffer.from('x') })).resolves.toBeUndefined();
+    await expect(
+      latest().consumerChannel('raw_log_queue').consumers.get('raw_log_queue')!({ content: Buffer.from('x') }),
+    ).resolves.toBeUndefined();
   });
 
   it('consumers registered before connect start once connected', async () => {
@@ -241,7 +266,11 @@ describe('reconnect (KI-16)', () => {
 
   it('a single channel closing (e.g. a consumer channel error) also triggers a full reconnect, once', async () => {
     await connectRabbitMQ();
-    await consume('rum_queue', 1, vi.fn(async () => undefined));
+    await consume(
+      'rum_queue',
+      1,
+      vi.fn(async () => undefined),
+    );
     vi.useFakeTimers();
     const first = latest();
     first.consumerChannel('rum_queue').emit('close');
@@ -269,7 +298,11 @@ describe('reconnect (KI-16)', () => {
 
   it('a broker-cancelled consumer triggers a reconnect', async () => {
     await connectRabbitMQ();
-    await consume('raw_log_queue', 1, vi.fn(async () => undefined));
+    await consume(
+      'raw_log_queue',
+      1,
+      vi.fn(async () => undefined),
+    );
     vi.useFakeTimers();
     await latest().consumerChannel('raw_log_queue').consumers.get('raw_log_queue')!(null);
     expect(isRabbitConnected()).toBe(false);
@@ -291,15 +324,26 @@ describe('stopConsuming (graceful shutdown, KI-21)', () => {
   it('cancels every consumer and waits for messages still being handled', async () => {
     await connectRabbitMQ();
     let finish!: () => void;
-    const handler = vi.fn(() => new Promise<void>((r) => { finish = r; }));
+    const handler = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
     await consume('raw_log_queue', 10, handler);
-    await consume('rum_queue', 10, vi.fn(async () => undefined));
+    await consume(
+      'rum_queue',
+      10,
+      vi.fn(async () => undefined),
+    );
     const ch = latest().consumerChannel('raw_log_queue');
     const delivery = ch.consumers.get('raw_log_queue')!({ content: Buffer.from('{}') });
     expect(inFlightMessages()).toBe(1);
 
     let stopped = false;
-    const stopping = stopConsuming(1000).then((ok) => { stopped = ok; });
+    const stopping = stopConsuming(1000).then((ok) => {
+      stopped = ok;
+    });
     await new Promise((r) => setTimeout(r, 20));
     expect(ch.cancel).toHaveBeenCalledWith('raw_log_queue');
     expect(latest().consumerChannel('rum_queue').cancel).toHaveBeenCalledWith('rum_queue');
@@ -321,7 +365,11 @@ describe('stopConsuming (graceful shutdown, KI-21)', () => {
 
   it('a reconnect after stopConsuming does not start consuming again', async () => {
     await connectRabbitMQ();
-    await consume('aggregation_queue', 1, vi.fn(async () => undefined));
+    await consume(
+      'aggregation_queue',
+      1,
+      vi.fn(async () => undefined),
+    );
     await stopConsuming(100);
     vi.spyOn(Math, 'random').mockReturnValue(1);
     vi.useFakeTimers();

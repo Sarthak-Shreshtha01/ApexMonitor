@@ -119,7 +119,13 @@ export class AlertWorker {
    * relay then delivers the realtime event and the webhook, retrying until they succeed
    * (ADR-0006). A crash here loses nothing: either all of it is stored, or none of it.
    */
-  private async moveAndNotify(rule: AlertRule, from: 'ok' | 'firing', to: 'ok' | 'firing', message: string, value: number | null): Promise<void> {
+  private async moveAndNotify(
+    rule: AlertRule,
+    from: 'ok' | 'firing',
+    to: 'ok' | 'firing',
+    message: string,
+    value: number | null,
+  ): Promise<void> {
     const kind = to === 'firing' ? 'triggered' : 'resolved';
     const eventId = await this.repo.transition(rule, from, to, message, value, {
       realtime: { alertRuleId: rule.id, projectId: rule.project_id, message, severity: kind === 'triggered' ? 'critical' : 'info' },
@@ -131,7 +137,13 @@ export class AlertWorker {
               text: message,
               source: 'ApexMonitor',
               status: kind,
-              rule: { id: rule.id, name: rule.name, condition: rule.condition_type, threshold: rule.threshold, windowMinutes: rule.window_minutes },
+              rule: {
+                id: rule.id,
+                name: rule.name,
+                condition: rule.condition_type,
+                threshold: rule.threshold,
+                windowMinutes: rule.window_minutes,
+              },
               projectId: rule.project_id,
               value,
             },

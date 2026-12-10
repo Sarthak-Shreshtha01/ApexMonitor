@@ -32,12 +32,14 @@ export class IngestController {
 
       // Process batch
       const result = await this.service.processBatch({ ...validatedData, projectId: keyProjectId });
-      
+
       // 202 Accepted indicates async processing
-      res.status(202).json(successBody(res, {
-        status: 'queued',
-        ...result
-      }));
+      res.status(202).json(
+        successBody(res, {
+          status: 'queued',
+          ...result,
+        }),
+      );
     } catch (error: any) {
       next(error); // Zod errors → 400; RATE_LIMITED → 429 with Retry-After (error handler)
     }

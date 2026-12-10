@@ -15,6 +15,11 @@ router.get(SERVER_ENDPOINTS.metrics.overview, requireAuth, requireProjectAccess(
 router.get(SERVER_ENDPOINTS.metrics.latency, requireAuth, requireProjectAccess({ source: 'query' }), asyncHandler(controller.getLatency));
 
 // GET /api/v1/metrics/operations
-router.get(SERVER_ENDPOINTS.metrics.operations, requireAuth, requireProjectAccess({ source: 'query' }), asyncHandler(controller.getOperations));
+router.get(
+  SERVER_ENDPOINTS.metrics.operations,
+  requireAuth,
+  requireProjectAccess({ source: 'query' }),
+  asyncHandler(controller.getOperations),
+);
 
 export { router as metricsRouter };

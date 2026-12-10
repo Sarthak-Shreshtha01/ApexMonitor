@@ -56,39 +56,39 @@ export class RumService {
         return drift <= 5 * 60 * 1000 && drift >= -24 * 60 * 60 * 1000;
       })
       .map((event) => {
-      const browser = this.detectBrowser(context.userAgent);
-      const os = this.detectOs(context.userAgent);
-      const deviceType = this.detectDeviceType(context.userAgent);
+        const browser = this.detectBrowser(context.userAgent);
+        const os = this.detectOs(context.userAgent);
+        const deviceType = this.detectDeviceType(context.userAgent);
 
-      const normalizedPath = this.normalizePath(event.path);
-      const referrerSource = this.normalizeReferrer(event.referrer || context.referrer);
+        const normalizedPath = this.normalizePath(event.path);
+        const referrerSource = this.normalizeReferrer(event.referrer || context.referrer);
 
-      const stableBase = `${context.projectId}:${context.ip}:${context.userAgent}:${dailySalt}`;
-      const visitorHash = this.hmac(stableBase);
-      const sessionHash = event.sessionId
-        ? this.hmac(`${context.projectId}:${event.sessionId}:${dailySalt}`)
-        : this.hmac(`${stableBase}:session`);
+        const stableBase = `${context.projectId}:${context.ip}:${context.userAgent}:${dailySalt}`;
+        const visitorHash = this.hmac(stableBase);
+        const sessionHash = event.sessionId
+          ? this.hmac(`${context.projectId}:${event.sessionId}:${dailySalt}`)
+          : this.hmac(`${stableBase}:session`);
 
-      return {
-        eventId: crypto.randomUUID(),
-        projectId: context.projectId,
-        type: event.type,
-        path: normalizedPath,
-        referrerSource,
-        sessionHash,
-        visitorHash,
-        ttfbMs: event.ttfbMs ?? null,
-        fcpMs: event.fcpMs ?? null,
-        lcpMs: event.lcpMs ?? null,
-        browserName: browser,
-        osName: os,
-        deviceType,
-        countryCode: context.countryCode,
-        regionCode: context.regionCode,
-        timestamp: new Date(event.timestamp).toISOString(),
-        sdkVersion: dto.sdkVersion,
-      };
-    });
+        return {
+          eventId: crypto.randomUUID(),
+          projectId: context.projectId,
+          type: event.type,
+          path: normalizedPath,
+          referrerSource,
+          sessionHash,
+          visitorHash,
+          ttfbMs: event.ttfbMs ?? null,
+          fcpMs: event.fcpMs ?? null,
+          lcpMs: event.lcpMs ?? null,
+          browserName: browser,
+          osName: os,
+          deviceType,
+          countryCode: context.countryCode,
+          regionCode: context.regionCode,
+          timestamp: new Date(event.timestamp).toISOString(),
+          sdkVersion: dto.sdkVersion,
+        };
+      });
 
     if (enrichedEvents.length === 0) {
       return { received: 0, batchId };

@@ -24,14 +24,14 @@ export class BillingController {
     try {
       const xVerify = req.headers['x-verify'] as string;
       const { response } = req.body; // PhonePe sends a base64 string inside the 'response' key
-      
+
       if (!xVerify || !response) {
         res.status(400).json(errorBody(res, 'VALIDATION_ERROR', 'Missing webhook signature or payload'));
         return;
       }
 
       await this.service.handlePhonePeWebhook(response, xVerify);
-      
+
       res.status(200).json(successBody(res, { ok: true }));
     } catch (error) {
       next(error);

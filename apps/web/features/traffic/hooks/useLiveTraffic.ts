@@ -31,13 +31,14 @@ export function useLiveTraffic() {
 
   const logsQuery = useQuery({
     queryKey: ['traffic', 'critical-logs', projectId, timeframe],
-    queryFn: () => logsService.list({
-      projectId: projectId!,
-      page: 1,
-      limit: 40,
-      from: range.from,
-      to: range.to,
-    }),
+    queryFn: () =>
+      logsService.list({
+        projectId: projectId!,
+        page: 1,
+        limit: 40,
+        from: range.from,
+        to: range.to,
+      }),
     enabled: !!projectId,
     refetchInterval: 6000,
   });

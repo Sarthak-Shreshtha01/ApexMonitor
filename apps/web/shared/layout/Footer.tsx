@@ -19,23 +19,51 @@ export function Footer() {
           <div>
             <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Product</h2>
             <ul className="space-y-4">
-              <li><Link href="#features" className={linkClass}>Features</Link></li>
-              <li><Link href="#pricing" className={linkClass}>Pricing</Link></li>
+              <li>
+                <Link href="#features" className={linkClass}>
+                  Features
+                </Link>
+              </li>
+              <li>
+                <Link href="#pricing" className={linkClass}>
+                  Pricing
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
             <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Resources</h2>
             <ul className="space-y-4">
-              <li><a href={EXTERNAL_LINKS.docs} target="_blank" rel="noopener noreferrer" className={linkClass}>Documentation</a></li>
-              <li><a href={EXTERNAL_LINKS.apiReference} target="_blank" rel="noopener noreferrer" className={linkClass}>API reference</a></li>
-              <li><a href={EXTERNAL_LINKS.repository} target="_blank" rel="noopener noreferrer" className={linkClass}>Source code</a></li>
+              <li>
+                <a href={EXTERNAL_LINKS.docs} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  Documentation
+                </a>
+              </li>
+              <li>
+                <a href={EXTERNAL_LINKS.apiReference} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  API reference
+                </a>
+              </li>
+              <li>
+                <a href={EXTERNAL_LINKS.repository} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  Source code
+                </a>
+              </li>
             </ul>
           </div>
           <div>
             <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Account</h2>
             <ul className="space-y-4">
-              <li><Link href={ROUTES.auth.login} className={linkClass}>Sign in</Link></li>
-              <li><Link href={ROUTES.auth.register} className={linkClass}>Create an account</Link></li>
+              <li>
+                <Link href={ROUTES.auth.login} className={linkClass}>
+                  Sign in
+                </Link>
+              </li>
+              <li>
+                <Link href={ROUTES.auth.register} className={linkClass}>
+                  Create an account
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

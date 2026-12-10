@@ -21,7 +21,7 @@ export const useProjectStore = create<ProjectState>()(
 
         set({
           projects,
-          activeProjectId: hasCurrent ? currentActive : projects[0]?.id ?? null,
+          activeProjectId: hasCurrent ? currentActive : (projects[0]?.id ?? null),
         });
       },
       setActiveProjectId: (projectId) => set({ activeProjectId: projectId }),
@@ -31,6 +31,6 @@ export const useProjectStore = create<ProjectState>()(
       name: 'persistroot-projects',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ projects: state.projects, activeProjectId: state.activeProjectId }),
-    }
-  )
+    },
+  ),
 );

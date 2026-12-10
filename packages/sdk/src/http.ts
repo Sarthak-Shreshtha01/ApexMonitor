@@ -62,11 +62,7 @@ export class HttpClient {
     return result.data;
   }
 
-  async requestWithMeta<T>(
-    method: HttpMethod,
-    path: string,
-    options: RequestOptions = {},
-  ): Promise<{ data: T; meta: HttpResponseMeta }> {
+  async requestWithMeta<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<{ data: T; meta: HttpResponseMeta }> {
     const url = this.buildUrl(path, options.query);
     const headers = await this.buildHeaders(options);
     const timeoutMs = options.timeoutMs ?? this.timeoutMs;
@@ -121,9 +117,8 @@ export class HttpClient {
         }
 
         // Our own timeout fired: report it as a network error (retryable).
-        const failure = controller.signal.aborted && isAbortError(error)
-          ? new ApexNetworkError(`Request timed out after ${timeoutMs} ms`)
-          : error;
+        const failure =
+          controller.signal.aborted && isAbortError(error) ? new ApexNetworkError(`Request timed out after ${timeoutMs} ms`) : error;
 
         const retryable = failure instanceof ApexApiError ? failure.isRetryable : safeToRepeat && this.isRetryableError(failure);
         if (!retryable || attempt >= this.retry.maxRetries) {

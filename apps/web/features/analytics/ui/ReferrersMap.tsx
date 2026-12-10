@@ -23,7 +23,8 @@ const iconFor = (source: string) => {
   const normalized = source.toLowerCase();
   if (normalized === 'direct') return Zap;
   if (normalized.includes('google') || normalized.includes('bing')) return Globe;
-  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin')) return Share2;
+  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin'))
+    return Share2;
   return LinkIcon;
 };
 
@@ -31,7 +32,8 @@ const typeFor = (source: string) => {
   const normalized = source.toLowerCase();
   if (normalized === 'direct') return 'Direct';
   if (normalized.includes('google') || normalized.includes('bing')) return 'Organic Search';
-  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin')) return 'Social / Referral';
+  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin'))
+    return 'Social / Referral';
   return 'Referral';
 };
 
@@ -39,7 +41,7 @@ export function ReferrersMap({ referrers, geo }: ReferrersMapProps) {
   return (
     <div className="bg-[#131313] border border-[#242424] p-6 rounded-lg">
       <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-6">Top Referrers</h3>
-      
+
       <div className="space-y-6">
         {referrers.map((ref, i) => {
           const Icon = iconFor(ref.referrer_source);

@@ -91,7 +91,9 @@ describe('query DTOs', () => {
     expect(LogsQueryDto.parse({ projectId: PROJECT_A })).toMatchObject({ page: 1, limit: 25 });
     expect(LogsQueryDto.safeParse({ projectId: PROJECT_A, statusClass: '6xx' }).success).toBe(false);
     expect(LogsQueryDto.safeParse({ projectId: PROJECT_A, from: 'yesterday' }).success).toBe(false);
-    expect(LogsQueryDto.safeParse({ projectId: PROJECT_A, method: 'OPTIONS', statusClass: '5xx', from: now, to: now, search: 'x' }).success).toBe(true);
+    expect(
+      LogsQueryDto.safeParse({ projectId: PROJECT_A, method: 'OPTIONS', statusClass: '5xx', from: now, to: now, search: 'x' }).success,
+    ).toBe(true);
     expect(LogsQueryDto.safeParse({ projectId: PROJECT_A, search: '   ' }).success).toBe(false);
   });
 

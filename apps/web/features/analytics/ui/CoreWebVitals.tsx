@@ -39,15 +39,19 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
 
   return (
     <section className="bg-[#131313] border border-[#242424] p-1 flex flex-col md:flex-row items-stretch rounded-lg overflow-hidden">
-      
       <div className="flex-1 p-6 border-b md:border-b-0 md:border-r border-[#242424]">
         <div className="flex justify-between items-end mb-4">
           <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">TTFB (Time to First Byte)</h3>
-          <span className={`${toneClass(ttfbState)} text-[10px] font-mono font-bold`}>{ttfbState === 'NO DATA' ? 'No data' : ttfbState}</span>
+          <span className={`${toneClass(ttfbState)} text-[10px] font-mono font-bold`}>
+            {ttfbState === 'NO DATA' ? 'No data' : ttfbState}
+          </span>
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${Math.round(ttfbMs)}ms` : '—'}</p>
         <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div className="h-full bg-emerald-500" style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (ttfbMs / 3000) * 100))}%` : '0%' }}></div>
+          <div
+            className="h-full bg-emerald-500"
+            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (ttfbMs / 3000) * 100))}%` : '0%' }}
+          ></div>
         </div>
       </div>
 
@@ -58,7 +62,10 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(fcpMs / 1000).toFixed(2)}s` : '—'}</p>
         <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div className="h-full bg-emerald-500" style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (fcpMs / 5000) * 100))}%` : '0%' }}></div>
+          <div
+            className="h-full bg-emerald-500"
+            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (fcpMs / 5000) * 100))}%` : '0%' }}
+          ></div>
         </div>
       </div>
 
@@ -69,10 +76,12 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(lcpMs / 1000).toFixed(2)}s` : '—'}</p>
         <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div className="h-full bg-amber-500" style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (lcpMs / 6000) * 100))}%` : '0%' }}></div>
+          <div
+            className="h-full bg-amber-500"
+            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (lcpMs / 6000) * 100))}%` : '0%' }}
+          ></div>
         </div>
       </div>
-
     </section>
   );
 }

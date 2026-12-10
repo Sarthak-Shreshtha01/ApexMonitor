@@ -14,8 +14,12 @@ describe('authentication (real stack)', () => {
   });
 
   it('register rejects a duplicate email (409) and invalid payloads (400), on both routes', async () => {
-    expect((await api('POST', '/api/v1/auth/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(409);
-    expect((await api('POST', '/api/v1/users/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(409);
+    expect((await api('POST', '/api/v1/auth/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(
+      409,
+    );
+    expect((await api('POST', '/api/v1/users/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(
+      409,
+    );
     expect((await api('POST', '/api/v1/users/register', { body: { email: 'bad', password: 'x', name: 'Y' } })).status).toBe(400);
   });
 
@@ -49,7 +53,9 @@ describe('authentication (real stack)', () => {
     expect(viaCookie.status).toBe(200);
     expect(viaCookie.body.data).not.toHaveProperty('refreshToken');
     expect((await api('GET', '/api/v1/users/me', { token: viaCookie.body.data.accessToken })).status).toBe(200);
-    expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${t.accessToken}`, ...csrf } })).status).toBe(401);
+    expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${t.accessToken}`, ...csrf } })).status).toBe(
+      401,
+    );
     expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: 'refresh_token=garbage', ...csrf } })).status).toBe(401);
     expect((await api('POST', '/api/v1/auth/refresh', { body: { refreshToken: t.refreshToken }, headers: csrf })).status).toBe(401);
     expect((await api('POST', '/api/v1/auth/refresh', {})).status).toBe(401);
@@ -58,7 +64,9 @@ describe('authentication (real stack)', () => {
   it('register and login bodies never contain the refresh token (KI-42)', async () => {
     const login = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
     const usersLogin = await api('POST', '/api/v1/users/login', { body: { email: t.email, password: t.password } });
-    const reg = await api('POST', '/api/v1/auth/register', { body: { email: `ki42-${crypto.randomUUID()}@example.test`, password: 'correct-horse-battery', name: 'Ki Fortytwo' } });
+    const reg = await api('POST', '/api/v1/auth/register', {
+      body: { email: `ki42-${crypto.randomUUID()}@example.test`, password: 'correct-horse-battery', name: 'Ki Fortytwo' },
+    });
     for (const res of [login, usersLogin, reg]) {
       expect(res.status).toBeLessThan(300);
       expect(JSON.stringify(res.body)).not.toMatch(/refreshToken|"token"/);
@@ -68,7 +76,10 @@ describe('authentication (real stack)', () => {
 
   it('profile update persists and rejects taken emails', async () => {
     const other = await registerTenant('other');
-    const ok = await api('PATCH', '/api/v1/users/me', { token: t.accessToken, body: { name: 'Renamed', email: t.email, company: 'Acme', timezone: 'Asia/Kolkata' } });
+    const ok = await api('PATCH', '/api/v1/users/me', {
+      token: t.accessToken,
+      body: { name: 'Renamed', email: t.email, company: 'Acme', timezone: 'Asia/Kolkata' },
+    });
     expect(ok.status).toBe(200);
     expect(ok.body.data.profile).toMatchObject({ name: 'Renamed', company: 'Acme', timezone: 'Asia/Kolkata' });
     expect((await api('PATCH', '/api/v1/users/me', { token: t.accessToken, body: { name: 'X Y', email: other.email } })).status).toBe(409);
@@ -124,10 +135,13 @@ describe('authentication (real stack)', () => {
     const { pgQuery, waitFor } = await import('./harness');
     // Audit rows are written fire-and-forget after each response.
     const expected = ['user.registered', 'auth.login'];
-    await waitFor(async () => {
-      const rows = await pgQuery<{ action: string }>('SELECT action FROM audit_logs WHERE actor_user_id = $1', [t.userId]);
-      return expected.every((a) => rows.some((r) => r.action === a));
-    }, { label: 'auth audit rows' });
+    await waitFor(
+      async () => {
+        const rows = await pgQuery<{ action: string }>('SELECT action FROM audit_logs WHERE actor_user_id = $1', [t.userId]);
+        return expected.every((a) => rows.some((r) => r.action === a));
+      },
+      { label: 'auth audit rows' },
+    );
   });
 
   it('request logs never contain issued tokens (set-cookie / x-access-token) (KI-35)', async () => {

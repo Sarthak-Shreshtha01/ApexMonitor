@@ -46,7 +46,7 @@ const RumRawEventSchema = new Schema<IRumRawEvent>(
   {
     collection: 'rum_raw_events',
     timestamps: false,
-  }
+  },
 );
 
 // Retention: raw browser events are only needed until they are aggregated.

@@ -34,20 +34,15 @@ export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, is
 
         {insights.map((insight) => {
           const tone =
-            insight.severity === 'critical'
-              ? 'text-primary'
-              : insight.severity === 'warning'
-                ? 'text-tertiary'
-                : 'text-secondary';
+            insight.severity === 'critical' ? 'text-primary' : insight.severity === 'warning' ? 'text-tertiary' : 'text-secondary';
 
           return (
-            <div key={`${insight.id}-${insight.createdAt}`} className="bg-app border border-outline-variant p-3 rounded-sm space-y-2 wrap-break-word">
+            <div
+              key={`${insight.id}-${insight.createdAt}`}
+              className="bg-app border border-outline-variant p-3 rounded-sm space-y-2 wrap-break-word"
+            >
               <div className={`flex items-center gap-2 ${tone}`}>
-                {insight.severity === 'critical' ? (
-                  <ShieldAlert className="w-4 h-4" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4" />
-                )}
+                {insight.severity === 'critical' ? <ShieldAlert className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
                 <span className="text-[10px] font-bold uppercase tracking-tight">{insight.type.replaceAll('_', ' ')}</span>
               </div>
               <p className="text-[10px] text-secondary leading-relaxed font-mono wrap-break-word">{insight.message}</p>
@@ -64,9 +59,7 @@ export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, is
       </div>
 
       <div className="p-4 bg-app border-t border-outline-variant">
-        <div className="text-[9px] font-mono text-muted">
-          WebSocket: {isSocketConnected ? 'CONNECTED' : 'DISCONNECTED'}
-        </div>
+        <div className="text-[9px] font-mono text-muted">WebSocket: {isSocketConnected ? 'CONNECTED' : 'DISCONNECTED'}</div>
       </div>
     </aside>
   );

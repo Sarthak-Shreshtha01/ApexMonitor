@@ -23,7 +23,8 @@ function fakeDb(applied: Array<{ version: string; name: string; checksum: string
       log.push(text.trim().split('\n')[0]);
       if (failOn && text.includes(failOn)) throw new Error('syntax error');
       if (text.startsWith('SELECT version, name, checksum')) return { rows: [...applied] as any };
-      if (text.startsWith('INSERT INTO schema_migrations')) applied.push({ version: String(params![0]), name: String(params![1]), checksum: String(params![2]) });
+      if (text.startsWith('INSERT INTO schema_migrations'))
+        applied.push({ version: String(params![0]), name: String(params![1]), checksum: String(params![2]) });
       return { rows: [] };
     },
   };
@@ -33,7 +34,10 @@ function fakeDb(applied: Array<{ version: string; name: string; checksum: string
 describe('loadMigrationFiles (KI-15)', () => {
   it('loads NNNN_name.sql files in order with checksums', () => {
     const files = loadMigrationFiles(tmpDir({ '0002_b.sql': 'SELECT 2;', '0001_a.sql': 'SELECT 1;', 'README.md': 'ignored' }));
-    expect(files.map((f) => [f.version, f.name])).toEqual([['0001', '0001_a.sql'], ['0002', '0002_b.sql']]);
+    expect(files.map((f) => [f.version, f.name])).toEqual([
+      ['0001', '0001_a.sql'],
+      ['0002', '0002_b.sql'],
+    ]);
     expect(files[0].checksum).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -59,8 +63,12 @@ describe('runMigrations (KI-15)', () => {
     const flow = log.filter((l) => /advisory|BEGIN|COMMIT|CREATE TABLE a|CREATE TABLE b/.test(l));
     expect(flow).toEqual([
       'SELECT pg_advisory_lock($1)',
-      'BEGIN', 'CREATE TABLE a();', 'COMMIT',
-      'BEGIN', 'CREATE TABLE b();', 'COMMIT',
+      'BEGIN',
+      'CREATE TABLE a();',
+      'COMMIT',
+      'BEGIN',
+      'CREATE TABLE b();',
+      'COMMIT',
       'SELECT pg_advisory_unlock($1)',
     ]);
   });

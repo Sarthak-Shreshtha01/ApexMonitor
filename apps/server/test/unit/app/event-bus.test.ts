@@ -14,8 +14,12 @@ function fakeBroker() {
   const subscriber = () => {
     const s = Object.assign(new EventEmitter(), {
       channels: new Set<string>(),
-      subscribe: vi.fn(async (channel: string) => { s.channels.add(channel); }),
-      quit: vi.fn(async () => { s.channels.clear(); }),
+      subscribe: vi.fn(async (channel: string) => {
+        s.channels.add(channel);
+      }),
+      quit: vi.fn(async () => {
+        s.channels.clear();
+      }),
       disconnect: vi.fn(),
     });
     subscribers.push(s);

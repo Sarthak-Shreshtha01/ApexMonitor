@@ -1,5 +1,4 @@
-const oneDecimal = (value: number): string =>
-  value.toLocaleString('en-US', { maximumFractionDigits: 1 });
+const oneDecimal = (value: number): string => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
 
 /**
  * A request rate that stays readable at any traffic level: req/min from one request a minute

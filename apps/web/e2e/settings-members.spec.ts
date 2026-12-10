@@ -15,17 +15,26 @@ test('the only owner cannot be demoted or removed; other members can be managed'
   await page.getByRole('button', { name: 'Add Member' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Email Address').fill(uniqueEmail('nobody'));
-  await dialog.getByRole('button', { name: /add|invite/i }).last().click();
+  await dialog
+    .getByRole('button', { name: /add|invite/i })
+    .last()
+    .click();
   await expect(page.getByText('No user with that email or id exists.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   // A second, existing user.
   const devEmail = uniqueEmail('dev');
-  const reg = await page.request.post(`${API_URL}/api/v1/auth/register`, { data: { email: devEmail, password: PASSWORD, name: 'Dev Member' } });
+  const reg = await page.request.post(`${API_URL}/api/v1/auth/register`, {
+    data: { email: devEmail, password: PASSWORD, name: 'Dev Member' },
+  });
   expect(reg.status()).toBe(201);
   await page.getByRole('button', { name: 'Add Member' }).click();
   await page.getByRole('dialog').getByLabel('Email Address').fill(devEmail);
-  await page.getByRole('dialog').getByRole('button', { name: /add|invite/i }).last().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /add|invite/i })
+    .last()
+    .click();
 
   const devRole = page.getByRole('combobox', { name: 'Role for Dev Member' });
   await expect(devRole).toBeEnabled();

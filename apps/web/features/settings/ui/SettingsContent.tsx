@@ -65,7 +65,8 @@ export function SettingsContent({
 
   // Mutations
   const updateProfileMutation = useMutation({
-    mutationFn: (data: { name: string; email: string; company: string; jobTitle: string; timezone: string }) => userService.updateProfile(data),
+    mutationFn: (data: { name: string; email: string; company: string; jobTitle: string; timezone: string }) =>
+      userService.updateProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['userProfile'] });
       setIsEditProfileOpen(false);
@@ -77,8 +78,7 @@ export function SettingsContent({
   });
 
   const addMemberMutation = useMutation({
-    mutationFn: (data: { email: string; role: ProjectRole }) =>
-      teamService.addMember(projectId, data),
+    mutationFn: (data: { email: string; role: ProjectRole }) => teamService.addMember(projectId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projectMembers', projectId] });
       setIsAddMemberOpen(false);
@@ -184,9 +184,7 @@ export function SettingsContent({
                   <>
                     <div className="flex items-start justify-between mb-6">
                       <div className="h-16 w-16 rounded-lg overflow-hidden border border-zinc-700 group-hover:border-[#FF4500]/50 transition-colors flex items-center justify-center bg-linear-to-br from-[#FF4500] to-[#ff8a6b]">
-                        <span className="text-2xl font-bold text-white">
-                          {profileQuery.data.name.charAt(0).toUpperCase()}
-                        </span>
+                        <span className="text-2xl font-bold text-white">{profileQuery.data.name.charAt(0).toUpperCase()}</span>
                       </div>
                       <span className="bg-[#FF4500]/10 text-[#FF4500] text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded border border-[#FF4500]/20">
                         Owner
@@ -194,33 +192,23 @@ export function SettingsContent({
                     </div>
                     <div className="space-y-4">
                       <div>
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
-                          Display Name
-                        </label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">Display Name</label>
                         <p className="text-lg font-medium">{profileQuery.data.name}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
-                          Email Address
-                        </label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">Email Address</label>
                         <p className="text-sm font-mono text-zinc-300">{profileQuery.data.email}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
-                          Company
-                        </label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">Company</label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.company || 'Not set'}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
-                          Job Title
-                        </label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">Job Title</label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.jobTitle || 'Not set'}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
-                          Timezone
-                        </label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">Timezone</label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.timezone || 'Not set'}</p>
                       </div>
                     </div>
@@ -250,9 +238,7 @@ export function SettingsContent({
                     <div className="space-y-6">
                       <div className="space-y-1">
                         <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</label>
-                        <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">
-                          {currentProject.name}
-                        </div>
+                        <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">{currentProject.name}</div>
                       </div>
                       <div className="space-y-1">
                         <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project ID</label>
@@ -298,18 +284,16 @@ export function SettingsContent({
                 <div className="p-6 border-b border-zinc-700 flex justify-between items-center bg-[#1a1919]/50">
                   <div>
                     <h3 className="text-lg font-bold tracking-tight">Team Management</h3>
-                    <p className="text-zinc-400 text-xs mt-1">{currentProject ? `Control access for ${currentProject.name}` : 'Loading...'}</p>
+                    <p className="text-zinc-400 text-xs mt-1">
+                      {currentProject ? `Control access for ${currentProject.name}` : 'Loading...'}
+                    </p>
                   </div>
                   <button
                     onClick={() => setIsAddMemberOpen(true)}
                     disabled={membersQuery.isLoading}
                     className="flex items-center gap-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-black px-4 py-2 rounded font-bold text-xs uppercase tracking-widest transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
                   >
-                    {membersQuery.isLoading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Users className="w-4 h-4" />
-                    )}
+                    {membersQuery.isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
                     Add Member
                   </button>
                 </div>
@@ -332,70 +316,71 @@ export function SettingsContent({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-zinc-800/50">
-                          {membersQuery.data && membersQuery.data.map((member) => (
-                            <tr key={member.userId} className="hover:bg-zinc-900/50 transition-colors group">
-                              <td className="px-6 py-4">
-                                <div className="flex items-center gap-3">
-                                  <div className="h-8 w-8 rounded-full bg-linear-to-br from-[#FF4500] to-[#ff8a6b] flex items-center justify-center font-bold text-[10px] text-white border border-zinc-700 group-hover:border-[#FF4500]/50 transition-colors">
-                                    {member.name.charAt(0).toUpperCase()}
+                          {membersQuery.data &&
+                            membersQuery.data.map((member) => (
+                              <tr key={member.userId} className="hover:bg-zinc-900/50 transition-colors group">
+                                <td className="px-6 py-4">
+                                  <div className="flex items-center gap-3">
+                                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-[#FF4500] to-[#ff8a6b] flex items-center justify-center font-bold text-[10px] text-white border border-zinc-700 group-hover:border-[#FF4500]/50 transition-colors">
+                                      {member.name.charAt(0).toUpperCase()}
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-medium text-white">{member.name}</p>
+                                      <p className="text-[11px] text-zinc-400 font-mono">{member.email}</p>
+                                    </div>
                                   </div>
-                                  <div>
-                                    <p className="text-sm font-medium text-white">{member.name}</p>
-                                    <p className="text-[11px] text-zinc-400 font-mono">{member.email}</p>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="px-6 py-4">
-                                <select
-                                  aria-label={`Role for ${member.name}`}
-                                  aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
-                                  value={member.role}
-                                  onChange={(e) =>
-                                    updateRoleMutation.mutate({
-                                      memberId: member.userId,
-                                      role: e.target.value as ProjectRole,
-                                    })
-                                  }
-                                  disabled={updateRoleMutation.isPending || !!lockReason(member)}
-                                  className="bg-black border border-zinc-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[#FF4500] capitalize cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                  <option value="owner">Owner</option>
-                                  <option value="developer">Developer (read-only)</option>
-                                </select>
-                                {lockReason(member) ? (
-                                  <p id={`member-lock-${member.userId}`} className="mt-1 text-[11px] text-zinc-400 max-w-56">
-                                    {lockReason(member)}
-                                  </p>
-                                ) : null}
-                              </td>
-                              <td className="px-6 py-4">
-                                <span className="text-xs text-zinc-400">
-                                  {new Date(member.createdAt).toLocaleDateString(undefined, {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  })}
-                                </span>
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                <button
-                                  type="button"
-                                  aria-label={`Remove ${member.name}`}
-                                  aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
-                                  onClick={() => {
-                                    if (window.confirm(`Remove ${member.name} from this project? They lose access immediately.`)) {
-                                      removeMemberMutation.mutate(member.userId);
+                                </td>
+                                <td className="px-6 py-4">
+                                  <select
+                                    aria-label={`Role for ${member.name}`}
+                                    aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
+                                    value={member.role}
+                                    onChange={(e) =>
+                                      updateRoleMutation.mutate({
+                                        memberId: member.userId,
+                                        role: e.target.value as ProjectRole,
+                                      })
                                     }
-                                  }}
-                                  disabled={removeMemberMutation.isPending || !!lockReason(member)}
-                                  className="text-zinc-400 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-zinc-400 disabled:hover:bg-transparent"
-                                  title={lockReason(member) ?? 'Remove member'}
-                                >
-                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                                    disabled={updateRoleMutation.isPending || !!lockReason(member)}
+                                    className="bg-black border border-zinc-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[#FF4500] capitalize cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    <option value="owner">Owner</option>
+                                    <option value="developer">Developer (read-only)</option>
+                                  </select>
+                                  {lockReason(member) ? (
+                                    <p id={`member-lock-${member.userId}`} className="mt-1 text-[11px] text-zinc-400 max-w-56">
+                                      {lockReason(member)}
+                                    </p>
+                                  ) : null}
+                                </td>
+                                <td className="px-6 py-4">
+                                  <span className="text-xs text-zinc-400">
+                                    {new Date(member.createdAt).toLocaleDateString(undefined, {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      year: 'numeric',
+                                    })}
+                                  </span>
+                                </td>
+                                <td className="px-6 py-4 text-right">
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove ${member.name}`}
+                                    aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
+                                    onClick={() => {
+                                      if (window.confirm(`Remove ${member.name} from this project? They lose access immediately.`)) {
+                                        removeMemberMutation.mutate(member.userId);
+                                      }
+                                    }}
+                                    disabled={removeMemberMutation.isPending || !!lockReason(member)}
+                                    className="text-zinc-400 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-zinc-400 disabled:hover:bg-transparent"
+                                    title={lockReason(member) ?? 'Remove member'}
+                                  >
+                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
                         </tbody>
                       </table>
                     </div>
@@ -417,8 +402,15 @@ export function SettingsContent({
       {/* Edit Profile Modal */}
       {isEditProfileOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="bg-[#131313] border border-zinc-700 p-5 sm:p-8 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <h3 id="edit-profile-title" className="text-xl font-bold mb-2">Edit Identity</h3>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-profile-title"
+            className="bg-[#131313] border border-zinc-700 p-5 sm:p-8 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
+          >
+            <h3 id="edit-profile-title" className="text-xl font-bold mb-2">
+              Edit Identity
+            </h3>
             <p className="text-sm text-zinc-400 mb-6">Update your display name and email.</p>
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
@@ -507,8 +499,15 @@ export function SettingsContent({
       {/* Add Member Modal */}
       {isAddMemberOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="add-member-title" className="bg-[#131313] border border-zinc-700 p-8 rounded-lg w-full max-w-md">
-            <h3 id="add-member-title" className="text-xl font-bold mb-2">Invite Team Member</h3>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-member-title"
+            className="bg-[#131313] border border-zinc-700 p-8 rounded-lg w-full max-w-md"
+          >
+            <h3 id="add-member-title" className="text-xl font-bold mb-2">
+              Invite Team Member
+            </h3>
             <p className="text-sm text-zinc-400 mb-6">Add a new member to your team.</p>
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
@@ -526,7 +525,9 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label htmlFor="add-member-role" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Role</label>
+                <label htmlFor="add-member-role" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                  Role
+                </label>
                 <select
                   id="add-member-role"
                   value={addMemberFormData.role}

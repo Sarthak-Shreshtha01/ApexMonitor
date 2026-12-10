@@ -6,12 +6,15 @@ import { api, createIngestKey, createRumKey, logEntry, pgQuery, registerTenant, 
  * Postgres row-level security (ADR-0002, migration 0013): even a query that forgets its
  * project filter, or names another tenant's project, sees and changes only the caller's rows.
  */
-describe('row-level security: no tenant can reach another tenant\'s rows (real Postgres)', () => {
+describe("row-level security: no tenant can reach another tenant's rows (real Postgres)", () => {
   let a: Tenant;
   let b: Tenant;
   let tenantTables: string[];
 
-  const inScope = async <T>(t: Tenant | null, fn: (db: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> }) => Promise<T>): Promise<T> => {
+  const inScope = async <T>(
+    t: Tenant | null,
+    fn: (db: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> }) => Promise<T>,
+  ): Promise<T> => {
     const { runInTenantScope } = await import('@shared/tenancy/tenant-scope');
     const { getPg } = await import('@infrastructure/db/postgres');
     const scope = t ? { userId: t.userId, projectIds: [t.projectId] } : { userId: null, projectIds: [] };
@@ -23,20 +26,45 @@ describe('row-level security: no tenant can reach another tenant\'s rows (real P
     const ingestKey = (await createIngestKey(t)).key;
     const rumKey = await createRumKey(t, ['https://shop.example']);
     const endpoint = `/rls/x${crypto.randomUUID().slice(0, 8)}`;
-    expect((await api('POST', '/api/v1/ingest', { apiKey: ingestKey, body: { logs: [logEntry({ endpoint, statusCode: 500 })] } })).status).toBe(202);
+    expect(
+      (await api('POST', '/api/v1/ingest', { apiKey: ingestKey, body: { logs: [logEntry({ endpoint, statusCode: 500 })] } })).status,
+    ).toBe(202);
     const now = new Date().toISOString();
-    expect((await api('POST', '/api/v1/rum', { rumKey, headers: { origin: 'https://shop.example' }, body: { events: [{ type: 'page_view', path: '/rls', timestamp: now }] } })).status).toBe(202);
-    const rule = await api('POST', '/api/v1/alerts/rules', { token: t.accessToken, body: { projectId: t.projectId, name: 'rls', conditionType: 'error_rate_high', threshold: 1 } });
+    expect(
+      (
+        await api('POST', '/api/v1/rum', {
+          rumKey,
+          headers: { origin: 'https://shop.example' },
+          body: { events: [{ type: 'page_view', path: '/rls', timestamp: now }] },
+        })
+      ).status,
+    ).toBe(202);
+    const rule = await api('POST', '/api/v1/alerts/rules', {
+      token: t.accessToken,
+      body: { projectId: t.projectId, name: 'rls', conditionType: 'error_rate_high', threshold: 1 },
+    });
     expect(rule.status).toBe(201);
-    await pgQuery(`INSERT INTO insights (project_id, endpoint, type, message) VALUES ($1, $2, 'latency_spike', 'rls test')`, [t.projectId, endpoint]);
+    await pgQuery(`INSERT INTO insights (project_id, endpoint, type, message) VALUES ($1, $2, 'latency_spike', 'rls test')`, [
+      t.projectId,
+      endpoint,
+    ]);
     const [event] = await pgQuery<{ id: string }>(
       `INSERT INTO alert_events (alert_rule_id, project_id, kind, message) VALUES ($1, $2, 'triggered', 'rls test') RETURNING id`,
       [rule.body.data.rule.id, t.projectId],
     );
-    await pgQuery(`INSERT INTO outbox (topic, project_id, payload, delivered_at) VALUES ('alert.realtime', $1, jsonb_build_object('eventId', $2::int), NOW())`, [t.projectId, Number(event.id)]);
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id = $1', [t.projectId])).length > 0, { label: 'hourly_metrics' });
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_rum_metrics WHERE project_id = $1', [t.projectId])).length > 0, { label: 'hourly_rum_metrics' });
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM audit_logs WHERE project_id = $1', [t.projectId])).length > 0, { label: 'audit_logs' });
+    await pgQuery(
+      `INSERT INTO outbox (topic, project_id, payload, delivered_at) VALUES ('alert.realtime', $1, jsonb_build_object('eventId', $2::int), NOW())`,
+      [t.projectId, Number(event.id)],
+    );
+    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id = $1', [t.projectId])).length > 0, {
+      label: 'hourly_metrics',
+    });
+    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_rum_metrics WHERE project_id = $1', [t.projectId])).length > 0, {
+      label: 'hourly_rum_metrics',
+    });
+    await waitFor(async () => (await pgQuery('SELECT 1 FROM audit_logs WHERE project_id = $1', [t.projectId])).length > 0, {
+      label: 'audit_logs',
+    });
   };
 
   beforeAll(async () => {
@@ -67,9 +95,7 @@ describe('row-level security: no tenant can reach another tenant\'s rows (real P
         WHERE n.nspname = 'public' AND c.relname = ANY ($1)`,
       [[...tenantTables, 'projects']],
     );
-    const unprotected = rows
-      .filter((r) => (r.relkind === 'v' ? !r.invoker : !r.relrowsecurity || r.policies === 0))
-      .map((r) => r.relname);
+    const unprotected = rows.filter((r) => (r.relkind === 'v' ? !r.invoker : !r.relrowsecurity || r.policies === 0)).map((r) => r.relname);
     expect(unprotected).toEqual([]);
   });
 
@@ -90,7 +116,9 @@ describe('row-level security: no tenant can reach another tenant\'s rows (real P
 
   it("writes: tenant A cannot update, delete or insert B's rows", async () => {
     for (const table of tenantTables) {
-      const updated = await inScope(a, (db) => db.query(`UPDATE ${table} SET project_id = project_id WHERE project_id = $1`, [b.projectId]));
+      const updated = await inScope(a, (db) =>
+        db.query(`UPDATE ${table} SET project_id = project_id WHERE project_id = $1`, [b.projectId]),
+      );
       expect(updated.rowCount, `update ${table}`).toBe(0);
     }
     const deleted = await inScope(a, (db) => db.query('DELETE FROM api_keys WHERE project_id = $1', [b.projectId]));
@@ -98,10 +126,16 @@ describe('row-level security: no tenant can reach another tenant\'s rows (real P
     expect((await pgQuery('SELECT 1 FROM api_keys WHERE project_id = $1', [b.projectId])).length).toBeGreaterThan(0);
 
     await expect(
-      inScope(a, (db) => db.query(`INSERT INTO alert_rules (project_id, name, condition_type, threshold) VALUES ($1, 'planted', 'error_rate_high', 1)`, [b.projectId])),
+      inScope(a, (db) =>
+        db.query(`INSERT INTO alert_rules (project_id, name, condition_type, threshold) VALUES ($1, 'planted', 'error_rate_high', 1)`, [
+          b.projectId,
+        ]),
+      ),
     ).rejects.toThrow(/row-level security/);
     await expect(
-      inScope(a, (db) => db.query(`INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner')`, [b.projectId, a.userId])),
+      inScope(a, (db) =>
+        db.query(`INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner')`, [b.projectId, a.userId]),
+      ),
     ).rejects.toThrow(/row-level security/);
     // Moving one of A's rows into B is refused too.
     await expect(
@@ -147,7 +181,7 @@ describe('row-level security: no tenant can reach another tenant\'s rows (real P
     }
   });
 
-  it('through the API: a member of A gets 403 for B, and B\'s data is unchanged', async () => {
+  it("through the API: a member of A gets 403 for B, and B's data is unchanged", async () => {
     const res = await api('GET', `/api/v1/alerts/rules?projectId=${b.projectId}`, { token: a.accessToken });
     expect(res.status).toBe(403);
     const own = await api('GET', `/api/v1/alerts/rules?projectId=${a.projectId}`, { token: a.accessToken });

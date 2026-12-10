@@ -34,17 +34,19 @@ export class RumRepository {
         WHERE project_id = $1
           AND hour_bucket >= NOW() - $2::interval
       `,
-      [query.projectId, interval]
+      [query.projectId, interval],
     );
 
-    return rows[0] ?? {
-      page_views: 0,
-      unique_visitors: 0,
-      unique_sessions: 0,
-      avg_ttfb_ms: 0,
-      avg_fcp_ms: 0,
-      avg_lcp_ms: 0,
-    };
+    return (
+      rows[0] ?? {
+        page_views: 0,
+        unique_visitors: 0,
+        unique_sessions: 0,
+        avg_ttfb_ms: 0,
+        avg_fcp_ms: 0,
+        avg_lcp_ms: 0,
+      }
+    );
   }
 
   async getSeries(query: RumQuery) {
@@ -64,7 +66,7 @@ export class RumRepository {
         GROUP BY hour_bucket
         ORDER BY hour_bucket ASC
       `,
-      [query.projectId, interval]
+      [query.projectId, interval],
     );
 
     return rows;
@@ -88,7 +90,7 @@ export class RumRepository {
         ORDER BY page_views DESC
         LIMIT $3
       `,
-      [query.projectId, interval, query.limit]
+      [query.projectId, interval, query.limit],
     );
 
     return rows;
@@ -110,7 +112,7 @@ export class RumRepository {
         GROUP BY device_type, browser_name
         ORDER BY page_views DESC
       `,
-      [query.projectId, interval]
+      [query.projectId, interval],
     );
 
     return rows;
@@ -133,7 +135,7 @@ export class RumRepository {
         ORDER BY page_views DESC
         LIMIT $3
       `,
-      [query.projectId, interval, query.limit]
+      [query.projectId, interval, query.limit],
     );
 
     return rows;
@@ -154,7 +156,7 @@ export class RumRepository {
         ORDER BY page_views DESC
         LIMIT $3
       `,
-      [query.projectId, interval, query.limit]
+      [query.projectId, interval, query.limit],
     );
 
     return rows;

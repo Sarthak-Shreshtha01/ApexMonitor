@@ -2,8 +2,12 @@ export type OAuthProvider = 'google' | 'github';
 
 type OAuthEnv = Partial<
   Record<
-    | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_REDIRECT_URI'
-    | 'GITHUB_CLIENT_ID' | 'GITHUB_CLIENT_SECRET' | 'GITHUB_REDIRECT_URI',
+    | 'GOOGLE_CLIENT_ID'
+    | 'GOOGLE_CLIENT_SECRET'
+    | 'GOOGLE_REDIRECT_URI'
+    | 'GITHUB_CLIENT_ID'
+    | 'GITHUB_CLIENT_SECRET'
+    | 'GITHUB_REDIRECT_URI',
     string | undefined
   >
 >;

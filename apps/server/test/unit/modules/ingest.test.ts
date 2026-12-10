@@ -42,18 +42,26 @@ describe('POST /ingest (controller + router)', () => {
   beforeEach(reset);
 
   it('401 without an API key', async () => {
-    const res = await request(await app).post('/ingest').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(401);
     expect(channel.published).toHaveLength(0);
   });
 
   it('401 with an invalid API key', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'nope').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'nope')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(401);
   });
 
   it('202 and publishes under the key project when body projectId matches', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ projectId: PROJECT_A, logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ projectId: PROJECT_A, logs: [logEntry()] });
     expect(res.status).toBe(202);
     expect(res.body.data).toMatchObject({ status: 'queued', received: 1 });
     expect(channel.published[0].options.headers).toMatchObject({ projectId: PROJECT_A });
@@ -61,13 +69,19 @@ describe('POST /ingest (controller + router)', () => {
   });
 
   it('202 when body omits projectId; uses the key project', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(202);
     expect((channel.published[0].body as any[])[0].projectId).toBe(PROJECT_A);
   });
 
   it('KI-2: 403 when body projectId names another project, and nothing is published or counted', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ projectId: PROJECT_B, logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ projectId: PROJECT_B, logs: [logEntry()] });
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ error: 'FORBIDDEN', requestId: 'test-request-id' });
     expect(channel.published).toHaveLength(0);
@@ -76,19 +90,28 @@ describe('POST /ingest (controller + router)', () => {
   });
 
   it('400 on invalid payloads', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ logs: [logEntry({ statusCode: 42 })] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ logs: [logEntry({ statusCode: 42 })] });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('VALIDATION_ERROR');
   });
 
   it('400 when body projectId is malformed (validated before the tenant check)', async () => {
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ projectId: 'x', logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ projectId: 'x', logs: [logEntry()] });
     expect(res.status).toBe(400);
   });
 
   it('429 when the project is rate limited', async () => {
     redis.store.set(rateKey('ingest', PROJECT_A), '60000');
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(429);
     expect(res.body.error).toBe('RATE_LIMIT_EXCEEDED');
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
@@ -98,8 +121,16 @@ describe('POST /ingest (controller + router)', () => {
 
   it('passes x-idempotency-key (trimmed, ≤128 chars) to the service', async () => {
     const key = `  ${'k'.repeat(200)}  `;
-    const first = await request(await app).post('/ingest').set('x-api-key', 'key-a').set('x-idempotency-key', key).send({ logs: [logEntry()] });
-    const second = await request(await app).post('/ingest').set('x-api-key', 'key-a').set('x-idempotency-key', key).send({ logs: [logEntry()] });
+    const first = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .set('x-idempotency-key', key)
+      .send({ logs: [logEntry()] });
+    const second = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .set('x-idempotency-key', key)
+      .send({ logs: [logEntry()] });
     expect(first.body.data.batchId).toBe(second.body.data.batchId);
     expect(channel.published).toHaveLength(1);
     expect(redis.store.has(`ingest:idempotency:${PROJECT_A}:${'k'.repeat(128)}`)).toBe(true);
@@ -108,7 +139,10 @@ describe('POST /ingest (controller + router)', () => {
   it('503 with Retry-After when RabbitMQ does not confirm the batch, and nothing counted as received (KI-16)', async () => {
     const rabbit = await import('@infrastructure/rabbitmq');
     vi.mocked(rabbit.publish).mockRejectedValueOnce(new rabbit.BrokerUnavailableError('RabbitMQ is not connected'));
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(503);
     expect(res.headers['retry-after']).toBe('5');
     expect(res.body.error).toBe('SERVICE_UNAVAILABLE');
@@ -118,10 +152,18 @@ describe('POST /ingest (controller + router)', () => {
   it('a failed batch frees its idempotency key so the retry is processed, not answered with a placeholder', async () => {
     const rabbit = await import('@infrastructure/rabbitmq');
     vi.mocked(rabbit.publish).mockRejectedValueOnce(new rabbit.BrokerUnavailableError('down'));
-    const failed = await request(await app).post('/ingest').set('x-api-key', 'key-a').set('x-idempotency-key', 'retry-me').send({ logs: [logEntry()] });
+    const failed = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .set('x-idempotency-key', 'retry-me')
+      .send({ logs: [logEntry()] });
     expect(failed.status).toBe(503);
     expect(redis.store.has(`ingest:idempotency:${PROJECT_A}:retry-me`)).toBe(false);
-    const retry = await request(await app).post('/ingest').set('x-api-key', 'key-a').set('x-idempotency-key', 'retry-me').send({ logs: [logEntry()] });
+    const retry = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .set('x-idempotency-key', 'retry-me')
+      .send({ logs: [logEntry()] });
     expect(retry.status).toBe(202);
     expect(retry.body.data.received).toBe(1);
     expect(channel.published).toHaveLength(1);
@@ -129,7 +171,11 @@ describe('POST /ingest (controller + router)', () => {
 
   it('a rate-limited batch also frees its idempotency key', async () => {
     redis.store.set(rateKey('ingest', PROJECT_A), '60000');
-    const res = await request(await app).post('/ingest').set('x-api-key', 'key-a').set('x-idempotency-key', 'limited-batch').send({ logs: [logEntry()] });
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'key-a')
+      .set('x-idempotency-key', 'limited-batch')
+      .send({ logs: [logEntry()] });
     expect(res.status).toBe(429);
     expect(redis.store.has(`ingest:idempotency:${PROJECT_A}:limited-batch`)).toBe(false);
   });
@@ -174,14 +220,23 @@ describe('IngestService.processBatch', () => {
     const msg = channel.published[0];
     expect(msg.exchange).toBe('logs.exchange');
     expect(msg.routingKey).toBe('log.ingest');
-    expect(msg.options).toMatchObject({ persistent: true, contentType: 'application/json', messageId: result.batchId, correlationId: result.batchId });
+    expect(msg.options).toMatchObject({
+      persistent: true,
+      contentType: 'application/json',
+      messageId: result.batchId,
+      correlationId: result.batchId,
+    });
   });
 
   it('updates live counters for the websocket pulse', async () => {
     await service.processBatch({
       projectId: PROJECT_A,
       sdkVersion: '1.0.0',
-      logs: [logEntry({ statusCode: 500, latencyMs: 100 }), logEntry({ statusCode: 404, latencyMs: 50 }), logEntry({ latencyMs: 10 })] as never,
+      logs: [
+        logEntry({ statusCode: 500, latencyMs: 100 }),
+        logEntry({ statusCode: 404, latencyMs: 50 }),
+        logEntry({ latencyMs: 10 }),
+      ] as never,
     });
     expect(redis.store.get(`live:${PROJECT_A}:requests`)).toBe('3');
     expect(redis.store.get(`live:${PROJECT_A}:errors`)).toBe('2');
@@ -201,9 +256,13 @@ describe('IngestService.processBatch', () => {
     redis.store.set(`project_owner:${PROJECT_A}`, 'usr_owner');
     redis.store.set('tier:usr_owner', 'PRO');
     redis.store.set(rateKey('ingest', PROJECT_A), '60000');
-    await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never })).resolves.toMatchObject({ received: 1 });
+    await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never })).resolves.toMatchObject({
+      received: 1,
+    });
     redis.store.set(rateKey('ingest', PROJECT_A), '600000');
-    await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never })).rejects.toThrow('RATE_LIMITED');
+    await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never })).rejects.toThrow(
+      'RATE_LIMITED',
+    );
   });
 
   it('rate limit counts events, not batches (KI-19)', async () => {
@@ -217,7 +276,9 @@ describe('IngestService.processBatch', () => {
     const ten = Array.from({ length: 10 }, () => logEntry()) as never;
     await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: ten })).rejects.toThrow('RATE_LIMITED');
     expect(redis.store.get(rateKey('ingest', PROJECT_A))).toBe(String(60_000 - 5));
-    await expect(service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: Array.from({ length: 5 }, () => logEntry()) as never })).resolves.toMatchObject({ received: 5 });
+    await expect(
+      service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: Array.from({ length: 5 }, () => logEntry()) as never }),
+    ).resolves.toMatchObject({ received: 5 });
   });
 
   it('the free tier is cached too, so Postgres is asked once (KI-19)', async () => {
@@ -239,8 +300,18 @@ describe('IngestService.processBatch', () => {
   });
 
   it('idempotency keys are scoped per project', async () => {
-    const a = await service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', idempotencyKey: 'same-key-123', logs: [logEntry()] as never });
-    const b = await service.processBatch({ projectId: PROJECT_B, sdkVersion: '1.0.0', idempotencyKey: 'same-key-123', logs: [logEntry()] as never });
+    const a = await service.processBatch({
+      projectId: PROJECT_A,
+      sdkVersion: '1.0.0',
+      idempotencyKey: 'same-key-123',
+      logs: [logEntry()] as never,
+    });
+    const b = await service.processBatch({
+      projectId: PROJECT_B,
+      sdkVersion: '1.0.0',
+      idempotencyKey: 'same-key-123',
+      logs: [logEntry()] as never,
+    });
     expect(a.batchId).not.toBe(b.batchId);
     expect(channel.published).toHaveLength(2);
   });

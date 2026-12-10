@@ -25,8 +25,6 @@ function sendUserError(res: Response, error: unknown): boolean {
   return true;
 }
 
-
-
 export class UserController {
   private service = new UserService();
 

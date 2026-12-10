@@ -65,14 +65,14 @@ export interface OperationsMetricsResponse {
 export const metricsService = {
   getOverview: async (projectId: string, timeframe: string): Promise<OverviewMetricsResponse> => {
     const response = await apiClient.get<OverviewMetricsResponse>(ENDPOINTS.metrics.overview, {
-      params: { projectId, timeframe }
+      params: { projectId, timeframe },
     });
     return response.data;
   },
 
   getOperations: async (projectId: string, timeframe: string): Promise<OperationsMetricsResponse> => {
     const response = await apiClient.get<OperationsMetricsResponse>(ENDPOINTS.metrics.operations, {
-      params: { projectId, timeframe }
+      params: { projectId, timeframe },
     });
     return response.data;
   },

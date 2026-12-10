@@ -40,7 +40,10 @@ export function RumKeysSection() {
       keysService.createRum({
         projectId: projectId!,
         label: label.trim(),
-        allowedOrigins: origins.split(/[\s,]+/).map((o) => o.trim()).filter(Boolean),
+        allowedOrigins: origins
+          .split(/[\s,]+/)
+          .map((o) => o.trim())
+          .filter(Boolean),
       }),
     onSuccess: (key) => {
       setCreatedKey(key);
@@ -75,16 +78,19 @@ export function RumKeysSection() {
   return (
     <section aria-labelledby="rum-keys-heading" className="space-y-4">
       <div>
-        <h2 id="rum-keys-heading" className="text-lg font-bold text-white">Browser (RUM) keys</h2>
+        <h2 id="rum-keys-heading" className="text-lg font-bold text-white">
+          Browser (RUM) keys
+        </h2>
         <p className="text-sm text-secondary">
-          For the browser SDK on your website. These keys end up in public JavaScript, so restrict each one to your
-          site&apos;s origins.
+          For the browser SDK on your website. These keys end up in public JavaScript, so restrict each one to your site&apos;s origins.
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-3 items-end">
         <div>
-          <label htmlFor="rum-key-label" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">Label</label>
+          <label htmlFor="rum-key-label" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">
+            Label
+          </label>
           <input
             id="rum-key-label"
             value={label}
@@ -93,7 +99,9 @@ export function RumKeysSection() {
           />
         </div>
         <div>
-          <label htmlFor="rum-key-origins" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">Allowed origins</label>
+          <label htmlFor="rum-key-origins" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">
+            Allowed origins
+          </label>
           <input
             id="rum-key-origins"
             value={origins}
@@ -114,7 +122,11 @@ export function RumKeysSection() {
         </button>
       </form>
 
-      {error ? <p role="alert" className="text-sm text-error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-error">
+          {error}
+        </p>
+      ) : null}
 
       {createdKey ? (
         <div role="status" className="rounded-lg border border-primary/40 bg-surface-container-low p-4 space-y-3">
@@ -142,7 +154,9 @@ export function RumKeysSection() {
               <th className="p-3">Key</th>
               <th className="p-3">Allowed origins</th>
               <th className="p-3">Last used</th>
-              <th className="p-3"><span className="sr-only">Actions</span></th>
+              <th className="p-3">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -150,8 +164,12 @@ export function RumKeysSection() {
               <tr key={key.id} className="border-t border-outline-variant">
                 <td className="p-3 text-white">{key.label}</td>
                 <td className="p-3 font-mono text-secondary">{key.keyPrefix}…</td>
-                <td className="p-3 font-mono text-secondary">{key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : 'Any site'}</td>
-                <td className="p-3 text-secondary">{key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'Never'}</td>
+                <td className="p-3 font-mono text-secondary">
+                  {key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : 'Any site'}
+                </td>
+                <td className="p-3 text-secondary">
+                  {key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'Never'}
+                </td>
                 <td className="p-3 text-right">
                   <button
                     type="button"
@@ -170,7 +188,9 @@ export function RumKeysSection() {
             ))}
             {!keysQuery.isLoading && keys.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-3 text-secondary">No browser keys yet.</td>
+                <td colSpan={5} className="p-3 text-secondary">
+                  No browser keys yet.
+                </td>
               </tr>
             ) : null}
           </tbody>

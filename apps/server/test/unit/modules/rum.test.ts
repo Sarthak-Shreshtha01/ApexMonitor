@@ -10,7 +10,11 @@ vi.mock('@infrastructure/rabbitmq', async (importOriginal) => ({ ...(await impor
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => ({ query: vi.fn(async () => ({ rows: [] })) }) }));
 
 const listProjects = vi.fn(async () => [project(PROJECT_A)]);
-vi.mock('@modules/users/user.service', () => ({ UserService: class { listProjects = listProjects; } }));
+vi.mock('@modules/users/user.service', () => ({
+  UserService: class {
+    listProjects = listProjects;
+  },
+}));
 
 const repo = {
   getOverview: vi.fn(async () => ({ pageViews: 1 })),
@@ -20,7 +24,13 @@ const repo = {
   getGeoBreakdown: vi.fn(async () => []),
   getReferrerBreakdown: vi.fn(async () => []),
 };
-vi.mock('@modules/rum/rum.repository', () => ({ RumRepository: class { constructor() { return repo; } } }));
+vi.mock('@modules/rum/rum.repository', () => ({
+  RumRepository: class {
+    constructor() {
+      return repo;
+    }
+  },
+}));
 
 vi.mock('@modules/auth/auth.service', () => ({
   AuthService: class {
@@ -36,7 +46,8 @@ const { rumRouter } = await import('@modules/rum');
 const { signAccessToken } = await import('@shared/auth/tokens');
 
 const CHROME_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
-const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const SAFARI_IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const EDGE_WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0';
 const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0';
 const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
@@ -53,7 +64,14 @@ const ctx = (overrides: Record<string, unknown> = {}) => ({
   regionCode: 'KA',
   ...overrides,
 });
-const ev = (overrides: Record<string, unknown> = {}) => ({ type: 'page_view' as const, path: '/', referrer: '', timestamp: new Date().toISOString(), metadata: {}, ...overrides });
+const ev = (overrides: Record<string, unknown> = {}) => ({
+  type: 'page_view' as const,
+  path: '/',
+  referrer: '',
+  timestamp: new Date().toISOString(),
+  metadata: {},
+  ...overrides,
+});
 
 describe('RumService.processBatch', () => {
   const service = new RumService();
@@ -78,14 +96,17 @@ describe('RumService.processBatch', () => {
   });
 
   it('normalises paths and referrers', async () => {
-    await service.processBatch({
-      sdkVersion: '1.0.0',
-      events: [
-        ev({ path: '/a//b/?q=1#frag', referrer: 'https://WWW.Google.com/search?q=x' }),
-        ev({ path: 'https://other.example/pricing/' }),
-        ev({ path: '/', referrer: 'not a url' }),
-      ],
-    }, ctx({ referrer: 'https://ctx.example/' }));
+    await service.processBatch(
+      {
+        sdkVersion: '1.0.0',
+        events: [
+          ev({ path: '/a//b/?q=1#frag', referrer: 'https://WWW.Google.com/search?q=x' }),
+          ev({ path: 'https://other.example/pricing/' }),
+          ev({ path: '/', referrer: 'not a url' }),
+        ],
+      },
+      ctx({ referrer: 'https://ctx.example/' }),
+    );
     const events = (channel.published[0].body as any).events;
     expect(events[0]).toMatchObject({ path: '/a/b', referrerSource: 'www.google.com' });
     expect(events[1]).toMatchObject({ path: '/pricing', referrerSource: 'ctx.example' });
@@ -99,14 +120,17 @@ describe('RumService.processBatch', () => {
 
   it('drops events older than 24h or more than 5 min in the future', async () => {
     const now = Date.now();
-    const res = await service.processBatch({
-      sdkVersion: '1.0.0',
-      events: [
-        ev({ timestamp: new Date(now - 25 * 3600_000).toISOString() }),
-        ev({ timestamp: new Date(now + 10 * 60_000).toISOString() }),
-        ev({ timestamp: new Date(now - 60_000).toISOString() }),
-      ],
-    }, ctx());
+    const res = await service.processBatch(
+      {
+        sdkVersion: '1.0.0',
+        events: [
+          ev({ timestamp: new Date(now - 25 * 3600_000).toISOString() }),
+          ev({ timestamp: new Date(now + 10 * 60_000).toISOString() }),
+          ev({ timestamp: new Date(now - 60_000).toISOString() }),
+        ],
+      },
+      ctx(),
+    );
     expect(res.received).toBe(1);
   });
 
@@ -128,11 +152,22 @@ describe('RumService.processBatch', () => {
   });
 
   it('publishes rum.ingest with the batch envelope and copies web vitals', async () => {
-    const res = await service.processBatch({ sdkVersion: '1.2.3', events: [ev({ type: 'web_vital', ttfbMs: 100, fcpMs: 200, lcpMs: 300 })] }, ctx());
+    const res = await service.processBatch(
+      { sdkVersion: '1.2.3', events: [ev({ type: 'web_vital', ttfbMs: 100, fcpMs: 200, lcpMs: 300 })] },
+      ctx(),
+    );
     const msg = channel.published[0];
     expect(msg).toMatchObject({ exchange: 'logs.exchange', routingKey: 'rum.ingest' });
     expect(msg.body).toMatchObject({ batchId: res.batchId, projectId: PROJECT_A });
-    expect((msg.body as any).events[0]).toMatchObject({ type: 'web_vital', ttfbMs: 100, fcpMs: 200, lcpMs: 300, sdkVersion: '1.2.3', countryCode: 'IN', regionCode: 'KA' });
+    expect((msg.body as any).events[0]).toMatchObject({
+      type: 'web_vital',
+      ttfbMs: 100,
+      fcpMs: 200,
+      lcpMs: 300,
+      sdkVersion: '1.2.3',
+      countryCode: 'IN',
+      regionCode: 'KA',
+    });
   });
 
   it('rate limits per project per minute', async () => {
@@ -150,7 +185,9 @@ describe('RumService.processBatch', () => {
   it('a batch RabbitMQ does not confirm is rejected and frees its idempotency key (KI-16)', async () => {
     const rabbit = await import('@infrastructure/rabbitmq');
     vi.mocked(rabbit.publish).mockRejectedValueOnce(new rabbit.BrokerUnavailableError('down'));
-    await expect(service.processBatch({ sdkVersion: '1.0.0', events: [ev()] }, ctx({ idempotencyKey: 'idem-fail' }))).rejects.toThrow('down');
+    await expect(service.processBatch({ sdkVersion: '1.0.0', events: [ev()] }, ctx({ idempotencyKey: 'idem-fail' }))).rejects.toThrow(
+      'down',
+    );
     expect(redis.store.has(`rum:idempotency:${PROJECT_A}:idem-fail`)).toBe(false);
     const retry = await service.processBatch({ sdkVersion: '1.0.0', events: [ev()] }, ctx({ idempotencyKey: 'idem-fail' }));
     expect(retry.received).toBe(1);
@@ -158,7 +195,14 @@ describe('RumService.processBatch', () => {
 
   it('read methods enforce project membership', async () => {
     const q = { projectId: PROJECT_B, timeframe: '24h' as const, limit: 20 };
-    for (const fn of ['getOverview', 'getSeries', 'getTopPaths', 'getDeviceBreakdown', 'getGeoBreakdown', 'getReferrerBreakdown'] as const) {
+    for (const fn of [
+      'getOverview',
+      'getSeries',
+      'getTopPaths',
+      'getDeviceBreakdown',
+      'getGeoBreakdown',
+      'getReferrerBreakdown',
+    ] as const) {
       await expect(service[fn]('usr_1', q)).rejects.toThrow('PROJECT_ACCESS_DENIED');
     }
     await expect(service.getOverview('usr_1', { ...q, projectId: PROJECT_A })).resolves.toEqual({ pageViews: 1 });
@@ -174,12 +218,19 @@ describe('RUM routes', () => {
   });
 
   it('415 for non-JSON bodies', async () => {
-    const res = await request(await app).post('/rum').set('x-rum-key', 'rum-a').set('content-type', 'text/plain').send('hi');
+    const res = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum-a')
+      .set('content-type', 'text/plain')
+      .send('hi');
     expect(res.status).toBe(415);
   });
 
   it('401 for invalid keys', async () => {
-    const res = await request(await app).post('/rum').set('x-rum-key', 'nope').send({ events: [ev()] });
+    const res = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'nope')
+      .send({ events: [ev()] });
     expect(res.status).toBe(401);
   });
 
@@ -200,24 +251,36 @@ describe('RUM routes', () => {
   });
 
   it('defaults country/region when headers are absent', async () => {
-    await request(await app).post('/rum').set('x-rum-key', 'rum-a').send({ events: [ev()] });
+    await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum-a')
+      .send({ events: [ev()] });
     expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
   });
 
   it('429 when rate limited', async () => {
     redis.store.set(windowKeys('rum', PROJECT_A, Date.now()).current, '99999999');
-    const res = await request(await app).post('/rum').set('x-rum-key', 'rum-a').send({ events: [ev()] });
+    const res = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum-a')
+      .send({ events: [ev()] });
     expect(res.status).toBe(429);
   });
 
   it.each(['overview', 'series', 'paths', 'devices', 'geo', 'referrers'])('GET /rum/%s requires auth and membership', async (path) => {
     expect((await request(await app).get(`/rum/${path}?projectId=${PROJECT_A}`)).status).toBe(401);
-    const forbidden = await request(await app).get(`/rum/${path}?projectId=${PROJECT_B}`).set('authorization', `Bearer ${token}`);
+    const forbidden = await request(await app)
+      .get(`/rum/${path}?projectId=${PROJECT_B}`)
+      .set('authorization', `Bearer ${token}`);
     expect(forbidden.status).toBe(403);
-    const ok = await request(await app).get(`/rum/${path}?projectId=${PROJECT_A}`).set('authorization', `Bearer ${token}`);
+    const ok = await request(await app)
+      .get(`/rum/${path}?projectId=${PROJECT_A}`)
+      .set('authorization', `Bearer ${token}`);
     expect(ok.status).toBe(200);
     expect(ok.body.data).toHaveProperty('data');
-    const bad = await request(await app).get(`/rum/${path}?projectId=bad`).set('authorization', `Bearer ${token}`);
+    const bad = await request(await app)
+      .get(`/rum/${path}?projectId=bad`)
+      .set('authorization', `Bearer ${token}`);
     expect(bad.status).toBe(400);
   });
 });

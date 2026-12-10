@@ -2,7 +2,9 @@ import { getPg } from '@infrastructure/db/postgres';
 import { MAX_LEGACY_CANDIDATES } from './key-material';
 
 export class AuthRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   /**
    * Active rows that could own a presented key: the row with this lookup hash, plus legacy
@@ -28,22 +30,16 @@ export class AuthRepository {
           AND (key_lookup = $1 OR (key_lookup IS NULL AND key_prefix = $2))
         ORDER BY (key_lookup IS NOT NULL) DESC, id
         LIMIT $3`,
-      [lookup, prefix, MAX_LEGACY_CANDIDATES + 1]
+      [lookup, prefix, MAX_LEGACY_CANDIDATES + 1],
     );
     return rows;
   }
 
   async updateLastUsed(keyId: string) {
-    await this.db.query(
-      `UPDATE api_keys SET last_used_at = NOW() WHERE id = $1`,
-      [keyId]
-    );
+    await this.db.query(`UPDATE api_keys SET last_used_at = NOW() WHERE id = $1`, [keyId]);
   }
 
   async updateRumLastUsed(keyId: string) {
-    await this.db.query(
-      `UPDATE rum_public_keys SET last_used_at = NOW() WHERE id = $1`,
-      [keyId]
-    );
+    await this.db.query(`UPDATE rum_public_keys SET last_used_at = NOW() WHERE id = $1`, [keyId]);
   }
 }

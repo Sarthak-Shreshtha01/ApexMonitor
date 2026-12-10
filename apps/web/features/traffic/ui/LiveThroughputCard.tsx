@@ -12,22 +12,13 @@ interface LiveThroughputCardProps {
   isSocketConnected: boolean;
 }
 
-export function LiveThroughputCard({
-  summary,
-  series,
-  liveRps,
-  liveErrorRate,
-  isSocketConnected,
-}: LiveThroughputCardProps) {
+export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, isSocketConnected }: LiveThroughputCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const chart = useMemo(() => {
     const maxReq = Math.max(...series.map((point) => point.requestCount), 1);
     const maxLat = Math.max(...series.map((point) => point.avgLatency), 1);
-    const maxErr = Math.max(
-      ...series.map((point) => (point.requestCount > 0 ? (point.errorCount / point.requestCount) * 100 : 0)),
-      0.01
-    );
+    const maxErr = Math.max(...series.map((point) => (point.requestCount > 0 ? (point.errorCount / point.requestCount) * 100 : 0)), 0.01);
 
     const points = series.map((point, index) => {
       const x = series.length > 1 ? (index / (series.length - 1)) * 1000 : 500;
@@ -62,14 +53,12 @@ export function LiveThroughputCard({
     };
   }, [series]);
 
-  const activePoint = chart.points.length > 0
-    ? chart.points[hoveredIndex ?? chart.points.length - 1]
-    : null;
+  const activePoint = chart.points.length > 0 ? chart.points[hoveredIndex ?? chart.points.length - 1] : null;
   const activeXPercent = activePoint ? (activePoint.x / 1000) * 100 : 0;
   const tooltipLeftPercent = Math.min(86, Math.max(8, activeXPercent));
 
   // Requests per minute: the live rate when connected, else the timeframe average (KI-49).
-  const requestsPerMinute = liveRps !== undefined ? liveRps * 60 : summary?.requestsPerMinute ?? 0;
+  const requestsPerMinute = liveRps !== undefined ? liveRps * 60 : (summary?.requestsPerMinute ?? 0);
   const avgLatency = summary?.avgLatency ?? 0;
   const errorRate = liveErrorRate ?? summary?.errorRate ?? 0;
   const totalRequests = summary?.totalRequests ?? 0;
@@ -98,13 +87,7 @@ export function LiveThroughputCard({
           delta={`${summary?.totalErrors ?? 0} ERR`}
           accent="text-tertiary"
         />
-        <StatTile
-          title="Requests"
-          value={totalRequests.toLocaleString('en-US')}
-          unit="REQ"
-          delta="IN TIMEFRAME"
-          accent="text-white"
-        />
+        <StatTile title="Requests" value={totalRequests.toLocaleString('en-US')} unit="REQ" delta="IN TIMEFRAME" accent="text-white" />
       </div>
 
       <div className="flex-1 bg-surface relative overflow-hidden flex flex-col">
@@ -112,9 +95,15 @@ export function LiveThroughputCard({
           <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
             <span className="text-[10px] font-bold text-white uppercase tracking-widest">Unified Performance Monitor</span>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-mono">
-              <span className="flex items-center gap-1.5 text-primary"><div className="w-2 h-0.5 bg-primary"></div> VELOCITY</span>
-              <span className="flex items-center gap-1.5 text-primary-foreground"><div className="w-2 h-0.5 bg-primary-foreground"></div> LATENCY</span>
-              <span className="flex items-center gap-1.5 text-tertiary"><div className="w-2 h-0.5 bg-tertiary"></div> ERROR RATE</span>
+              <span className="flex items-center gap-1.5 text-primary">
+                <div className="w-2 h-0.5 bg-primary"></div> VELOCITY
+              </span>
+              <span className="flex items-center gap-1.5 text-primary-foreground">
+                <div className="w-2 h-0.5 bg-primary-foreground"></div> LATENCY
+              </span>
+              <span className="flex items-center gap-1.5 text-tertiary">
+                <div className="w-2 h-0.5 bg-tertiary"></div> ERROR RATE
+              </span>
             </div>
           </div>
           <span className="text-[9px] font-mono text-secondary uppercase">T-{series.length * 5}s window</span>
@@ -126,9 +115,28 @@ export function LiveThroughputCard({
           ) : (
             <>
               <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 400">
-                <path d={chart.velocityPath} fill="none" stroke="#FF4500" strokeWidth="2" className="transition-all duration-300 ease-out" />
-                <path d={chart.latencyPath} fill="none" stroke="#FFFFFF" strokeDasharray="4" strokeWidth="1.5" className="opacity-70 transition-all duration-300 ease-out" />
-                <path d={chart.errorPath} fill="none" stroke="#F59E0B" strokeWidth="1.5" className="opacity-80 transition-all duration-300 ease-out" />
+                <path
+                  d={chart.velocityPath}
+                  fill="none"
+                  stroke="#FF4500"
+                  strokeWidth="2"
+                  className="transition-all duration-300 ease-out"
+                />
+                <path
+                  d={chart.latencyPath}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeDasharray="4"
+                  strokeWidth="1.5"
+                  className="opacity-70 transition-all duration-300 ease-out"
+                />
+                <path
+                  d={chart.errorPath}
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth="1.5"
+                  className="opacity-80 transition-all duration-300 ease-out"
+                />
                 <line x1="0" y1="380" x2="1000" y2="380" stroke="#242424" strokeWidth="0.6" />
                 <line x1="0" y1="300" x2="1000" y2="300" stroke="#242424" strokeWidth="0.6" />
                 <line x1="0" y1="200" x2="1000" y2="200" stroke="#242424" strokeWidth="0.6" />
@@ -137,7 +145,10 @@ export function LiveThroughputCard({
 
               {activePoint ? (
                 <>
-                  <div className="absolute top-0 bottom-0 w-px bg-primary/70 transition-all duration-150" style={{ left: `${activeXPercent}%` }} />
+                  <div
+                    className="absolute top-0 bottom-0 w-px bg-primary/70 transition-all duration-150"
+                    style={{ left: `${activeXPercent}%` }}
+                  />
                   <div
                     className="absolute top-3 bg-surface-container border border-outline-variant px-2 py-1 rounded-md text-[10px] font-mono z-20 max-w-38 wrap-break-word transition-all duration-150"
                     style={{ left: `calc(${tooltipLeftPercent}% - 48px)` }}
@@ -170,19 +181,7 @@ export function LiveThroughputCard({
   );
 }
 
-function StatTile({
-  title,
-  value,
-  unit,
-  delta,
-  accent,
-}: {
-  title: string;
-  value: string;
-  unit: string;
-  delta: string;
-  accent: string;
-}) {
+function StatTile({ title, value, unit, delta, accent }: { title: string; value: string; unit: string; delta: string; accent: string }) {
   return (
     <div className="p-3 sm:p-4 border-r border-outline-variant flex flex-col relative overflow-hidden min-w-0">
       <span className="text-[9px] font-bold text-secondary uppercase tracking-widest mb-1">{title}</span>

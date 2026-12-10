@@ -82,8 +82,11 @@ export const alertsService = {
 /** A readable message for a failed alerts request (validation details, permissions, etc.). */
 export function alertsErrorMessage(error: unknown): string {
   if (error instanceof AxiosError) {
-    const body = error.response?.data as { message?: string; details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] } } | undefined;
-    const fieldErrors = Object.entries(body?.details?.fieldErrors ?? {}).flatMap(([field, messages]) => messages.map((m) => `${field}: ${m}`));
+    const body = error.response?.data as
+      { message?: string; details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] } } | undefined;
+    const fieldErrors = Object.entries(body?.details?.fieldErrors ?? {}).flatMap(([field, messages]) =>
+      messages.map((m) => `${field}: ${m}`),
+    );
     if (fieldErrors.length > 0) return fieldErrors.join('; ');
     if (body?.details?.formErrors?.length) return body.details.formErrors.join('; ');
     if (error.response?.status === 403) return 'Only project owners can change alert rules.';

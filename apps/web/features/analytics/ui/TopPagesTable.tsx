@@ -30,14 +30,18 @@ export function TopPagesTable({ rows }: TopPagesTableProps) {
               <tr key={i} className="border-b border-[#242424]/30 hover:bg-white/5 transition-colors">
                 <td className="p-3 sm:p-4 break-all">{page.path}</td>
                 <td className="p-3 sm:p-4 text-right">{formatCompact(page.page_views)}</td>
-                <td className={`p-3 sm:p-4 text-right ${page.avg_lcp_ms <= 2500 ? 'text-emerald-500' : page.avg_lcp_ms <= 4000 ? 'text-amber-500' : 'text-error'}`}>
+                <td
+                  className={`p-3 sm:p-4 text-right ${page.avg_lcp_ms <= 2500 ? 'text-emerald-500' : page.avg_lcp_ms <= 4000 ? 'text-amber-500' : 'text-error'}`}
+                >
                   {(page.avg_lcp_ms / 1000).toFixed(2)}s
                 </td>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td className="p-3 sm:p-4 text-zinc-400" colSpan={3}>No page analytics for selected range.</td>
+                <td className="p-3 sm:p-4 text-zinc-400" colSpan={3}>
+                  No page analytics for selected range.
+                </td>
               </tr>
             ) : null}
           </tbody>

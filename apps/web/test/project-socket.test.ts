@@ -95,12 +95,16 @@ describe('connectProjectSocket (KI-41)', () => {
     const socket = new FakeSocket();
     let clock = 0;
     const onTraffic = vi.fn();
-    connectProjectSocket('p1', { onTraffic, trafficIntervalMs: 5_000 }, {
-      createSocket: () => socket,
-      getAccessToken: () => 't',
-      refreshAccessToken: async () => 't',
-      now: () => clock,
-    });
+    connectProjectSocket(
+      'p1',
+      { onTraffic, trafficIntervalMs: 5_000 },
+      {
+        createSocket: () => socket,
+        getAccessToken: () => 't',
+        refreshAccessToken: async () => 't',
+        now: () => clock,
+      },
+    );
     const pulse = (rps: number) => socket.serverSends('pulse:live', { projectId: 'p1', data: { rps } });
 
     pulse(0); // idle pulses (every 2 s) don't reload anything

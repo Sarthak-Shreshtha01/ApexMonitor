@@ -58,5 +58,5 @@ export const authService = {
   refresh: async (): Promise<{ accessToken: string }> => ({ accessToken: await refreshAccessToken() }),
   logout: async (): Promise<void> => {
     await apiClient.post(ENDPOINTS.auth.logout);
-  }
+  },
 };

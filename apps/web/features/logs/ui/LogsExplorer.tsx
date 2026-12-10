@@ -101,7 +101,10 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </div>
       </div>
 
-      <form onSubmit={onApplyFilters} className="bg-surface-container rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_auto_1fr_auto] gap-2 border border-outline-variant/5">
+      <form
+        onSubmit={onApplyFilters}
+        className="bg-surface-container rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_auto_1fr_auto] gap-2 border border-outline-variant/5"
+      >
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20">
           <span className="text-secondary">Method:</span>
           <select
@@ -159,7 +162,10 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
           />
         </div>
 
-        <button type="submit" className="bg-primary text-on-primary font-bold px-4 py-2 rounded-lg text-xs hover:shadow-[0_0_20px_rgba(255,69,0,0.4)] transition-all w-full sm:w-auto">
+        <button
+          type="submit"
+          className="bg-primary text-on-primary font-bold px-4 py-2 rounded-lg text-xs hover:shadow-[0_0_20px_rgba(255,69,0,0.4)] transition-all w-full sm:w-auto"
+        >
           Apply Filters
         </button>
       </form>
@@ -170,7 +176,10 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             <thead>
               <tr className="bg-surface-container-low border-b border-outline-variant/10">
                 {['Status', 'Method', 'Path', 'Duration', 'Timestamp', 'Action'].map((header) => (
-                  <th key={header} className={`px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-secondary ${header === 'Action' ? 'text-right' : ''}`}>
+                  <th
+                    key={header}
+                    className={`px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-secondary ${header === 'Action' ? 'text-right' : ''}`}
+                  >
                     {header}
                   </th>
                 ))}
@@ -179,15 +188,21 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             <tbody className="divide-y divide-outline-variant/5">
               {logsQuery.isLoading ? (
                 <tr>
-                  <td className="px-6 py-8 text-sm text-secondary" colSpan={6}>Loading logs...</td>
+                  <td className="px-6 py-8 text-sm text-secondary" colSpan={6}>
+                    Loading logs...
+                  </td>
                 </tr>
               ) : logsQuery.isError ? (
                 <tr>
-                  <td className="px-6 py-8 text-sm text-error" colSpan={6}>Failed to load logs.</td>
+                  <td className="px-6 py-8 text-sm text-error" colSpan={6}>
+                    Failed to load logs.
+                  </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td className="px-6 py-8 text-sm text-secondary" colSpan={6}>No logs found for the current filters.</td>
+                  <td className="px-6 py-8 text-sm text-secondary" colSpan={6}>
+                    No logs found for the current filters.
+                  </td>
                 </tr>
               ) : (
                 logs.map((log) => (
@@ -204,7 +219,9 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </div>
 
         <div className="bg-surface-container-low px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-outline-variant/10">
-          <p className="text-xs text-secondary">Showing {logs.length} of {total} logs</p>
+          <p className="text-xs text-secondary">
+            Showing {logs.length} of {total} logs
+          </p>
           <div className="flex gap-2 items-center">
             <button
               disabled={!canPrev}
@@ -213,7 +230,9 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             >
               Previous
             </button>
-            <span className="text-xs text-secondary">Page {page} / {totalPages}</span>
+            <span className="text-xs text-secondary">
+              Page {page} / {totalPages}
+            </span>
             <button
               disabled={!canNext}
               onClick={() => canNext && setPage((prev) => prev + 1)}
@@ -243,15 +262,7 @@ function getTimeRange(timeframe: '1h' | '6h' | '24h' | '7d') {
   };
 }
 
-function LogRow({
-  log,
-  expanded,
-  onToggle,
-}: {
-  log: LogItem;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
+function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; onToggle: () => void }) {
   const statusTone =
     log.statusCode >= 500
       ? 'bg-error/10 text-error border-error/20'
@@ -259,12 +270,7 @@ function LogRow({
         ? 'bg-tertiary/10 text-tertiary border-tertiary/20'
         : 'bg-secondary/10 text-secondary border-secondary/20';
 
-  const methodTone =
-    log.method === 'GET'
-      ? 'text-secondary'
-      : log.method === 'POST'
-        ? 'text-primary'
-        : 'text-primary-foreground';
+  const methodTone = log.method === 'GET' ? 'text-secondary' : log.method === 'POST' ? 'text-primary' : 'text-primary-foreground';
 
   const formattedTime = formatDateTime(log.timestamp);
 

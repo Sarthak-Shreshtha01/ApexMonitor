@@ -38,29 +38,39 @@ describe('requireAuth', () => {
   });
 
   it('401 for non-Bearer schemes', async () => {
-    const res = await request(await app).get('/p').set('authorization', `Basic ${signAccessToken(user)}`);
+    const res = await request(await app)
+      .get('/p')
+      .set('authorization', `Basic ${signAccessToken(user)}`);
     expect(res.status).toBe(401);
   });
 
   it('accepts a valid access token and sets req.user', async () => {
-    const res = await request(await app).get('/p').set('authorization', `Bearer ${signAccessToken(user)}`);
+    const res = await request(await app)
+      .get('/p')
+      .set('authorization', `Bearer ${signAccessToken(user)}`);
     expect(res.status).toBe(200);
     expect(res.body.user).toEqual(user);
   });
 
   it('KI-3: rejects a refresh token', async () => {
-    const res = await request(await app).get('/p').set('authorization', `Bearer ${signRefreshToken(user)}`);
+    const res = await request(await app)
+      .get('/p')
+      .set('authorization', `Bearer ${signRefreshToken(user)}`);
     expect(res.status).toBe(401);
     expect(res.body.error).toBe('UNAUTHORIZED');
   });
 
   it('rejects an OAuth state token', async () => {
-    const res = await request(await app).get('/p').set('authorization', `Bearer ${signToken('oauth_state', { sub: 'x', email: 'y' })}`);
+    const res = await request(await app)
+      .get('/p')
+      .set('authorization', `Bearer ${signToken('oauth_state', { sub: 'x', email: 'y' })}`);
     expect(res.status).toBe(401);
   });
 
   it('rejects garbage tokens', async () => {
-    const res = await request(await app).get('/p').set('authorization', 'Bearer abc.def.ghi');
+    const res = await request(await app)
+      .get('/p')
+      .set('authorization', 'Bearer abc.def.ghi');
     expect(res.status).toBe(401);
   });
 });
@@ -85,50 +95,69 @@ describe('requireProjectAccess', () => {
   });
 
   it('400 when projectId missing', async () => {
-    const res = await request(await build({})).get('/q').set('x-user', '1');
+    const res = await request(await build({}))
+      .get('/q')
+      .set('x-user', '1');
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('VALIDATION_ERROR');
   });
 
   it('reads projectId from query by default and sets req.project with role', async () => {
-    const res = await request(await build({})).get(`/q?projectId=${PROJECT_B}`).set('x-user', '1');
+    const res = await request(await build({}))
+      .get(`/q?projectId=${PROJECT_B}`)
+      .set('x-user', '1');
     expect(res.status).toBe(200);
     expect(res.body.project).toEqual({ id: PROJECT_B, role: 'developer' });
     expect(listProjects).toHaveBeenCalledWith(user.id);
   });
 
   it('reads projectId from params and body', async () => {
-    const p = await request(await build({ source: 'params', key: 'projectId' })).get(`/q/${PROJECT_A}`).set('x-user', '1');
+    const p = await request(await build({ source: 'params', key: 'projectId' }))
+      .get(`/q/${PROJECT_A}`)
+      .set('x-user', '1');
     expect(p.status).toBe(200);
-    const b = await request(await build({ source: 'body' })).post('/q').set('x-user', '1').send({ projectId: PROJECT_A });
+    const b = await request(await build({ source: 'body' }))
+      .post('/q')
+      .set('x-user', '1')
+      .send({ projectId: PROJECT_A });
     expect(b.status).toBe(200);
   });
 
   it('ignores non-string projectId values', async () => {
-    const res = await request(await build({})).get(`/q?projectId[]=${PROJECT_A}`).set('x-user', '1');
+    const res = await request(await build({}))
+      .get(`/q?projectId[]=${PROJECT_A}`)
+      .set('x-user', '1');
     expect(res.status).toBe(400);
   });
 
   it('403 for projects the user is not a member of', async () => {
-    const res = await request(await build({})).get('/q?projectId=proj_cccccccccccccccccccccccc').set('x-user', '1');
+    const res = await request(await build({}))
+      .get('/q?projectId=proj_cccccccccccccccccccccccc')
+      .set('x-user', '1');
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('FORBIDDEN');
   });
 
   it('403 when owner is required and user is a developer', async () => {
-    const res = await request(await build({ requireOwner: true })).get(`/q?projectId=${PROJECT_B}`).set('x-user', '1');
+    const res = await request(await build({ requireOwner: true }))
+      .get(`/q?projectId=${PROJECT_B}`)
+      .set('x-user', '1');
     expect(res.status).toBe(403);
     expect(res.body.message).toBe('Owner access required');
   });
 
   it('passes owners when owner is required', async () => {
-    const res = await request(await build({ requireOwner: true })).get(`/q?projectId=${PROJECT_A}`).set('x-user', '1');
+    const res = await request(await build({ requireOwner: true }))
+      .get(`/q?projectId=${PROJECT_A}`)
+      .set('x-user', '1');
     expect(res.status).toBe(200);
   });
 
   it('forwards lookup errors to the error handler (500)', async () => {
     listProjects.mockRejectedValueOnce(new Error('db down'));
-    const res = await request(await build({})).get(`/q?projectId=${PROJECT_A}`).set('x-user', '1');
+    const res = await request(await build({}))
+      .get(`/q?projectId=${PROJECT_A}`)
+      .set('x-user', '1');
     expect(res.status).toBe(500);
     expect(res.body.error).toBe('INTERNAL_ERROR');
   });
@@ -148,7 +177,9 @@ describe('API key middleware', () => {
 
   it('sets req.project from the key', async () => {
     validateApiKey.mockResolvedValueOnce(PROJECT_A);
-    const res = await request(await app).post('/ingest').set('x-api-key', 'pk_live_x');
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'pk_live_x');
     expect(res.status).toBe(200);
     expect(res.body.project).toEqual({ id: PROJECT_A });
     expect(validateApiKey).toHaveBeenCalledWith('pk_live_x');
@@ -156,7 +187,9 @@ describe('API key middleware', () => {
 
   it('401 for invalid keys', async () => {
     validateApiKey.mockRejectedValueOnce(new Error('UNAUTHORIZED'));
-    const res = await request(await app).post('/ingest').set('x-api-key', 'bad');
+    const res = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'bad');
     expect(res.status).toBe(401);
     expect(res.body.message).toBe('Invalid API Key');
   });
@@ -165,38 +198,61 @@ describe('API key middleware', () => {
     expect((await request(await app).post('/rum')).status).toBe(401);
 
     validateRumWriteKey.mockResolvedValueOnce(PROJECT_A);
-    const ok = await request(await app).post('/rum').set('x-rum-key', 'rum_x').set('origin', 'https://shop.example');
+    const ok = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum_x')
+      .set('origin', 'https://shop.example');
     expect(ok.status).toBe(200);
     expect(validateRumWriteKey).toHaveBeenCalledWith('rum_x', 'https://shop.example');
 
     validateRumWriteKey.mockRejectedValueOnce(new Error('ORIGIN_NOT_ALLOWED'));
-    expect((await request(await app).post('/rum').set('x-rum-key', 'rum_x')).status).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .post('/rum')
+          .set('x-rum-key', 'rum_x')
+      ).status,
+    ).toBe(403);
 
     validateRumWriteKey.mockRejectedValueOnce(new Error('UNAUTHORIZED'));
-    expect((await request(await app).post('/rum').set('x-rum-key', 'rum_x')).status).toBe(401);
+    expect(
+      (
+        await request(await app)
+          .post('/rum')
+          .set('x-rum-key', 'rum_x')
+      ).status,
+    ).toBe(401);
   });
 
   it('key errors use the canonical envelope with a requestId (KI-23)', async () => {
     const missing = await request(await app).post('/ingest');
     expect(missing.body).toEqual({ error: 'UNAUTHORIZED', message: 'Missing X-API-Key header', requestId: 'test-request-id' });
     validateApiKey.mockRejectedValueOnce(new Error('UNAUTHORIZED'));
-    const bad = await request(await app).post('/ingest').set('x-api-key', 'bad');
+    const bad = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'bad');
     expect(bad.body).toEqual({ error: 'UNAUTHORIZED', message: 'Invalid API Key', requestId: 'test-request-id' });
     validateRumWriteKey.mockRejectedValueOnce(new Error('ORIGIN_NOT_ALLOWED'));
-    const origin = await request(await app).post('/rum').set('x-rum-key', 'rum_x');
+    const origin = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum_x');
     expect(origin.body).toEqual({ error: 'FORBIDDEN', message: 'Origin not allowed for this RUM key', requestId: 'test-request-id' });
   });
 
   it('a key check that fails for another reason (database or Redis down) is a retryable 503, not a 401', async () => {
     // SDKs treat 401 as permanent and drop the batch; 503 + Retry-After makes them retry.
     validateApiKey.mockRejectedValueOnce(new Error('connect ECONNREFUSED 127.0.0.1:5432'));
-    const api = await request(await app).post('/ingest').set('x-api-key', 'pk_live_x');
+    const api = await request(await app)
+      .post('/ingest')
+      .set('x-api-key', 'pk_live_x');
     expect(api.status).toBe(503);
     expect(api.headers['retry-after']).toBe('5');
     expect(api.body).toMatchObject({ error: 'SERVICE_UNAVAILABLE', requestId: 'test-request-id' });
 
     validateRumWriteKey.mockRejectedValueOnce(new Error('Connection is closed.'));
-    const rum = await request(await app).post('/rum').set('x-rum-key', 'rum_x');
+    const rum = await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum_x');
     expect(rum.status).toBe(503);
     expect(rum.headers['retry-after']).toBe('5');
   });
@@ -210,12 +266,18 @@ describe('error handling', () => {
     a.get('/known/:code', (req) => {
       throw new Error(req.params.code);
     });
-    a.get('/async', asyncHandler(async () => {
-      throw new Error('PROJECT_ACCESS_DENIED');
-    }));
-    a.get('/async-ok', asyncHandler(async (_req, res) => {
-      res.json({ ok: true });
-    }));
+    a.get(
+      '/async',
+      asyncHandler(async () => {
+        throw new Error('PROJECT_ACCESS_DENIED');
+      }),
+    );
+    a.get(
+      '/async-ok',
+      asyncHandler(async (_req, res) => {
+        res.json({ ok: true });
+      }),
+    );
     a.get('/string-throw', () => {
       throw 'plain string';
     });

@@ -1,5 +1,13 @@
 import { NextFunction, Request, Response } from 'express';
-import { CreateKeyDto, CreateLegacyKeyDto, CreateRumKeyDto, KeysStatsQueryDto, ListKeysQueryDto, ListRumKeysQueryDto, RevokeKeyQueryDto } from './dto/keys.dto';
+import {
+  CreateKeyDto,
+  CreateLegacyKeyDto,
+  CreateRumKeyDto,
+  KeysStatsQueryDto,
+  ListKeysQueryDto,
+  ListRumKeysQueryDto,
+  RevokeKeyQueryDto,
+} from './dto/keys.dto';
 import { KeysService } from './keys.service';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
@@ -71,10 +79,12 @@ export class KeysController {
         userAgent: req.get('user-agent') ?? null,
       });
 
-      res.status(201).json(successBody(res, {
-        message: 'Store this key securely. It will not be shown again.',
-        ...created,
-      }));
+      res.status(201).json(
+        successBody(res, {
+          message: 'Store this key securely. It will not be shown again.',
+          ...created,
+        }),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project keys'));
@@ -107,13 +117,15 @@ export class KeysController {
         userAgent: req.get('user-agent') ?? null,
       });
 
-      res.status(201).json(successBody(res, {
-        message: 'Store this key securely. It will not be shown again.',
-        key: created.plaintextKey,
-        keyId: created.keyId,
-        projectId: created.projectId,
-        label: created.label,
-      }));
+      res.status(201).json(
+        successBody(res, {
+          message: 'Store this key securely. It will not be shown again.',
+          key: created.plaintextKey,
+          keyId: created.keyId,
+          projectId: created.projectId,
+          label: created.label,
+        }),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project keys'));
@@ -145,10 +157,12 @@ export class KeysController {
         userAgent: req.get('user-agent') ?? null,
       });
 
-      res.status(201).json(successBody(res, {
-        message: 'Store this key securely. It will not be shown again.',
-        ...created,
-      }));
+      res.status(201).json(
+        successBody(res, {
+          message: 'Store this key securely. It will not be shown again.',
+          ...created,
+        }),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'Only project owners can issue RUM keys'));

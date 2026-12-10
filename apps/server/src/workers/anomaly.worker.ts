@@ -23,8 +23,7 @@ export const minuteHistKey = (projectId: string, method: string, endpoint: strin
   `anomaly:hist:${projectId}:${method}:${endpoint}:${minute}`;
 
 /** Set while an endpoint is in cooldown after an insight. */
-export const cooldownKey = (projectId: string, method: string, endpoint: string) =>
-  `anomaly:cooldown:${projectId}:${method}:${endpoint}`;
+export const cooldownKey = (projectId: string, method: string, endpoint: string) => `anomaly:cooldown:${projectId}:${method}:${endpoint}`;
 
 /**
  * Latency anomaly detection with time-based baselines (KI-27).

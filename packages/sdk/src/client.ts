@@ -7,8 +7,7 @@ const PATHS = {
     login: '/api/v1/auth/login',
     refresh: '/api/v1/auth/refresh',
     logout: '/api/v1/auth/logout',
-    oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') =>
-      `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
+    oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') => `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
     oauthCallback: (provider: 'google' | 'github') => `/api/v1/auth/oauth/${provider}/callback`,
   },
   users: {
@@ -70,16 +69,14 @@ export class ApexClient {
   }
 
   request = {
-    get: <T = unknown>(path: string, options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('GET', path, options),
+    get: <T = unknown>(path: string, options?: RequestOptions): Promise<T> => this.http.request<T>('GET', path, options),
     post: <T = unknown>(path: string, body?: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('POST', path, { ...options, body }),
     put: <T = unknown>(path: string, body?: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('PUT', path, { ...options, body }),
     patch: <T = unknown>(path: string, body?: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('PATCH', path, { ...options, body }),
-    delete: <T = unknown>(path: string, options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('DELETE', path, options),
+    delete: <T = unknown>(path: string, options?: RequestOptions): Promise<T> => this.http.request<T>('DELETE', path, options),
   };
 
   auth = {
@@ -95,8 +92,7 @@ export class ApexClient {
     logout: <T = unknown>(body: unknown = {}, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('POST', PATHS.auth.logout, { ...options, body }),
 
-    me: <T = unknown>(options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('GET', PATHS.users.me, options),
+    me: <T = unknown>(options?: RequestOptions): Promise<T> => this.http.request<T>('GET', PATHS.users.me, options),
 
     /**
      * Creates an ingest key. Calls `POST /keys` (the old `/auth/keys` is deprecated, ADR-0007)
@@ -119,8 +115,7 @@ export class ApexClient {
   };
 
   projects = {
-    listMine: <T = unknown>(options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('GET', PATHS.projects.root, options),
+    listMine: <T = unknown>(options?: RequestOptions): Promise<T> => this.http.request<T>('GET', PATHS.projects.root, options),
 
     create: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('POST', PATHS.projects.root, { ...options, body }),

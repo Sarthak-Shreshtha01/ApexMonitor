@@ -56,7 +56,11 @@ describe('ApexBrowserRumClient', () => {
     const batch = expectServerAccepts(calls[0].body);
     expect(batch.sdkVersion).toBe(SDK_VERSION);
     expect(batch.events.map((e) => e.type)).toEqual(['page_view', 'web_vital', 'heartbeat']);
-    expect(batch.events[0]).toMatchObject({ path: '/pricing', referrer: 'https://google.com/', metadata: { app: 'shop', n: 3, plan: 'pro' } });
+    expect(batch.events[0]).toMatchObject({
+      path: '/pricing',
+      referrer: 'https://google.com/',
+      metadata: { app: 'shop', n: 3, plan: 'pro' },
+    });
     expect(batch.events[0].metadata).not.toHaveProperty('nested');
     expect(batch.events[1]).toMatchObject({ lcpMs: 1200, fcpMs: 800, ttfbMs: 120 });
     // one session id for the client, sent with every event
@@ -141,7 +145,11 @@ describe('ApexBrowserRumClient', () => {
 
   it('registers a beforeunload flush in browsers', async () => {
     const listeners: Record<string, () => void> = {};
-    (globalThis as any).window = { addEventListener: (ev: string, fn: () => void) => { listeners[ev] = fn; } };
+    (globalThis as any).window = {
+      addEventListener: (ev: string, fn: () => void) => {
+        listeners[ev] = fn;
+      },
+    };
     const { client, calls } = setup();
     client.start();
     client.trackPageView('/leaving');

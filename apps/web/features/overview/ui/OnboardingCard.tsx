@@ -37,7 +37,9 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
     <section aria-labelledby="onboarding-heading" className="rounded-lg border border-primary/40 bg-surface-container p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h3 id="onboarding-heading" className="text-base font-bold text-white">Send your first request</h3>
+          <h3 id="onboarding-heading" className="text-base font-bold text-white">
+            Send your first request
+          </h3>
           <p className="mt-1 text-sm text-secondary">
             This project has no requests in this timeframe yet. Three steps and this page fills in by itself.
           </p>
@@ -66,12 +68,18 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
                 {createKey.isPending ? 'Creating…' : 'Create an ingest key'}
               </button>
               <span className="text-xs text-secondary">
-                or use an existing one from <Link href={ROUTES.dashboard.keys} className="text-primary underline">Keys</Link>.
+                or use an existing one from{' '}
+                <Link href={ROUTES.dashboard.keys} className="text-primary underline">
+                  Keys
+                </Link>
+                .
               </span>
             </div>
           )}
           {createKey.isError ? (
-            <p role="alert" className="text-xs text-error">{apiErrorMessage(createKey.error, 'Could not create a key.')}</p>
+            <p role="alert" className="text-xs text-error">
+              {apiErrorMessage(createKey.error, 'Could not create a key.')}
+            </p>
           ) : null}
         </li>
 

@@ -30,7 +30,9 @@ describe('HttpClient', () => {
 
   it('serialises query params, skipping null/undefined', async () => {
     const f = fetcher(envelope(1));
-    await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn }).request('GET', '/q', { query: { a: 1, b: true, c: null, d: undefined, e: 'x y' } });
+    await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn }).request('GET', '/q', {
+      query: { a: 1, b: true, c: null, d: undefined, e: 'x y' },
+    });
     expect(f.calls[0].url).toBe('https://a/q?a=1&b=true&e=x+y');
   });
 
@@ -61,9 +63,15 @@ describe('HttpClient', () => {
 
   it('unwraps {data, meta} envelopes and passes through other payloads', async () => {
     expect(await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(envelope({ x: 1 })).fn }).request('GET', '/')).toEqual({ x: 1 });
-    expect(await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(json({ profile: 1 })).fn }).request('GET', '/')).toEqual({ profile: 1 });
-    expect(await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(new Response('plain', { status: 200 })).fn }).request('GET', '/')).toBe('plain');
-    expect(await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(new Response(null, { status: 204 })).fn }).request('DELETE', '/')).toBeNull();
+    expect(await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(json({ profile: 1 })).fn }).request('GET', '/')).toEqual({
+      profile: 1,
+    });
+    expect(
+      await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(new Response('plain', { status: 200 })).fn }).request('GET', '/'),
+    ).toBe('plain');
+    expect(
+      await new HttpClient({ baseUrl: 'https://a', fetcher: fetcher(new Response(null, { status: 204 })).fn }).request('DELETE', '/'),
+    ).toBeNull();
   });
 
   it('requestWithMeta exposes status and request id', async () => {
@@ -95,7 +103,9 @@ describe('HttpClient', () => {
 
   it('gives up after maxRetries and throws the last error', async () => {
     const f = fetcher(json({ error: 'UNAVAILABLE' }, 503));
-    const err = await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 1, baseDelayMs: 1 } }).request('GET', '/').catch((e) => e);
+    const err = await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 1, baseDelayMs: 1 } })
+      .request('GET', '/')
+      .catch((e) => e);
     expect(err).toMatchObject({ status: 503, isRetryable: true });
     expect(f.calls).toHaveLength(2);
   });
@@ -104,13 +114,18 @@ describe('HttpClient', () => {
     const ok = fetcher(new TypeError('fetch failed'), envelope(1));
     expect(await new HttpClient({ baseUrl: 'https://a', fetcher: ok.fn, retry: { baseDelayMs: 1 } }).request('GET', '/')).toBe(1);
     const bad = fetcher(new TypeError('fetch failed'));
-    await expect(new HttpClient({ baseUrl: 'https://a', fetcher: bad.fn, retry: { maxRetries: 0 } }).request('GET', '/')).rejects.toThrow('fetch failed');
+    await expect(new HttpClient({ baseUrl: 'https://a', fetcher: bad.fn, retry: { maxRetries: 0 } }).request('GET', '/')).rejects.toThrow(
+      'fetch failed',
+    );
   });
 
   it('aborts slow requests after timeoutMs', async () => {
-    const slow = vi.fn((_u: string, init: RequestInit) => new Promise<Response>((_r, reject) => {
-      init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-    }));
+    const slow = vi.fn(
+      (_u: string, init: RequestInit) =>
+        new Promise<Response>((_r, reject) => {
+          init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        }),
+    );
     const c = new HttpClient({ baseUrl: 'https://a', fetcher: slow as never, timeoutMs: 20, retry: { maxRetries: 0 } });
     const err = await c.request('GET', '/').catch((e) => e);
     expect(err).toBeInstanceOf(ApexNetworkError);
@@ -122,7 +137,9 @@ describe('HttpClient', () => {
     const flaky = vi.fn((_u: string, init: RequestInit) => {
       n += 1;
       if (n > 1) return Promise.resolve(envelope('ok'));
-      return new Promise<Response>((_r, reject) => init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+      return new Promise<Response>((_r, reject) =>
+        init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
+      );
     });
     const c = new HttpClient({ baseUrl: 'https://a', fetcher: flaky as never, timeoutMs: 20, retry: { maxRetries: 1, baseDelayMs: 1 } });
     expect(await c.request('GET', '/')).toBe('ok');
@@ -130,15 +147,21 @@ describe('HttpClient', () => {
   });
 
   // Behaves like real fetch: rejects immediately for an already-aborted signal, or when it aborts later.
-  const abortableFetch = () => vi.fn((_u: string, init: RequestInit) => new Promise<Response>((_r, reject) => {
-    const fail = () => reject(new DOMException('aborted', 'AbortError'));
-    if (init.signal!.aborted) return fail();
-    init.signal!.addEventListener('abort', fail);
-  }));
+  const abortableFetch = () =>
+    vi.fn(
+      (_u: string, init: RequestInit) =>
+        new Promise<Response>((_r, reject) => {
+          const fail = () => reject(new DOMException('aborted', 'AbortError'));
+          if (init.signal!.aborted) return fail();
+          init.signal!.addEventListener('abort', fail);
+        }),
+    );
 
   it('honours a caller AbortSignal', async () => {
     const controller = new AbortController();
-    const p = new HttpClient({ baseUrl: 'https://a', fetcher: abortableFetch() as never, retry: { maxRetries: 0 } }).request('GET', '/', { signal: controller.signal });
+    const p = new HttpClient({ baseUrl: 'https://a', fetcher: abortableFetch() as never, retry: { maxRetries: 0 } }).request('GET', '/', {
+      signal: controller.signal,
+    });
     controller.abort();
     await expect(p).rejects.toThrow('aborted');
   });
@@ -166,14 +189,17 @@ describe('HttpClient', () => {
   it('does not retry 409 Conflict, even for idempotent requests (KI-33)', async () => {
     for (const method of ['POST', 'GET'] as const) {
       const f = fetcher(json({ error: 'CONFLICT' }, 409));
-      const err = await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 2, baseDelayMs: 1 } }).request(method, '/').catch((e) => e);
+      const err = await new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 2, baseDelayMs: 1 } })
+        .request(method, '/')
+        .catch((e) => e);
       expect(err).toMatchObject({ status: 409, isRetryable: false });
       expect(f.calls).toHaveLength(1);
     }
   });
 
   describe('POST/PATCH retries never risk creating something twice', () => {
-    const client = (f: ReturnType<typeof fetcher>) => new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 2, baseDelayMs: 1 } });
+    const client = (f: ReturnType<typeof fetcher>) =>
+      new HttpClient({ baseUrl: 'https://a', fetcher: f.fn, retry: { maxRetries: 2, baseDelayMs: 1 } });
 
     it('without an idempotency key: no retry on 500/502/504 or network errors', async () => {
       for (const first of [json({}, 500), json({}, 502), json({}, 504), new TypeError('socket hang up')]) {

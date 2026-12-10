@@ -24,8 +24,13 @@ export function TerminalStream({ logs, isLoading }: TerminalStreamProps) {
             const rowTone = isServerError ? 'text-primary font-bold' : 'text-tertiary';
 
             return (
-              <div key={log.reqId} className={`${rowTone} hover:bg-surface-container-high px-2 py-2 rounded md:rounded-none grid grid-cols-[72px_44px_minmax(0,1fr)] md:grid-cols-[72px_44px_minmax(0,1fr)_54px_54px] gap-x-3 gap-y-1 items-center`}>
-                <span className="text-muted text-[9px] md:text-[10px]">{new Date(log.timestamp).toLocaleTimeString([], { hour12: false })}</span>
+              <div
+                key={log.reqId}
+                className={`${rowTone} hover:bg-surface-container-high px-2 py-2 rounded md:rounded-none grid grid-cols-[72px_44px_minmax(0,1fr)] md:grid-cols-[72px_44px_minmax(0,1fr)_54px_54px] gap-x-3 gap-y-1 items-center`}
+              >
+                <span className="text-muted text-[9px] md:text-[10px]">
+                  {new Date(log.timestamp).toLocaleTimeString([], { hour12: false })}
+                </span>
                 <span className="text-[10px] md:w-12">{log.method}</span>
                 <span className="min-w-0 truncate text-[10px] md:text-xs">{log.endpoint}</span>
                 <span className="hidden md:block w-16 text-right text-[10px]">{log.statusCode}</span>

@@ -12,7 +12,13 @@ test('new project: create a key, send the snippet request, watch Overview pick i
   await expect(setup.getByRole('status')).toHaveText(/Waiting for the first request/);
 
   await setup.getByRole('button', { name: 'Create an ingest key' }).click();
-  const key = (await setup.locator('code', { hasText: /^[a-z]+_/ }).first().textContent())?.trim() ?? '';
+  const key =
+    (
+      await setup
+        .locator('code', { hasText: /^[a-z]+_/ })
+        .first()
+        .textContent()
+    )?.trim() ?? '';
   expect(key.length).toBeGreaterThan(20);
 
   // Every snippet is filled in with the real API URL and the new key.

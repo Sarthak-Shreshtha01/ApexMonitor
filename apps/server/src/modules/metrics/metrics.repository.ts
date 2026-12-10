@@ -6,11 +6,17 @@ import { SQL_AVG_LATENCY_MS, sqlLatencyPercentile } from '@shared/utils/latency-
 type StatusClass = '2xx' | '3xx' | '4xx' | '5xx';
 
 export class MetricsRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   private getInterval(timeframe: MetricsQuery['timeframe']): string {
     const intervalMap: Record<string, string> = {
-      '1h': '1 hour', '6h': '6 hours', '24h': '24 hours', '7d': '7 days', '30d': '30 days'
+      '1h': '1 hour',
+      '6h': '6 hours',
+      '24h': '24 hours',
+      '7d': '7 days',
+      '30d': '30 days',
     };
 
     return intervalMap[timeframe];
@@ -20,7 +26,8 @@ export class MetricsRepository {
     const interval = this.getInterval(query.timeframe);
 
     const [summaryResult, topEndpointsResult, seriesResult] = await Promise.all([
-      this.db.query(`
+      this.db.query(
+        `
         SELECT
           COALESCE(SUM(request_count), 0)::int AS total_requests,
           COALESCE(SUM(error_count), 0)::int AS total_errors,
@@ -34,8 +41,11 @@ export class MetricsRepository {
         FROM hourly_metrics
         WHERE project_id = $1
           AND hour_bucket >= NOW() - $2::interval
-      `, [query.projectId, interval]),
-      this.db.query(`
+      `,
+        [query.projectId, interval],
+      ),
+      this.db.query(
+        `
         SELECT
           endpoint,
           method,
@@ -49,8 +59,11 @@ export class MetricsRepository {
         GROUP BY endpoint, method
         ORDER BY requests DESC
         LIMIT 10
-      `, [query.projectId, interval]),
-      this.db.query(`
+      `,
+        [query.projectId, interval],
+      ),
+      this.db.query(
+        `
         SELECT
           hour_bucket AS bucket,
           SUM(request_count)::int AS request_count,
@@ -61,7 +74,9 @@ export class MetricsRepository {
           AND hour_bucket >= NOW() - $2::interval
         GROUP BY hour_bucket
         ORDER BY hour_bucket ASC
-      `, [query.projectId, interval]),
+      `,
+        [query.projectId, interval],
+      ),
     ]);
 
     const summary = summaryResult.rows[0] ?? {
@@ -79,7 +94,7 @@ export class MetricsRepository {
     const totalRequests = Number(summary.total_requests ?? 0);
     const totalErrors = Number(summary.total_errors ?? 0);
     const timeframeHours = this.timeframeToHours(query.timeframe);
-    const apdexNumerator = Number(summary.satisfied_count ?? 0) + (Number(summary.tolerating_count ?? 0) / 2);
+    const apdexNumerator = Number(summary.satisfied_count ?? 0) + Number(summary.tolerating_count ?? 0) / 2;
     const apdex = totalRequests > 0 ? apdexNumerator / totalRequests : 1;
 
     return {
@@ -120,7 +135,8 @@ export class MetricsRepository {
   async getLatencyBreakdown(query: MetricsQuery) {
     const interval = this.getInterval(query.timeframe);
 
-    const { rows } = await this.db.query(`
+    const { rows } = await this.db.query(
+      `
       SELECT 
         endpoint, 
         method,
@@ -137,13 +153,9 @@ export class MetricsRepository {
       GROUP BY endpoint, method
       ORDER BY SUM(request_count) DESC
       LIMIT $4 OFFSET $5
-    `, [
-      query.projectId, 
-      interval, 
-      query.endpoint ?? null,
-      query.limit, 
-      (query.page - 1) * query.limit
-    ]);
+    `,
+      [query.projectId, interval, query.endpoint ?? null, query.limit, (query.page - 1) * query.limit],
+    );
 
     return rows;
   }
@@ -280,6 +292,6 @@ export class MetricsRepository {
   private timeframeToDate(timeframe: MetricsQuery['timeframe']): Date {
     const now = Date.now();
     const hours = this.timeframeToHours(timeframe);
-    return new Date(now - (hours * 60 * 60 * 1000));
+    return new Date(now - hours * 60 * 60 * 1000);
   }
 }

@@ -5,8 +5,7 @@ export const ENDPOINTS = {
     refresh: '/api/v1/auth/refresh',
     logout: '/api/v1/auth/logout',
     oauthProviders: '/api/v1/auth/oauth/providers',
-    oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') =>
-      `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
+    oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') => `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
     oauthExchange: '/api/v1/auth/oauth/exchange',
   },
   user: {

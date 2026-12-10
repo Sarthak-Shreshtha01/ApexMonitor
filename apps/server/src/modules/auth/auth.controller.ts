@@ -7,7 +7,6 @@ import { OAuthExchangeDto } from './dto/oauth.dto';
 import { LoginDto } from '@modules/users/dto/user.dto';
 import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 
-
 export class AuthController {
   private service = new AuthService();
 
@@ -62,7 +61,13 @@ export class AuthController {
         res.status(503).json(errorBody(res, 'SERVICE_UNAVAILABLE', 'OAuth provider is not configured'));
         return;
       }
-      if (error instanceof Error && (error.message === 'INVALID_OAUTH_STATE' || error.message === 'OAUTH_EXCHANGE_FAILED' || error.message === 'OAUTH_EMAIL_UNAVAILABLE' || error.message === 'UNSUPPORTED_PROVIDER')) {
+      if (
+        error instanceof Error &&
+        (error.message === 'INVALID_OAUTH_STATE' ||
+          error.message === 'OAUTH_EXCHANGE_FAILED' ||
+          error.message === 'OAUTH_EMAIL_UNAVAILABLE' ||
+          error.message === 'UNSUPPORTED_PROVIDER')
+      ) {
         res.status(400).json(errorBody(res, 'VALIDATION_ERROR', 'OAuth sign-in failed'));
         return;
       }

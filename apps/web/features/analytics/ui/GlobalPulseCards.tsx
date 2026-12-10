@@ -4,8 +4,7 @@ type GlobalPulseCardsProps = {
   uniqueSessions: number;
 };
 
-const formatCompact = (value: number) =>
-  Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+const formatCompact = (value: number) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
 /** Headline RUM counts for the timeframe. Every value comes straight from /rum/overview. */
 export function GlobalPulseCards({ pageViews, uniqueVisitors, uniqueSessions }: GlobalPulseCardsProps) {

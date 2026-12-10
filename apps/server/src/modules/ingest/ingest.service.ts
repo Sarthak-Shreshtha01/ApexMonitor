@@ -49,18 +49,22 @@ export class IngestService {
     }
   }
 
-  private async acceptBatch(dto: IngestBatch, batchId: string, idempotencyKey: string | undefined): Promise<{ received: number; batchId: string }> {
+  private async acceptBatch(
+    dto: IngestBatch,
+    batchId: string,
+    idempotencyKey: string | undefined,
+  ): Promise<{ received: number; batchId: string }> {
     const redis = getRedis();
     const pg = getPg();
 
     // ====================================================================
     // 1. DYNAMIC RATE LIMITING (Phase 7: Billing Integration)
     // ====================================================================
-    
+
     // 1a. Find who owns this project (Cache for 1 hour)
     const ownerCacheKey = `project_owner:${dto.projectId}`;
     let ownerId = await redis.get(ownerCacheKey);
-    
+
     if (!ownerId) {
       const { rows } = await pg.query(`SELECT owner_user_id FROM projects WHERE id = $1`, [dto.projectId]);
       ownerId = rows[0]?.owner_user_id;
@@ -87,7 +91,7 @@ export class IngestService {
 
     // 2. Normalize Log Entries
     const dailySalt = new Date().toISOString().split('T')[0]; // Rotates daily
-    const normalizedLogs = dto.logs.map(log => ({
+    const normalizedLogs = dto.logs.map((log) => ({
       reqId: crypto.randomUUID(),
       projectId: dto.projectId,
       method: log.method,
@@ -104,21 +108,16 @@ export class IngestService {
 
     // 3. Publish to RabbitMQ
     // Resolves only once RabbitMQ has confirmed the message; throws BrokerUnavailableError (→ 503) otherwise.
-    await publish(
-      'logs.exchange',
-      'log.ingest',
-      Buffer.from(JSON.stringify(normalizedLogs)),
-      {
-        contentType: 'application/json',
-        messageId: batchId,
-        correlationId: batchId,
-        headers: {
-          projectId: dto.projectId,
-          sdkVersion: dto.sdkVersion,
-          idempotencyKey: idempotencyKey ?? undefined,
-        },
-      }
-    );
+    await publish('logs.exchange', 'log.ingest', Buffer.from(JSON.stringify(normalizedLogs)), {
+      contentType: 'application/json',
+      messageId: batchId,
+      correlationId: batchId,
+      headers: {
+        projectId: dto.projectId,
+        sdkVersion: dto.sdkVersion,
+        idempotencyKey: idempotencyKey ?? undefined,
+      },
+    });
 
     // 4. Increment Live WebSocket Counters
     const totalErrors = normalizedLogs.reduce((sum, log) => sum + (log.statusCode >= 400 ? 1 : 0), 0);
@@ -131,7 +130,8 @@ export class IngestService {
       const member = `${log.method} ${log.endpoint}`;
       perEndpoint.set(member, (perEndpoint.get(member) ?? 0) + 1);
     }
-    const live = redis.pipeline()
+    const live = redis
+      .pipeline()
       .incrby(`live:${dto.projectId}:requests`, normalizedLogs.length)
       .expire(`live:${dto.projectId}:requests`, 5)
       .incrby(`live:${dto.projectId}:errors`, totalErrors)

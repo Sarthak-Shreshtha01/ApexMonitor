@@ -43,7 +43,7 @@ function MapViewport({ points }: { points: MarkerPoint[] }) {
 
     map.fitBounds(
       points.map((point) => [point.lat, point.lng]),
-      { padding: [24, 24], maxZoom: 4 }
+      { padding: [24, 24], maxZoom: 4 },
     );
   }, [map, points]);
 
@@ -168,14 +168,11 @@ export function GeoIpLeafletMapClient({
           attributionControl={false}
           className="h-full w-full geo-ip-map"
         >
-          <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png"
-            subdomains={["a", "b", "c", "d"]}
-          />
+          <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png" subdomains={['a', 'b', 'c', 'd']} />
 
           <TileLayer
             url="https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png"
-            subdomains={["a", "b", "c", "d"]}
+            subdomains={['a', 'b', 'c', 'd']}
             opacity={0.22}
           />
 
@@ -219,7 +216,9 @@ export function GeoIpLeafletMapClient({
               >
                 <Tooltip direction="top" offset={[0, -4]} opacity={0.95}>
                   <div className="text-[11px] font-mono text-white">
-                    <div>{point.country}/{point.region}</div>
+                    <div>
+                      {point.country}/{point.region}
+                    </div>
                     <div>Views: {format(point.views)}</div>
                     <div>Avg LCP: {point.lcp.toFixed(0)}ms</div>
                   </div>

@@ -159,16 +159,16 @@ export function ApiKeysSection() {
       </div>
 
       <div className="space-y-10">
-        {projectsQuery.isLoading || keysQuery.isLoading ? (
-          <div className="text-secondary text-sm">Loading projects and keys...</div>
-        ) : null}
+        {projectsQuery.isLoading || keysQuery.isLoading ? <div className="text-secondary text-sm">Loading projects and keys...</div> : null}
 
         {groupedKeys.map((group) => (
           <section key={group.projectId} className="relative">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <h2 className="text-xl font-bold font-mono tracking-tighter uppercase">{group.projectName}</h2>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${group.plan === 'free' ? 'bg-surface-container-high text-secondary border-outline-variant' : 'bg-primary/10 text-primary border-primary/20'}`}>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${group.plan === 'free' ? 'bg-surface-container-high text-secondary border-outline-variant' : 'bg-primary/10 text-primary border-primary/20'}`}
+                >
                   {group.plan === 'free' ? 'Non-Prod' : 'Critical'}
                 </span>
               </div>
@@ -212,7 +212,9 @@ export function ApiKeysSection() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <span className="font-semibold text-white block wrap-break-word">{key.label}</span>
-                            <span className="text-[10px] text-secondary font-mono block mt-1">ID: {key.id}-{key.projectId.slice(0, 4)}</span>
+                            <span className="text-[10px] text-secondary font-mono block mt-1">
+                              ID: {key.id}-{key.projectId.slice(0, 4)}
+                            </span>
                           </div>
                           <button
                             onClick={() => revokeKeyMutation.mutate({ keyId: key.id, projectId: key.projectId })}
@@ -270,7 +272,9 @@ export function ApiKeysSection() {
                       <div className="hidden md:grid grid-cols-12 items-center">
                         <div className="col-span-3">
                           <span className="font-semibold text-white block">{key.label}</span>
-                          <span className="text-[10px] text-secondary font-mono">ID: {key.id}-{key.projectId.slice(0, 4)}</span>
+                          <span className="text-[10px] text-secondary font-mono">
+                            ID: {key.id}-{key.projectId.slice(0, 4)}
+                          </span>
                         </div>
                         <div className="col-span-4 flex items-center gap-3">
                           <code className="font-mono text-sm text-primary-foreground bg-app px-3 py-1.5 rounded border border-outline-variant">
@@ -337,7 +341,9 @@ export function ApiKeysSection() {
         <DialogShell title="Create Project" onClose={() => setProjectDialogOpen(false)}>
           <form onSubmit={onCreateProject} className="space-y-4">
             <div>
-              <label htmlFor="project-name" className="block text-xs uppercase tracking-widest text-secondary mb-2">Project Name</label>
+              <label htmlFor="project-name" className="block text-xs uppercase tracking-widest text-secondary mb-2">
+                Project Name
+              </label>
               <input
                 id="project-name"
                 required
@@ -350,11 +356,23 @@ export function ApiKeysSection() {
               />
             </div>
             {createProjectMutation.isError ? (
-              <p role="alert" className="text-xs text-error">{apiErrorMessage(createProjectMutation.error, 'Could not create the project.')}</p>
+              <p role="alert" className="text-xs text-error">
+                {apiErrorMessage(createProjectMutation.error, 'Could not create the project.')}
+              </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setProjectDialogOpen(false)} className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary">Cancel</button>
-              <button type="submit" className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold" disabled={createProjectMutation.isPending}>
+              <button
+                type="button"
+                onClick={() => setProjectDialogOpen(false)}
+                className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold"
+                disabled={createProjectMutation.isPending}
+              >
                 {createProjectMutation.isPending ? 'Creating...' : 'Create Project'}
               </button>
             </div>
@@ -366,7 +384,9 @@ export function ApiKeysSection() {
         <DialogShell title="Generate API Key" onClose={() => setKeyDialogProjectId(null)}>
           <form onSubmit={onCreateKey} className="space-y-4">
             <div>
-              <label htmlFor="key-label" className="block text-xs uppercase tracking-widest text-secondary mb-2">Key Label</label>
+              <label htmlFor="key-label" className="block text-xs uppercase tracking-widest text-secondary mb-2">
+                Key Label
+              </label>
               <input
                 id="key-label"
                 required
@@ -378,14 +398,26 @@ export function ApiKeysSection() {
               />
             </div>
             {createKeyMutation.isError ? (
-              <p role="alert" className="text-xs text-error">{apiErrorMessage(createKeyMutation.error, 'Could not create the key.')}</p>
+              <p role="alert" className="text-xs text-error">
+                {apiErrorMessage(createKeyMutation.error, 'Could not create the key.')}
+              </p>
             ) : null}
             <div className="text-[11px] text-secondary">
               Project: {projectsQuery.data?.find((project) => project.id === keyDialogProjectId)?.name ?? keyDialogProjectId}
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setKeyDialogProjectId(null)} className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary">Cancel</button>
-              <button type="submit" className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold" disabled={createKeyMutation.isPending}>
+              <button
+                type="button"
+                onClick={() => setKeyDialogProjectId(null)}
+                className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold"
+                disabled={createKeyMutation.isPending}
+              >
                 {createKeyMutation.isPending ? 'Generating...' : 'Generate Key'}
               </button>
             </div>
@@ -396,15 +428,7 @@ export function ApiKeysSection() {
   );
 }
 
-function DialogShell({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
+function DialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 bg-black/70 z-50 grid place-items-center p-4" onClick={onClose}>
       <div
@@ -415,7 +439,9 @@ function DialogShell({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id="dialog-title" className="text-lg font-bold text-white">{title}</h3>
+          <h3 id="dialog-title" className="text-lg font-bold text-white">
+            {title}
+          </h3>
           <button onClick={onClose} className="text-secondary hover:text-white" type="button" aria-label="Close dialog">
             <X className="w-4 h-4" />
           </button>

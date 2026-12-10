@@ -14,10 +14,22 @@ vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => pg }));
 vi.mock('@infrastructure/rabbitmq', async (importOriginal) => ({ ...(await importOriginal<object>()), ...fakeRabbit(channel) }));
 
 const listProjects = vi.fn(async () => [project(PROJECT_A)]);
-vi.mock('@modules/users/user.service', () => ({ UserService: class { listProjects = listProjects; } }));
+vi.mock('@modules/users/user.service', () => ({
+  UserService: class {
+    listProjects = listProjects;
+  },
+}));
 
 let mongoState = 1;
-vi.mock('mongoose', () => ({ default: { connection: { get readyState() { return mongoState; } } } }));
+vi.mock('mongoose', () => ({
+  default: {
+    connection: {
+      get readyState() {
+        return mongoState;
+      },
+    },
+  },
+}));
 
 const { WebSocketService } = await import('@modules/websocket');
 const { eventBus } = await import('@events/event-bus');
@@ -78,7 +90,15 @@ describe('WebSocketService', () => {
     redis.store.set(`live:${PROJECT_A}:requests`, '10');
     redis.store.set(`live:${PROJECT_A}:errors`, '2');
     redis.store.set(`live:${PROJECT_A}:latency_total`, '500');
-    redis.zsets.set(`live:${PROJECT_A}:endpoints`, new Map([['GET /a', 7], ['POST /b', 3], ['GET /c', 1], ['GET /d', 0]]));
+    redis.zsets.set(
+      `live:${PROJECT_A}:endpoints`,
+      new Map([
+        ['GET /a', 7],
+        ['POST /b', 3],
+        ['GET /c', 1],
+        ['GET /d', 0],
+      ]),
+    );
     eventBus.emit('anomaly.detected', { projectId: PROJECT_A, endpoint: '/a', type: 'latency_spike', meta: { message: 'spike' } });
     const { socket } = await join(signAccessToken(user), PROJECT_A);
     const pulse: any = await new Promise((r) => socket.once('pulse:live', r));
@@ -100,7 +120,9 @@ describe('PlatformController', () => {
     a.get('/ready', controller.ready);
     a.get('/metrics/system', controller.metrics);
   });
-  beforeEach(() => { mongoState = 1; });
+  beforeEach(() => {
+    mongoState = 1;
+  });
 
   it('/health is always 200', async () => {
     const res = await request(await app).get('/health');
@@ -113,8 +135,14 @@ describe('PlatformController', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.ready).toBe(true);
     expect(res.body.data.snapshot.queues.map((q: any) => q.queue)).toEqual([
-      'raw_log_queue', 'aggregation_queue', 'anomaly_queue', 'rum_queue',
-      'raw_log_dlq', 'aggregation_dlq', 'anomaly_dlq', 'rum_dlq',
+      'raw_log_queue',
+      'aggregation_queue',
+      'anomaly_queue',
+      'rum_queue',
+      'raw_log_dlq',
+      'aggregation_dlq',
+      'anomaly_dlq',
+      'rum_dlq',
     ]);
   });
 
@@ -153,7 +181,11 @@ describe('PlatformController', () => {
 
 describe('billing', () => {
   const SALT = '099eb0cd-02cf-4e2a-8aca-3e6c6aff0399';
-  const sign = (b64: string) => `${crypto.createHash('sha256').update(b64 + SALT).digest('hex')}###1`;
+  const sign = (b64: string) =>
+    `${crypto
+      .createHash('sha256')
+      .update(b64 + SALT)
+      .digest('hex')}###1`;
   const app = appWith((a) => a.use('/billing', billingRouter));
 
   it('checkout requires auth', async () => {
@@ -163,7 +195,12 @@ describe('billing', () => {
   it('generateCheckoutPayload signs the payload with the X-VERIFY checksum', () => {
     const { base64Payload, checksum, url } = PhonePeUtils.generateCheckoutPayload('TX_1_ab', 'usr_abc', 299900, 'http://x');
     const payload = JSON.parse(Buffer.from(base64Payload, 'base64').toString());
-    expect(payload).toMatchObject({ merchantTransactionId: 'TX_1_ab', amount: 299900, redirectUrl: 'http://x', paymentInstrument: { type: 'PAY_PAGE' } });
+    expect(payload).toMatchObject({
+      merchantTransactionId: 'TX_1_ab',
+      amount: 299900,
+      redirectUrl: 'http://x',
+      paymentInstrument: { type: 'PAY_PAGE' },
+    });
     expect(checksum).toBe(`${crypto.createHash('sha256').update(`${base64Payload}/pg/v1/pay${SALT}`).digest('hex')}###1`);
     expect(url).toContain('phonepe.com');
   });
@@ -175,12 +212,21 @@ describe('billing', () => {
   });
 
   it('webhook: 400 without signature/payload', async () => {
-    expect((await request(await app).post('/billing/webhook/phonepe').send({})).status).toBe(400);
+    expect(
+      (
+        await request(await app)
+          .post('/billing/webhook/phonepe')
+          .send({})
+      ).status,
+    ).toBe(400);
   });
 
   const send = async (payload: unknown) => {
     const b64 = Buffer.from(JSON.stringify(payload)).toString('base64');
-    return request(await app).post('/billing/webhook/phonepe').set('x-verify', sign(b64)).send({ response: b64 });
+    return request(await app)
+      .post('/billing/webhook/phonepe')
+      .set('x-verify', sign(b64))
+      .send({ response: b64 });
   };
 
   it('webhook: PAYMENT_SUCCESS upgrades the user recorded for that transaction and clears the tier cache (KI-36)', async () => {
@@ -215,7 +261,7 @@ describe('billing', () => {
     pg.calls = [];
     await send({ code: 'PAYMENT_ERROR', data: { merchantTransactionId: 'TX3' } });
     expect(pg.calls).toHaveLength(1);
-    expect(pg.calls[0].sql).toContain("SET status = $2");
+    expect(pg.calls[0].sql).toContain('SET status = $2');
     expect(pg.calls[0].params).toEqual(['TX3', 'FAILED', 'PAYMENT_ERROR']);
     pg.calls = [];
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -226,11 +272,17 @@ describe('billing', () => {
 
   it('webhook: an invalid signature is 401, a garbled payload 400 (KI-7)', async () => {
     const b64 = Buffer.from('{}').toString('base64');
-    const bad = await request(await app).post('/billing/webhook/phonepe').set('x-verify', 'bad###1').send({ response: b64 });
+    const bad = await request(await app)
+      .post('/billing/webhook/phonepe')
+      .set('x-verify', 'bad###1')
+      .send({ response: b64 });
     expect(bad.status).toBe(401);
     expect(bad.body.error).toBe('UNAUTHORIZED');
     const garbled = 'not-base64-json';
-    const res = await request(await app).post('/billing/webhook/phonepe').set('x-verify', sign(garbled)).send({ response: garbled });
+    const res = await request(await app)
+      .post('/billing/webhook/phonepe')
+      .set('x-verify', sign(garbled))
+      .send({ response: garbled });
     expect(res.status).toBe(400);
   });
 
@@ -245,16 +297,34 @@ describe('billing', () => {
       Object.assign(config, { PHONEPE_MERCHANT_ID: undefined, PHONEPE_SALT_KEY: undefined });
       pg.calls = [];
       const token = signAccessToken({ id: 'usr_1', email: 'u@x.test' });
-      const checkout = await request(await app).post('/billing/checkout').set('authorization', `Bearer ${token}`);
+      const checkout = await request(await app)
+        .post('/billing/checkout')
+        .set('authorization', `Bearer ${token}`);
       expect(checkout.status).toBe(503);
       expect(pg.calls).toHaveLength(0);
       const b64 = Buffer.from('{}').toString('base64');
-      expect((await request(await app).post('/billing/webhook/phonepe').set('x-verify', sign(b64)).send({ response: b64 })).status).toBe(503);
+      expect(
+        (
+          await request(await app)
+            .post('/billing/webhook/phonepe')
+            .set('x-verify', sign(b64))
+            .send({ response: b64 })
+        ).status,
+      ).toBe(503);
     });
 
     it('uses the configured merchant, salt and environment; redirects to FRONTEND_URL', async () => {
-      Object.assign(config, { PHONEPE_MERCHANT_ID: 'M_LIVE', PHONEPE_SALT_KEY: 'live-salt', PHONEPE_SALT_INDEX: 2, PHONEPE_ENV: 'production', FRONTEND_URL: 'https://app.example' });
-      const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay/x' } } } })));
+      Object.assign(config, {
+        PHONEPE_MERCHANT_ID: 'M_LIVE',
+        PHONEPE_SALT_KEY: 'live-salt',
+        PHONEPE_SALT_INDEX: 2,
+        PHONEPE_ENV: 'production',
+        FRONTEND_URL: 'https://app.example',
+      });
+      const fetchMock = vi.fn(
+        async () =>
+          new Response(JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay/x' } } } })),
+      );
       vi.stubGlobal('fetch', fetchMock);
       await new BillingService().createCheckoutSession('usr_1');
       const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }];
@@ -264,7 +334,12 @@ describe('billing', () => {
       const payload = JSON.parse(Buffer.from(b64, 'base64').toString());
       expect(payload.merchantId).toBe('M_LIVE');
       expect(payload.redirectUrl).toBe(`https://app.example/billing?checkout=${payload.merchantTransactionId}`);
-      expect(init.headers['X-VERIFY']).toBe(`${crypto.createHash('sha256').update(`${b64}/pg/v1/pay` + 'live-salt').digest('hex')}###2`);
+      expect(init.headers['X-VERIFY']).toBe(
+        `${crypto
+          .createHash('sha256')
+          .update(`${b64}/pg/v1/pay` + 'live-salt')
+          .digest('hex')}###2`,
+      );
       expect(PhonePeUtils.verifyWebhookSignature(b64, sign(b64))).toBe(false); // sandbox salt no longer valid
     });
   });
@@ -283,8 +358,11 @@ describe('billing', () => {
   });
 
   it('createCheckoutSession returns the PhonePe redirect URL or throws', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay/x' } } } })))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay/x' } } } })),
+      )
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: false, message: 'nope' })));
     vi.stubGlobal('fetch', fetchMock);
     const service = new BillingService();

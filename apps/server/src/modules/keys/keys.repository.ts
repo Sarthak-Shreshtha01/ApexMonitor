@@ -20,7 +20,9 @@ export interface RumKeyRecord {
 }
 
 export class KeysRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   async getStats(projectIds: string[], timeframe: '1h' | '6h' | '24h' | '7d' | '30d') {
     const interval = this.timeframeToInterval(timeframe);
@@ -44,7 +46,7 @@ export class KeysRepository {
        FROM api_keys
        WHERE project_id = ANY($1::text[])
          AND revoked_at IS NULL`,
-      [projectIds, interval]
+      [projectIds, interval],
     );
 
     const row = rows[0] ?? {};
@@ -79,7 +81,7 @@ export class KeysRepository {
        WHERE k.project_id = ANY($1::text[])
          AND k.revoked_at IS NULL
        ORDER BY p.name ASC, k.created_at DESC`,
-      [projectIds]
+      [projectIds],
     );
 
     return rows.map((row) => ({
@@ -98,18 +100,25 @@ export class KeysRepository {
       `INSERT INTO api_keys (project_id, key_prefix, key_hash, key_lookup, label)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
-      [data.projectId, data.keyPrefix, data.keyHash, data.keyLookup, data.label]
+      [data.projectId, data.keyPrefix, data.keyHash, data.keyLookup, data.label],
     );
 
     return Number(rows[0].id);
   }
 
-  async insertRumKey(data: { projectId: string; keyPrefix: string; keyHash: string; keyLookup: string; label?: string; allowedOrigins: string[] }): Promise<number> {
+  async insertRumKey(data: {
+    projectId: string;
+    keyPrefix: string;
+    keyHash: string;
+    keyLookup: string;
+    label?: string;
+    allowedOrigins: string[];
+  }): Promise<number> {
     const { rows } = await this.db.query(
       `INSERT INTO rum_public_keys (project_id, key_prefix, key_hash, key_lookup, label, allowed_origins)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id`,
-      [data.projectId, data.keyPrefix, data.keyHash, data.keyLookup, data.label ?? null, data.allowedOrigins]
+      [data.projectId, data.keyPrefix, data.keyHash, data.keyLookup, data.label ?? null, data.allowedOrigins],
     );
 
     return Number(rows[0].id);
@@ -122,7 +131,7 @@ export class KeysRepository {
        WHERE id = $1
          AND project_id = $2
          AND revoked_at IS NULL`,
-      [keyId, projectId]
+      [keyId, projectId],
     );
 
     return (rowCount ?? 0) > 0;
@@ -135,7 +144,7 @@ export class KeysRepository {
        WHERE project_id = $1
          AND revoked_at IS NULL
        ORDER BY created_at DESC`,
-      [projectId]
+      [projectId],
     );
 
     return rows.map((row) => ({
@@ -155,7 +164,7 @@ export class KeysRepository {
        WHERE id = $1
          AND project_id = $2
          AND revoked_at IS NULL`,
-      [keyId, projectId]
+      [keyId, projectId],
     );
 
     return (rowCount ?? 0) > 0;

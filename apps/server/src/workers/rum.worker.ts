@@ -61,7 +61,7 @@ export class RumWorker {
           timestamp: new Date(event.timestamp),
           ingestedAt: new Date(),
         })),
-        { ordered: false }
+        { ordered: false },
       );
     } catch (error: any) {
       if (error?.code !== 11000 && error?.name !== 'BulkWriteError') {
@@ -216,7 +216,7 @@ export class RumWorker {
           group.ttfbCount,
           group.fcpCount,
           group.lcpCount,
-        ]
+        ],
       );
     }
   }
@@ -237,14 +237,6 @@ export class RumWorker {
 
   private toUtcHourBucket(timestampIso: string): string {
     const date = new Date(timestampIso);
-    return new Date(Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate(),
-      date.getUTCHours(),
-      0,
-      0,
-      0,
-    )).toISOString();
+    return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours(), 0, 0, 0)).toISOString();
   }
 }

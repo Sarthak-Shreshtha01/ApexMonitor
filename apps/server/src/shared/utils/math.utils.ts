@@ -1,7 +1,7 @@
 export function computePercentile(sortedValues: number[], percentile: number): number {
   if (sortedValues.length === 0) return 0;
   if (sortedValues.length === 1) return sortedValues[0];
-  
+
   const index = (percentile / 100) * (sortedValues.length - 1);
   const lower = Math.floor(index);
   const upper = Math.ceil(index);
@@ -26,7 +26,7 @@ export interface BatchStats {
 export function computeBatchStats(latencies: number[], statusCodes: number[]): BatchStats {
   const requestCount = latencies.length;
   const errorCount = statusCodes.filter(isErrorStatus).length;
-  
+
   if (requestCount === 0) {
     return { requestCount: 0, errorCount: 0, p50: 0, p95: 0, p99: 0, avg: 0 };
   }

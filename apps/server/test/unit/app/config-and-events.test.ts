@@ -21,7 +21,12 @@ const validEnv = {
 
 function loadConfig(env: Record<string, string>) {
   const script = "const { config } = require('./src/config/config.ts'); console.log(JSON.stringify(config));";
-  return spawnSync(tsx, ['-e', script], { cwd: serverRoot, env: { PATH: process.env.PATH ?? '', ...env }, encoding: 'utf8', timeout: 30_000 });
+  return spawnSync(tsx, ['-e', script], {
+    cwd: serverRoot,
+    env: { PATH: process.env.PATH ?? '', ...env },
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
 }
 
 describe('config loading', () => {
@@ -51,7 +56,10 @@ describe('config loading', () => {
     ['PhonePe salt without merchant', { PHONEPE_SALT_KEY: 'salt' }],
     ['unknown PHONEPE_ENV', { PHONEPE_ENV: 'staging', PHONEPE_MERCHANT_ID: 'M1', PHONEPE_SALT_KEY: 's' }],
     ['production billing against the sandbox endpoint', { NODE_ENV: 'production', PHONEPE_MERCHANT_ID: 'M1', PHONEPE_SALT_KEY: 's' }],
-    ['production with the public sandbox merchant', { NODE_ENV: 'production', PHONEPE_ENV: 'production', PHONEPE_MERCHANT_ID: 'PGTESTPAYUAT', PHONEPE_SALT_KEY: 's' }],
+    [
+      'production with the public sandbox merchant',
+      { NODE_ENV: 'production', PHONEPE_ENV: 'production', PHONEPE_MERCHANT_ID: 'PGTESTPAYUAT', PHONEPE_SALT_KEY: 's' },
+    ],
   ])('exits 1 for %s', (_l, override) => {
     expect(loadConfig({ ...validEnv, ...override }).status).toBe(1);
   });
@@ -60,7 +68,14 @@ describe('config loading', () => {
     const off = loadConfig({ ...validEnv, NODE_ENV: 'production' });
     expect(off.status).toBe(0);
     expect(JSON.parse(off.stdout.trim().split('\n').pop()!)).not.toHaveProperty('PHONEPE_MERCHANT_ID');
-    const live = loadConfig({ ...validEnv, NODE_ENV: 'production', PHONEPE_ENV: 'production', PHONEPE_MERCHANT_ID: 'M_LIVE', PHONEPE_SALT_KEY: 'k', PHONEPE_SALT_INDEX: '3' });
+    const live = loadConfig({
+      ...validEnv,
+      NODE_ENV: 'production',
+      PHONEPE_ENV: 'production',
+      PHONEPE_MERCHANT_ID: 'M_LIVE',
+      PHONEPE_SALT_KEY: 'k',
+      PHONEPE_SALT_INDEX: '3',
+    });
     expect(live.status).toBe(0);
     expect(JSON.parse(live.stdout.trim().split('\n').pop()!)).toMatchObject({ PHONEPE_ENV: 'production', PHONEPE_SALT_INDEX: 3 });
   });
@@ -92,7 +107,12 @@ describe('config loading', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-env-'));
     const file = path.join(dir, 'custom.env');
     const { NODE_ENV: _n, ...rest } = validEnv;
-    fs.writeFileSync(file, Object.entries({ ...rest, PORT: '4321', LOG_LEVEL: 'warn' }).map(([k, v]) => `${k}=${v}`).join('\n'));
+    fs.writeFileSync(
+      file,
+      Object.entries({ ...rest, PORT: '4321', LOG_LEVEL: 'warn' })
+        .map(([k, v]) => `${k}=${v}`)
+        .join('\n'),
+    );
     try {
       const r = loadConfig({ NODE_ENV: 'development', ENV_FILE: file, LOG_LEVEL: 'error' });
       expect(r.status).toBe(0);

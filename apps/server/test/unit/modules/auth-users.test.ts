@@ -17,7 +17,13 @@ const authRepo = {
   updateRumLastUsed: vi.fn(),
   getProjectMember: vi.fn(),
 };
-vi.mock('@modules/auth/auth.repository', () => ({ AuthRepository: class { constructor() { return authRepo; } } }));
+vi.mock('@modules/auth/auth.repository', () => ({
+  AuthRepository: class {
+    constructor() {
+      return authRepo;
+    }
+  },
+}));
 
 const userRepo = {
   findByEmail: vi.fn(),
@@ -32,7 +38,13 @@ const userRepo = {
   updateMemberRole: vi.fn(),
   removeMember: vi.fn(),
 };
-vi.mock('@modules/users/user.repository', () => ({ UserRepository: class { constructor() { return userRepo; } } }));
+vi.mock('@modules/users/user.repository', () => ({
+  UserRepository: class {
+    constructor() {
+      return userRepo;
+    }
+  },
+}));
 
 const { AuthService } = await import('@modules/auth/auth.service');
 const { cacheValidatedKey, digestKey, evictRevokedKey, keyCacheNames } = await import('@modules/auth/key-cache');
@@ -40,8 +52,19 @@ const { keyLookupHash } = await import('@modules/auth/key-material');
 const { UserService } = await import('@modules/users/user.service');
 const { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } = await import('@shared/auth/tokens');
 
-const fastHash = (v: string) => argon2.hash(v + config.ARGON2_PEPPER, { type: argon2.argon2id, memoryCost: 1024, timeCost: 2, parallelism: 1 });
-const projRecord = (id: string, role: string) => ({ id, name: id, owner_user_id: 'usr_o', role, plan: 'free', rate_limit_rpm: 60000, log_retention_days: 90, created_at: 'c', updated_at: 'u' });
+const fastHash = (v: string) =>
+  argon2.hash(v + config.ARGON2_PEPPER, { type: argon2.argon2id, memoryCost: 1024, timeCost: 2, parallelism: 1 });
+const projRecord = (id: string, role: string) => ({
+  id,
+  name: id,
+  owner_user_id: 'usr_o',
+  role,
+  plan: 'free',
+  rate_limit_rpm: 60000,
+  log_retention_days: 90,
+  created_at: 'c',
+  updated_at: 'u',
+});
 
 beforeEach(() => {
   redis.store.clear();
@@ -152,7 +175,9 @@ describe('key lookup with shared prefixes (KI-26)', () => {
 
   it('does not backfill keys that already have a lookup hash', async () => {
     const key = 'pk_live_HASHED_00000000';
-    authRepo.findKeyCandidates.mockResolvedValue([{ id: 6, project_id: PROJECT_A, key_hash: await fastHash(key), key_lookup: keyLookupHash(key) }]);
+    authRepo.findKeyCandidates.mockResolvedValue([
+      { id: 6, project_id: PROJECT_A, key_hash: await fastHash(key), key_lookup: keyLookupHash(key) },
+    ]);
     await service.validateApiKey(key);
     expect(authRepo.backfillKeyLookup).not.toHaveBeenCalled();
   });
@@ -196,7 +221,9 @@ describe('AuthService.validateRumWriteKey', () => {
   const key = 'rum_ABCDEFGHIJKLMNOP';
 
   it('allows listed origins case-insensitively and caches', async () => {
-    authRepo.findRumKeyCandidates.mockResolvedValue([{ id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://Shop.Example'] }]);
+    authRepo.findRumKeyCandidates.mockResolvedValue([
+      { id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://Shop.Example'] },
+    ]);
     await expect(service.validateRumWriteKey(key, 'https://shop.example')).resolves.toBe(PROJECT_A);
     const cached = redis.store.get(keyCacheNames('rum', 0, digestKey(key)).cache)!;
     expect(JSON.parse(cached)).toEqual({ projectId: PROJECT_A, allowedOrigins: ['https://Shop.Example'] });
@@ -204,14 +231,18 @@ describe('AuthService.validateRumWriteKey', () => {
   });
 
   it('still enforces the origin allow-list on cache hits', async () => {
-    authRepo.findRumKeyCandidates.mockResolvedValue([{ id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://shop.example'] }]);
+    authRepo.findRumKeyCandidates.mockResolvedValue([
+      { id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://shop.example'] },
+    ]);
     await expect(service.validateRumWriteKey(key, 'https://shop.example')).resolves.toBe(PROJECT_A);
     await expect(service.validateRumWriteKey(key, 'https://evil.example')).rejects.toThrow('ORIGIN_NOT_ALLOWED');
     expect(authRepo.findRumKeyCandidates).toHaveBeenCalledTimes(1);
   });
 
   it('rejects origins not in the allow-list', async () => {
-    authRepo.findRumKeyCandidates.mockResolvedValue([{ id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://shop.example'] }]);
+    authRepo.findRumKeyCandidates.mockResolvedValue([
+      { id: 2, project_id: PROJECT_A, key_hash: await fastHash(key), allowed_origins: ['https://shop.example'] },
+    ]);
     await expect(service.validateRumWriteKey(key, 'https://evil.example')).rejects.toThrow('ORIGIN_NOT_ALLOWED');
   });
 
@@ -223,7 +254,9 @@ describe('AuthService.validateRumWriteKey', () => {
   it('rejects unknown and wrong keys', async () => {
     authRepo.findRumKeyCandidates.mockResolvedValueOnce([]);
     await expect(service.validateRumWriteKey(key, '')).rejects.toThrow('UNAUTHORIZED');
-    authRepo.findRumKeyCandidates.mockResolvedValueOnce([{ id: 2, project_id: PROJECT_A, key_hash: await fastHash('rum_other'), allowed_origins: [] }]);
+    authRepo.findRumKeyCandidates.mockResolvedValueOnce([
+      { id: 2, project_id: PROJECT_A, key_hash: await fastHash('rum_other'), allowed_origins: [] },
+    ]);
     await expect(service.validateRumWriteKey(key, '')).rejects.toThrow('UNAUTHORIZED');
   });
 });
@@ -267,7 +300,12 @@ describe('AuthService OAuth', () => {
   });
 
   it('builds provider URLs with a signed oauth_state that is not an access token', async () => {
-    Object.assign(config, { GOOGLE_CLIENT_ID: 'gid', GOOGLE_REDIRECT_URI: 'http://api/cb', GITHUB_CLIENT_ID: 'hid', GITHUB_REDIRECT_URI: 'http://api/gh' });
+    Object.assign(config, {
+      GOOGLE_CLIENT_ID: 'gid',
+      GOOGLE_REDIRECT_URI: 'http://api/cb',
+      GITHUB_CLIENT_ID: 'hid',
+      GITHUB_REDIRECT_URI: 'http://api/gh',
+    });
     const g = new URL(await service.buildOAuthAuthorizationUrl('google', 'register'));
     expect(g.origin).toBe('https://accounts.google.com');
     expect(g.searchParams.get('client_id')).toBe('gid');
@@ -279,7 +317,13 @@ describe('AuthService OAuth', () => {
   });
 
   it('rejects callbacks with invalid, cross-provider or access-token state', async () => {
-    Object.assign(config, { GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 's', GOOGLE_REDIRECT_URI: 'http://api/cb', GITHUB_CLIENT_ID: 'hid', GITHUB_REDIRECT_URI: 'http://api/gh' });
+    Object.assign(config, {
+      GOOGLE_CLIENT_ID: 'gid',
+      GOOGLE_CLIENT_SECRET: 's',
+      GOOGLE_REDIRECT_URI: 'http://api/cb',
+      GITHUB_CLIENT_ID: 'hid',
+      GITHUB_REDIRECT_URI: 'http://api/gh',
+    });
     await expect(service.handleOAuthCallback('google', 'code', 'garbage')).rejects.toThrow('INVALID_OAUTH_STATE');
     const githubState = new URL(await service.buildOAuthAuthorizationUrl('github', 'login')).searchParams.get('state')!;
     await expect(service.handleOAuthCallback('google', 'code', githubState)).rejects.toThrow('INVALID_OAUTH_STATE');
@@ -289,7 +333,8 @@ describe('AuthService OAuth', () => {
 
   it('completes the Google flow and logs in/registers the user', async () => {
     Object.assign(config, { GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 's', GOOGLE_REDIRECT_URI: 'http://api/cb' });
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'g-token' }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ email: 'g@example.test', name: 'G User' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
@@ -307,21 +352,33 @@ describe('AuthService OAuth', () => {
     const state = () => service.buildOAuthAuthorizationUrl('google', 'login').then((u) => new URL(u).searchParams.get('state')!);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('', { status: 400 })));
     await expect(service.handleOAuthCallback('google', 'c', await state())).rejects.toThrow('OAUTH_EXCHANGE_FAILED');
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 't' })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ name: 'no email' }))));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 't' })))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ name: 'no email' }))),
+    );
     await expect(service.handleOAuthCallback('google', 'c', await state())).rejects.toThrow('OAUTH_EMAIL_UNAVAILABLE');
   });
 
   it('completes the GitHub flow using the primary verified email', async () => {
     Object.assign(config, { GITHUB_CLIENT_ID: 'hid', GITHUB_CLIENT_SECRET: 's', GITHUB_REDIRECT_URI: 'http://api/gh' });
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'h' })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ login: 'octo' })))
-      .mockResolvedValueOnce(new Response(JSON.stringify([
-        { email: 'unverified@x', primary: true, verified: false },
-        { email: 'primary@x', primary: true, verified: true },
-      ]))));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'h' })))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ login: 'octo' })))
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify([
+              { email: 'unverified@x', primary: true, verified: false },
+              { email: 'primary@x', primary: true, verified: true },
+            ]),
+          ),
+        ),
+    );
     userRepo.findByEmail.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ id: 'usr_new', email: 'primary@x', name: 'octo' });
     const state = new URL(await service.buildOAuthAuthorizationUrl('github', 'register')).searchParams.get('state')!;
     const result = await service.handleOAuthCallback('github', 'c', state);
@@ -383,7 +440,9 @@ describe('UserService', () => {
   });
 
   it('createProject returns the created record or fails loudly', async () => {
-    userRepo.listProjectsByUserId.mockImplementation(async () => [projRecord(userRepo.createProjectForUser.mock.calls.at(-1)?.[1], 'owner')]);
+    userRepo.listProjectsByUserId.mockImplementation(async () => [
+      projRecord(userRepo.createProjectForUser.mock.calls.at(-1)?.[1], 'owner'),
+    ]);
     const p = await service.createProject('u', '  New  ');
     expect(userRepo.createProjectForUser.mock.calls[0][2]).toBe('New');
     expect(p.role).toBe('owner');
@@ -415,22 +474,34 @@ describe('UserService', () => {
       await expect(service.addProjectMember('u', PROJECT_A, 'ghost@x', 'developer')).rejects.toThrow('USER_NOT_FOUND');
       userRepo.findByEmail.mockResolvedValueOnce({ id: 'usr_m' });
       userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'usr_m', name: 'M', email: 'm@x', role: 'developer', created_at: 'c' });
-      await expect(service.addProjectMember('u', PROJECT_A, 'm@x', 'developer')).resolves.toMatchObject({ userId: 'usr_m', role: 'developer' });
+      await expect(service.addProjectMember('u', PROJECT_A, 'm@x', 'developer')).resolves.toMatchObject({
+        userId: 'usr_m',
+        role: 'developer',
+      });
       expect(userRepo.addProjectMember).toHaveBeenCalledWith(PROJECT_A, 'usr_m', 'developer');
     });
 
     it('cannot remove the last owner', async () => {
-      userRepo.listProjectMembers.mockResolvedValue([{ user_id: 'u', role: 'owner' }, { user_id: 'd', role: 'developer' }]);
+      userRepo.listProjectMembers.mockResolvedValue([
+        { user_id: 'u', role: 'owner' },
+        { user_id: 'd', role: 'developer' },
+      ]);
       await expect(service.removeMember('u', PROJECT_A, 'u')).rejects.toThrow('CANNOT_REMOVE_LAST_OWNER');
       await service.removeMember('u', PROJECT_A, 'd');
       expect(userRepo.removeMember).toHaveBeenCalledWith(PROJECT_A, 'd');
     });
 
     it('cannot demote the last owner; demoting one of two owners is fine', async () => {
-      userRepo.listProjectMembers.mockResolvedValue([{ user_id: 'u', role: 'owner' }, { user_id: 'd', role: 'developer' }]);
+      userRepo.listProjectMembers.mockResolvedValue([
+        { user_id: 'u', role: 'owner' },
+        { user_id: 'd', role: 'developer' },
+      ]);
       await expect(service.updateMemberRole('u', PROJECT_A, 'u', 'developer')).rejects.toThrow('CANNOT_DEMOTE_LAST_OWNER');
       expect(userRepo.updateMemberRole).not.toHaveBeenCalled();
-      userRepo.listProjectMembers.mockResolvedValue([{ user_id: 'u', role: 'owner' }, { user_id: 'o2', role: 'owner' }]);
+      userRepo.listProjectMembers.mockResolvedValue([
+        { user_id: 'u', role: 'owner' },
+        { user_id: 'o2', role: 'owner' },
+      ]);
       userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'u', role: 'developer' });
       await service.updateMemberRole('u', PROJECT_A, 'u', 'developer');
       expect(userRepo.updateMemberRole).toHaveBeenCalledWith(PROJECT_A, 'u', 'developer');

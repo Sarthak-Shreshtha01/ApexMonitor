@@ -15,7 +15,10 @@ test('create a project and key, send traffic, see it on the overview, revoke the
     { endpoint: '/health', latencyMs: 2 },
   ]);
 
-  await page.getByRole('link', { name: /overview/i }).first().click();
+  await page
+    .getByRole('link', { name: /overview/i })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/overview$/);
   // Aggregation is asynchronous (queue → worker → Postgres); the page refreshes itself.
   await expect(async () => {

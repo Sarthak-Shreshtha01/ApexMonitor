@@ -4,9 +4,24 @@ import { ReactNode, useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
-import { 
-  Activity, LayoutDashboard, Globe2, Radio, ScrollText, Key, GitBranch,
-  Bell, LineChart, CreditCard, Settings, Search, HelpCircle, LogOut, User, Menu, X
+import {
+  Activity,
+  LayoutDashboard,
+  Globe2,
+  Radio,
+  ScrollText,
+  Key,
+  GitBranch,
+  Bell,
+  LineChart,
+  CreditCard,
+  Settings,
+  Search,
+  HelpCircle,
+  LogOut,
+  User,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -115,7 +130,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* SideNavBar */}
-      <aside className={`fixed left-0 top-0 h-full flex flex-col bg-app w-55 border-r border-outline-variant z-50 transition-transform duration-200 ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
+      <aside
+        className={`fixed left-0 top-0 h-full flex flex-col bg-app w-55 border-r border-outline-variant z-50 transition-transform duration-200 ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
+      >
         <div className="p-4 border-b border-outline-variant">
           <div className="flex items-center gap-3">
             <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center text-on-primary">
@@ -127,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        
+
         <nav className="flex-1 px-2 py-3 space-y-1">
           {NAV_LINKS.map((link) => {
             const isActive = pathname.startsWith(link.href);
@@ -138,8 +155,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
-                  isActive 
-                    ? 'bg-surface-container-high text-on-surface border-l-2 border-primary' 
+                  isActive
+                    ? 'bg-surface-container-high text-on-surface border-l-2 border-primary'
                     : 'text-secondary hover:text-on-surface hover:bg-surface-variant'
                 }`}
               >
@@ -149,7 +166,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-
       </aside>
 
       {/* TopNavBar */}
@@ -165,7 +181,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <label htmlFor="project-switcher" className="text-xs font-medium uppercase tracking-widest text-secondary">Project:</label>
+            <label htmlFor="project-switcher" className="text-xs font-medium uppercase tracking-widest text-secondary">
+              Project:
+            </label>
             <div className="flex items-center gap-2 min-w-0">
               <select
                 id="project-switcher"
@@ -212,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
           </form>
         </div>
-        
+
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Phones get a compact select; wider screens the button group (KI-50). */}
           <select
@@ -222,19 +240,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="md:hidden bg-surface-variant border border-outline-variant text-xs font-semibold text-white rounded-md px-2 py-1"
           >
             {TIMEFRAMES.map((time) => (
-              <option key={time} value={time}>{time}</option>
+              <option key={time} value={time}>
+                {time}
+              </option>
             ))}
           </select>
-          <div role="group" aria-label="Timeframe" className="hidden md:flex items-center gap-1 bg-surface-variant border border-outline-variant rounded-md p-1">
+          <div
+            role="group"
+            aria-label="Timeframe"
+            className="hidden md:flex items-center gap-1 bg-surface-variant border border-outline-variant rounded-md p-1"
+          >
             {TIMEFRAMES.map((time) => (
-              <button 
-                key={time} 
+              <button
+                key={time}
                 type="button"
                 aria-pressed={time === timeframe}
                 onClick={() => setTimeframe(time)}
                 className={`px-3 py-1 text-xs font-medium uppercase tracking-widest transition-colors ${
-                  time === timeframe 
-                    ? 'bg-surface-container-high text-on-surface border border-outline-variant' 
+                  time === timeframe
+                    ? 'bg-surface-container-high text-on-surface border border-outline-variant'
                     : 'text-secondary hover:text-primary-foreground'
                 }`}
               >
@@ -306,9 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <main className="lg:ml-55 p-3 sm:p-5 min-h-[calc(100vh-3.5rem)] relative bg-app">
         <div className="absolute inset-0 pointer-events-none opacity-[0.02] grid-blueprint"></div>
-        <div className="relative z-10">
-          {children}
-        </div>
+        <div className="relative z-10">{children}</div>
       </main>
     </div>
   );

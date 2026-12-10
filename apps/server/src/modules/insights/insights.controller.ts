@@ -17,10 +17,12 @@ export class InsightsController {
       const parsed = InsightsQueryDto.parse(req.query);
       const insights = await this.service.listRecent(userId, parsed);
 
-      res.status(200).json(successBody(res, {
-        projectId: parsed.projectId,
-        insights,
-      }));
+      res.status(200).json(
+        successBody(res, {
+          projectId: parsed.projectId,
+          insights,
+        }),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project insights'));

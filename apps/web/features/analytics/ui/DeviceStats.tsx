@@ -9,7 +9,10 @@ type DeviceStatsProps = {
 };
 
 export function DeviceStats({ rows }: DeviceStatsProps) {
-  const totalViews = Math.max(rows.reduce((sum, row) => sum + row.page_views, 0), 1);
+  const totalViews = Math.max(
+    rows.reduce((sum, row) => sum + row.page_views, 0),
+    1,
+  );
 
   const byDevice = rows.reduce<Record<string, number>>((acc, row) => {
     const key = row.device_type.toUpperCase();
@@ -41,10 +44,14 @@ export function DeviceStats({ rows }: DeviceStatsProps) {
             return (
               <div key={label}>
                 <div className="flex justify-between text-[10px] font-mono text-zinc-400 mb-1">
-                  <span>{label}</span><span>{percent}%</span>
+                  <span>{label}</span>
+                  <span>{percent}%</span>
                 </div>
                 <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden">
-                  <div className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-600' : 'h-full bg-zinc-800'} style={{ width: `${Math.max(percent, 2)}%` }}></div>
+                  <div
+                    className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-600' : 'h-full bg-zinc-800'}
+                    style={{ width: `${Math.max(percent, 2)}%` }}
+                  ></div>
                 </div>
               </div>
             );
@@ -62,7 +69,10 @@ export function DeviceStats({ rows }: DeviceStatsProps) {
               <div key={label} className="flex items-center gap-4">
                 <span className="text-xs font-mono text-zinc-400 w-16 truncate">{label}</span>
                 <div className="flex-1 h-1 bg-zinc-900 rounded-full overflow-hidden">
-                  <div className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-700' : 'h-full bg-zinc-800'} style={{ width: `${Math.max(percent, 2)}%` }}></div>
+                  <div
+                    className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-700' : 'h-full bg-zinc-800'}
+                    style={{ width: `${Math.max(percent, 2)}%` }}
+                  ></div>
                 </div>
                 <span className="text-xs font-mono text-white">{percent}%</span>
               </div>

@@ -21,10 +21,7 @@ export function PlanOverview() {
         </p>
       </header>
 
-      <section
-        aria-labelledby="current-plan-heading"
-        className="rounded-lg border border-neutral-800 bg-[#0f0f0f] p-5 sm:p-6 space-y-5"
-      >
+      <section aria-labelledby="current-plan-heading" className="rounded-lg border border-neutral-800 bg-[#0f0f0f] p-5 sm:p-6 space-y-5">
         <h2 id="current-plan-heading" className="text-xs font-bold uppercase tracking-widest text-neutral-400">
           Current plan
         </h2>

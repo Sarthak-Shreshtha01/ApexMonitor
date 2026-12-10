@@ -38,7 +38,7 @@ export class AuditLogService {
         event.metadata ?? {},
         event.ipAddress ?? null,
         event.userAgent ?? null,
-      ]
+      ],
     );
   }
 

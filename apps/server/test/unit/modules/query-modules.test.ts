@@ -14,21 +14,55 @@ vi.mock('@modules/users/user.service', () => ({
   },
 }));
 
-const metricsRepo = { getOverview: vi.fn(async () => ({ totalRequests: 5 })), getLatencyBreakdown: vi.fn(async () => ({ rows: [] })), getOperations: vi.fn(async () => ({ ops: [] })) };
-vi.mock('@modules/metrics/metrics.repository', () => ({ MetricsRepository: class { constructor() { return metricsRepo; } } }));
+const metricsRepo = {
+  getOverview: vi.fn(async () => ({ totalRequests: 5 })),
+  getLatencyBreakdown: vi.fn(async () => ({ rows: [] })),
+  getOperations: vi.fn(async () => ({ ops: [] })),
+};
+vi.mock('@modules/metrics/metrics.repository', () => ({
+  MetricsRepository: class {
+    constructor() {
+      return metricsRepo;
+    }
+  },
+}));
 const logsRepo = { list: vi.fn(async () => ({ logs: [], total: 0, summary: { total: 0, errorRate: 0, avgLatency: 0 } })) };
-vi.mock('@modules/logs/logs.repository', () => ({ LogsRepository: class { constructor() { return logsRepo; } } }));
+vi.mock('@modules/logs/logs.repository', () => ({
+  LogsRepository: class {
+    constructor() {
+      return logsRepo;
+    }
+  },
+}));
 const tracesRepo = { list: vi.fn(async () => ({ traces: [], total: 0 })), getByTraceId: vi.fn() };
-vi.mock('@modules/traces/traces.repository', () => ({ TracesRepository: class { constructor() { return tracesRepo; } } }));
+vi.mock('@modules/traces/traces.repository', () => ({
+  TracesRepository: class {
+    constructor() {
+      return tracesRepo;
+    }
+  },
+}));
 const insightsRepo = { listRecent: vi.fn(async () => [{ id: 1 }]), createInsight: vi.fn() };
-vi.mock('@modules/insights/insights.repository', () => ({ InsightsRepository: class { constructor() { return insightsRepo; } } }));
+vi.mock('@modules/insights/insights.repository', () => ({
+  InsightsRepository: class {
+    constructor() {
+      return insightsRepo;
+    }
+  },
+}));
 const keysRepo = {
   listByProjectIds: vi.fn(async () => [{ id: 1 }]),
   getStats: vi.fn(async () => ({ totalKeys: 1, staleKeys: 0 })),
   insertKey: vi.fn(async () => 99),
   revokeKey: vi.fn(async () => true),
 };
-vi.mock('@modules/keys/keys.repository', () => ({ KeysRepository: class { constructor() { return keysRepo; } } }));
+vi.mock('@modules/keys/keys.repository', () => ({
+  KeysRepository: class {
+    constructor() {
+      return keysRepo;
+    }
+  },
+}));
 vi.mock('@shared/services/audit-log.service', () => ({ auditLogService: { recordSafe: vi.fn(async () => undefined) } }));
 vi.mock('argon2', () => ({ default: { hash: vi.fn(async (v: string) => `hash(${v.length})`), argon2id: 2 } }));
 
@@ -58,39 +92,49 @@ beforeEach(() => {
   listProjects.mockResolvedValue([project(PROJECT_A, 'owner'), project('proj_dddddddddddddddddddddddd', 'developer', 'pro')]);
 });
 
-describe.each([
-  ['/metrics/overview'],
-  ['/metrics/latency'],
-  ['/metrics/operations'],
-  ['/logs'],
-  ['/traces'],
-  ['/insights'],
-])('GET %s', (path) => {
-  it('401 without a token', async () => {
-    expect((await request(await app).get(`${path}?projectId=${PROJECT_A}`)).status).toBe(401);
-  });
+describe.each([['/metrics/overview'], ['/metrics/latency'], ['/metrics/operations'], ['/logs'], ['/traces'], ['/insights']])(
+  'GET %s',
+  (path) => {
+    it('401 without a token', async () => {
+      expect((await request(await app).get(`${path}?projectId=${PROJECT_A}`)).status).toBe(401);
+    });
 
-  it('400 without projectId', async () => {
-    expect((await request(await app).get(path).set(auth)).status).toBe(400);
-  });
+    it('400 without projectId', async () => {
+      expect(
+        (
+          await request(await app)
+            .get(path)
+            .set(auth)
+        ).status,
+      ).toBe(400);
+    });
 
-  it('403 for a project the user is not a member of', async () => {
-    const res = await request(await app).get(`${path}?projectId=${PROJECT_B}`).set(auth);
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe('FORBIDDEN');
-  });
+    it('403 for a project the user is not a member of', async () => {
+      const res = await request(await app)
+        .get(`${path}?projectId=${PROJECT_B}`)
+        .set(auth);
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('FORBIDDEN');
+    });
 
-  it('200 with the success envelope for members', async () => {
-    const res = await request(await app).get(`${path}?projectId=${PROJECT_A}`).set(auth);
-    expect(res.status).toBe(200);
-    expect(res.body.meta.requestId).toBe('test-request-id');
-  });
-});
+    it('200 with the success envelope for members', async () => {
+      const res = await request(await app)
+        .get(`${path}?projectId=${PROJECT_A}`)
+        .set(auth);
+      expect(res.status).toBe(200);
+      expect(res.body.meta.requestId).toBe('test-request-id');
+    });
+  },
+);
 
 describe('metrics caching', () => {
   it('serves from Redis on the second call and invalidates on aggregation.completed', async () => {
-    await request(await app).get(`/metrics/overview?projectId=${PROJECT_A}`).set(auth);
-    await request(await app).get(`/metrics/overview?projectId=${PROJECT_A}`).set(auth);
+    await request(await app)
+      .get(`/metrics/overview?projectId=${PROJECT_A}`)
+      .set(auth);
+    await request(await app)
+      .get(`/metrics/overview?projectId=${PROJECT_A}`)
+      .set(auth);
     expect(metricsRepo.getOverview).toHaveBeenCalledTimes(1);
     expect(redis.ttl.get(`metrics:${PROJECT_A}:overview:24h`)).toBe(30);
 
@@ -106,33 +150,57 @@ describe('metrics caching', () => {
   });
 
   it('latency cache key includes endpoint and page; operations TTL is 15s', async () => {
-    await request(await app).get(`/metrics/latency?projectId=${PROJECT_A}&endpoint=/x&page=2`).set(auth);
+    await request(await app)
+      .get(`/metrics/latency?projectId=${PROJECT_A}&endpoint=/x&page=2`)
+      .set(auth);
     expect(redis.store.has(`metrics:${PROJECT_A}:latency:24h:/x:2`)).toBe(true);
-    await request(await app).get(`/metrics/operations?projectId=${PROJECT_A}&timeframe=7d`).set(auth);
+    await request(await app)
+      .get(`/metrics/operations?projectId=${PROJECT_A}&timeframe=7d`)
+      .set(auth);
     expect(redis.ttl.get(`metrics:${PROJECT_A}:operations:7d`)).toBe(15);
   });
 });
 
 describe('logs/traces/insights responses', () => {
   it('logs and traces echo pagination', async () => {
-    const logs = await request(await app).get(`/logs?projectId=${PROJECT_A}&page=2&limit=5`).set(auth);
+    const logs = await request(await app)
+      .get(`/logs?projectId=${PROJECT_A}&page=2&limit=5`)
+      .set(auth);
     expect(logs.body.data).toMatchObject({ page: 2, limit: 5, total: 0 });
-    const traces = await request(await app).get(`/traces?projectId=${PROJECT_A}`).set(auth);
+    const traces = await request(await app)
+      .get(`/traces?projectId=${PROJECT_A}`)
+      .set(auth);
     expect(traces.body.data).toMatchObject({ page: 1, limit: 20 });
   });
 
   it('trace detail: 404 when missing, 200 when found, 403 for other tenants', async () => {
     tracesRepo.getByTraceId.mockResolvedValueOnce(null);
-    expect((await request(await app).get(`/traces/t1?projectId=${PROJECT_A}`).set(auth)).status).toBe(404);
+    expect(
+      (
+        await request(await app)
+          .get(`/traces/t1?projectId=${PROJECT_A}`)
+          .set(auth)
+      ).status,
+    ).toBe(404);
     tracesRepo.getByTraceId.mockResolvedValueOnce({ traceId: 't1' });
-    const ok = await request(await app).get(`/traces/t1?projectId=${PROJECT_A}`).set(auth);
+    const ok = await request(await app)
+      .get(`/traces/t1?projectId=${PROJECT_A}`)
+      .set(auth);
     expect(ok.body.data.trace).toEqual({ traceId: 't1' });
     expect(tracesRepo.getByTraceId).toHaveBeenLastCalledWith(PROJECT_A, 't1');
-    expect((await request(await app).get(`/traces/t1?projectId=${PROJECT_B}`).set(auth)).status).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .get(`/traces/t1?projectId=${PROJECT_B}`)
+          .set(auth)
+      ).status,
+    ).toBe(403);
   });
 
   it('insights include the project id', async () => {
-    const res = await request(await app).get(`/insights?projectId=${PROJECT_A}&limit=3`).set(auth);
+    const res = await request(await app)
+      .get(`/insights?projectId=${PROJECT_A}&limit=3`)
+      .set(auth);
     expect(res.body.data).toEqual({ projectId: PROJECT_A, insights: [{ id: 1 }] });
     expect(insightsRepo.listRecent).toHaveBeenCalledWith(PROJECT_A, 3);
   });
@@ -140,25 +208,66 @@ describe('logs/traces/insights responses', () => {
 
 describe('keys routes', () => {
   it('list/stats scope to the user projects; 403 for foreign project filters', async () => {
-    await request(await app).get('/keys').set(auth);
+    await request(await app)
+      .get('/keys')
+      .set(auth);
     expect(keysRepo.listByProjectIds).toHaveBeenLastCalledWith([PROJECT_A, 'proj_dddddddddddddddddddddddd']);
-    expect((await request(await app).get(`/keys?projectId=${PROJECT_B}`).set(auth)).status).toBe(403);
-    const stats = await request(await app).get(`/keys/stats?projectId=${PROJECT_A}`).set(auth);
+    expect(
+      (
+        await request(await app)
+          .get(`/keys?projectId=${PROJECT_B}`)
+          .set(auth)
+      ).status,
+    ).toBe(403);
+    const stats = await request(await app)
+      .get(`/keys/stats?projectId=${PROJECT_A}`)
+      .set(auth);
     expect(stats.body.data).toMatchObject({ timeframe: '24h', projectScopeCount: 1, criticalProjects: 0 });
-    const all = await request(await app).get('/keys/stats').set(auth);
+    const all = await request(await app)
+      .get('/keys/stats')
+      .set(auth);
     expect(all.body.data.criticalProjects).toBe(1);
-    expect((await request(await app).get(`/keys/stats?projectId=${PROJECT_B}`).set(auth)).status).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .get(`/keys/stats?projectId=${PROJECT_B}`)
+          .set(auth)
+      ).status,
+    ).toBe(403);
   });
 
   it('403 for users with no projects', async () => {
     listProjects.mockResolvedValue([]);
-    expect((await request(await app).get('/keys').set(auth)).status).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .get('/keys')
+          .set(auth)
+      ).status,
+    ).toBe(403);
   });
 
   it('create requires owner (developer → 403, non-member → 403) and returns the key once', async () => {
-    expect((await request(await app).post('/keys').set(auth).send({ projectId: 'proj_dddddddddddddddddddddddd', label: 'x' })).status).toBe(403);
-    expect((await request(await app).post('/keys').set(auth).send({ projectId: PROJECT_B, label: 'x' })).status).toBe(403);
-    const res = await request(await app).post('/keys').set(auth).send({ projectId: PROJECT_A, label: 'ci' });
+    expect(
+      (
+        await request(await app)
+          .post('/keys')
+          .set(auth)
+          .send({ projectId: 'proj_dddddddddddddddddddddddd', label: 'x' })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .post('/keys')
+          .set(auth)
+          .send({ projectId: PROJECT_B, label: 'x' })
+      ).status,
+    ).toBe(403);
+    const res = await request(await app)
+      .post('/keys')
+      .set(auth)
+      .send({ projectId: PROJECT_A, label: 'ci' });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ keyId: 99, projectId: PROJECT_A, label: 'ci' });
     // Not a production server, so not a "live" key (KI-51).
@@ -167,18 +276,45 @@ describe('keys routes', () => {
   });
 
   it('create validates the label', async () => {
-    expect((await request(await app).post('/keys').set(auth).send({ projectId: PROJECT_A })).status).toBe(400);
+    expect(
+      (
+        await request(await app)
+          .post('/keys')
+          .set(auth)
+          .send({ projectId: PROJECT_A })
+      ).status,
+    ).toBe(400);
   });
 
   it('revoke: owner only, 404 when nothing was revoked', async () => {
-    const ok = await request(await app).delete(`/keys/5?projectId=${PROJECT_A}`).set(auth);
+    const ok = await request(await app)
+      .delete(`/keys/5?projectId=${PROJECT_A}`)
+      .set(auth);
     expect(ok.status).toBeLessThan(300);
     expect(keysRepo.revokeKey).toHaveBeenLastCalledWith(PROJECT_A, 5);
     expect(redis.store.get('api_key:revoked:5')).toBe('1'); // cache eviction tombstone (KI-5)
     keysRepo.revokeKey.mockResolvedValueOnce(false);
-    expect((await request(await app).delete(`/keys/6?projectId=${PROJECT_A}`).set(auth)).status).toBe(404);
-    expect((await request(await app).delete('/keys/5?projectId=proj_dddddddddddddddddddddddd').set(auth)).status).toBe(403);
-    expect((await request(await app).delete('/keys/5').set(auth)).status).toBe(400);
+    expect(
+      (
+        await request(await app)
+          .delete(`/keys/6?projectId=${PROJECT_A}`)
+          .set(auth)
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await request(await app)
+          .delete('/keys/5?projectId=proj_dddddddddddddddddddddddd')
+          .set(auth)
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(await app)
+          .delete('/keys/5')
+          .set(auth)
+      ).status,
+    ).toBe(400);
   });
 
   it('every created key gets a unique lookup hash, even when display prefixes collide (KI-26)', async () => {
@@ -203,11 +339,23 @@ describe('keys routes', () => {
 describe('projects routes', () => {
   it('lists and creates projects', async () => {
     expect((await request(await app).get('/projects')).status).toBe(401);
-    const list = await request(await app).get('/projects').set(auth);
+    const list = await request(await app)
+      .get('/projects')
+      .set(auth);
     expect(list.body.data.projects).toHaveLength(2);
-    const created = await request(await app).post('/projects').set(auth).send({ name: '  Shop ' });
+    const created = await request(await app)
+      .post('/projects')
+      .set(auth)
+      .send({ name: '  Shop ' });
     expect(created.status).toBe(201);
     expect(created.body.data.project.name).toBe('Shop');
-    expect((await request(await app).post('/projects').set(auth).send({ name: 'x' })).status).toBe(400);
+    expect(
+      (
+        await request(await app)
+          .post('/projects')
+          .set(auth)
+          .send({ name: 'x' })
+      ).status,
+    ).toBe(400);
   });
 });

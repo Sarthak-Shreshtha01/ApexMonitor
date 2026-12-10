@@ -72,7 +72,9 @@ describe('shared/auth/tokens', () => {
     const forgedPayload = Buffer.from(JSON.stringify({ sub: 'usr_admin', email: 'x@x', tokenType: 'access' })).toString('base64url');
     expect(() => verifyAccessToken(`${h}.${forgedPayload}.${s}`)).toThrow(InvalidTokenError);
     expect(() => verifyAccessToken(`${h}.${p}.${s}x`)).toThrow(InvalidTokenError);
-    expect(() => verifyAccessToken(jwt.sign({ sub: 'u', email: 'e', tokenType: 'access' }, 'some-other-secret-that-is-long-enough'))).toThrow(InvalidTokenError);
+    expect(() =>
+      verifyAccessToken(jwt.sign({ sub: 'u', email: 'e', tokenType: 'access' }, 'some-other-secret-that-is-long-enough')),
+    ).toThrow(InvalidTokenError);
     expect(() => verifyAccessToken('not-a-jwt')).toThrow(InvalidTokenError);
     expect(() => verifyAccessToken('')).toThrow(InvalidTokenError);
   });

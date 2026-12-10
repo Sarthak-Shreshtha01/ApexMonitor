@@ -35,7 +35,9 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
         <div className="max-w-xl bg-surface-container-low border border-outline-variant/20 rounded-2xl p-6">
           <h1 className="text-2xl font-bold text-white mb-2">Request Not Found</h1>
           <p className="text-sm text-secondary mb-4">This trace is unavailable or does not belong to your project.</p>
-          <Link href={ROUTES.dashboard.traces} className="text-primary text-sm font-bold hover:underline">Back to Traces</Link>
+          <Link href={ROUTES.dashboard.traces} className="text-primary text-sm font-bold hover:underline">
+            Back to Traces
+          </Link>
         </div>
       </div>
     );
@@ -50,7 +52,9 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
         <div>
           <p className="text-[11px] uppercase tracking-widest text-secondary">Request Detail</p>
           <h1 className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight break-all">{trace.traceId}</h1>
-          <p className="text-sm text-secondary mt-2">{trace.method} {trace.endpoint}</p>
+          <p className="text-sm text-secondary mt-2">
+            {trace.method} {trace.endpoint}
+          </p>
         </div>
         <div className="text-left sm:text-right">
           <p className="text-3xl sm:text-4xl font-black text-primary font-mono">{trace.latencyMs}ms</p>
@@ -79,7 +83,10 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
                       className="h-3 rounded bg-primary/30 border border-primary/50"
                       style={{ marginLeft: `${Math.min(left, 70)}%`, width: `${Math.max(Math.min(width, 100 - Math.min(left, 70)), 6)}%` }}
                     />
-                    <span className="absolute top-0 text-[10px] font-mono text-secondary" style={{ left: `calc(${Math.min(left, 70)}% + 0.75rem)` }}>
+                    <span
+                      className="absolute top-0 text-[10px] font-mono text-secondary"
+                      style={{ left: `calc(${Math.min(left, 70)}% + 0.75rem)` }}
+                    >
                       {span.durationMs}ms
                     </span>
                   </div>
@@ -88,8 +95,8 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
             })}
           </div>
           <p className="px-5 py-3 border-t border-outline-variant/10 text-[11px] text-secondary">
-            Only the request itself is recorded. Breakdowns into database, cache or downstream calls need
-            distributed tracing (OpenTelemetry), which isn&apos;t supported yet.
+            Only the request itself is recorded. Breakdowns into database, cache or downstream calls need distributed tracing
+            (OpenTelemetry), which isn&apos;t supported yet.
           </p>
         </section>
 
@@ -97,9 +104,16 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
           <div>
             <h2 className="text-xs uppercase tracking-widest text-secondary mb-2">Metadata</h2>
             <div className="space-y-2 text-xs">
-              <p><span className="text-secondary">Status:</span> <span className="text-white font-semibold">{trace.statusCode}</span></p>
-              <p><span className="text-secondary">SDK:</span> <span className="text-white font-semibold">{trace.sdkVersion}</span></p>
-              <p><span className="text-secondary">User Agent:</span> <span className="text-white font-mono break-all">{trace.userAgent || 'unknown'}</span></p>
+              <p>
+                <span className="text-secondary">Status:</span> <span className="text-white font-semibold">{trace.statusCode}</span>
+              </p>
+              <p>
+                <span className="text-secondary">SDK:</span> <span className="text-white font-semibold">{trace.sdkVersion}</span>
+              </p>
+              <p>
+                <span className="text-secondary">User Agent:</span>{' '}
+                <span className="text-white font-mono break-all">{trace.userAgent || 'unknown'}</span>
+              </p>
             </div>
           </div>
           <div>
@@ -109,12 +123,19 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
                 <span className="text-xs text-secondary">No tags</span>
               ) : (
                 trace.tags.map((tag) => (
-                  <span key={tag} className="px-2 py-1 text-[10px] rounded bg-surface-container border border-outline-variant/20 text-secondary">{tag}</span>
+                  <span
+                    key={tag}
+                    className="px-2 py-1 text-[10px] rounded bg-surface-container border border-outline-variant/20 text-secondary"
+                  >
+                    {tag}
+                  </span>
                 ))
               )}
             </div>
           </div>
-          <Link href={ROUTES.dashboard.traces} className="inline-block text-xs font-bold text-primary hover:underline">Back to Trace Explorer</Link>
+          <Link href={ROUTES.dashboard.traces} className="inline-block text-xs font-bold text-primary hover:underline">
+            Back to Trace Explorer
+          </Link>
         </aside>
       </div>
     </div>

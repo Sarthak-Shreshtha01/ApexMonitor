@@ -165,7 +165,8 @@ export function sendWebhook(rawUrl: string, payload: unknown, deps: Partial<Webh
         res.resume(); // discard the body; we only care about the status
         const status = res.statusCode ?? 0;
         if (status >= 200 && status < 300) resolve(status);
-        else reject(new Error(`Webhook responded with HTTP ${status}${status >= 300 && status < 400 ? ' (redirects are not followed)' : ''}`));
+        else
+          reject(new Error(`Webhook responded with HTTP ${status}${status >= 300 && status < 400 ? ' (redirects are not followed)' : ''}`));
       },
     );
     req.on('error', reject);

@@ -76,7 +76,10 @@ export function TracesExplorer() {
         </div>
       </header>
 
-      <form onSubmit={onApply} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_1fr_auto] gap-3 bg-surface-container p-3 rounded-xl border border-outline-variant/20">
+      <form
+        onSubmit={onApply}
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_1fr_auto] gap-3 bg-surface-container p-3 rounded-xl border border-outline-variant/20"
+      >
         <select
           aria-label="Status"
           value={statusClass}
@@ -98,10 +101,7 @@ export function TracesExplorer() {
           placeholder="Search trace id, endpoint, IP"
           className="min-w-0 bg-surface-container-high border border-outline-variant/20 rounded-lg px-3 py-2 text-xs text-white sm:col-span-2 xl:col-span-1"
         />
-        <button
-          type="submit"
-          className="bg-primary text-on-primary px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider"
-        >
+        <button type="submit" className="bg-primary text-on-primary px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider">
           Search
         </button>
       </form>
@@ -122,7 +122,10 @@ export function TracesExplorer() {
                     <p className="text-[10px] uppercase tracking-widest text-secondary">Trace ID</p>
                     <p className="text-xs font-mono text-primary wrap-break-word">{trace.traceId}</p>
                   </div>
-                  <Link href={ROUTES.dashboard.traceDetail(trace.traceId)} className="text-xs font-bold text-primary hover:underline shrink-0">
+                  <Link
+                    href={ROUTES.dashboard.traceDetail(trace.traceId)}
+                    className="text-xs font-bold text-primary hover:underline shrink-0"
+                  >
                     View
                   </Link>
                 </div>
@@ -133,7 +136,9 @@ export function TracesExplorer() {
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-secondary mb-1">Status / Latency</p>
-                    <p className="text-secondary">{trace.statusCode} • {trace.latencyMs}ms</p>
+                    <p className="text-secondary">
+                      {trace.statusCode} • {trace.latencyMs}ms
+                    </p>
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-secondary mb-1">Method</p>
@@ -153,7 +158,10 @@ export function TracesExplorer() {
           <thead className="bg-surface-container-low border-b border-outline-variant/15">
             <tr>
               {['Trace ID', 'Route', 'Method', 'Status', 'Latency', 'Timestamp', 'Action'].map((label) => (
-                <th key={label} className={`px-5 py-4 text-[10px] uppercase tracking-widest text-secondary text-left ${label === 'Action' ? 'text-right' : ''}`}>
+                <th
+                  key={label}
+                  className={`px-5 py-4 text-[10px] uppercase tracking-widest text-secondary text-left ${label === 'Action' ? 'text-right' : ''}`}
+                >
                   {label}
                 </th>
               ))}
@@ -161,11 +169,23 @@ export function TracesExplorer() {
           </thead>
           <tbody>
             {tracesQuery.isLoading ? (
-              <tr><td className="px-5 py-8 text-secondary" colSpan={7}>Loading traces...</td></tr>
+              <tr>
+                <td className="px-5 py-8 text-secondary" colSpan={7}>
+                  Loading traces...
+                </td>
+              </tr>
             ) : tracesQuery.isError ? (
-              <tr><td className="px-5 py-8 text-error" colSpan={7}>Failed to load traces.</td></tr>
+              <tr>
+                <td className="px-5 py-8 text-error" colSpan={7}>
+                  Failed to load traces.
+                </td>
+              </tr>
             ) : traces.length === 0 ? (
-              <tr><td className="px-5 py-8 text-secondary" colSpan={7}>No traces found.</td></tr>
+              <tr>
+                <td className="px-5 py-8 text-secondary" colSpan={7}>
+                  No traces found.
+                </td>
+              </tr>
             ) : (
               traces.map((trace) => (
                 <tr key={trace.traceId} className="border-t border-outline-variant/10 hover:bg-surface-container-high/40">
@@ -186,18 +206,24 @@ export function TracesExplorer() {
           </tbody>
         </table>
         <div className="px-4 sm:px-5 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center">
-          <span className="text-xs text-secondary">Page {page} of {totalPages}</span>
+          <span className="text-xs text-secondary">
+            Page {page} of {totalPages}
+          </span>
           <div className="flex gap-2 self-end sm:self-auto">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
               className="px-3 py-1.5 text-xs border border-outline-variant/20 rounded disabled:opacity-40"
-            >Previous</button>
+            >
+              Previous
+            </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
               className="px-3 py-1.5 text-xs border border-outline-variant/20 rounded disabled:opacity-40"
-            >Next</button>
+            >
+              Next
+            </button>
           </div>
         </div>
       </div>

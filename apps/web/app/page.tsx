@@ -8,7 +8,8 @@ import { PublicNavbar } from '@/shared/layout/PublicNavbar';
 
 export const metadata: Metadata = {
   title: { absolute: 'ApexMonitor: self-hostable API and web monitoring' },
-  description: 'ApexMonitor: request metrics, browser performance (RUM), logs, anomaly insights and alerts for your APIs and web apps, on your own infrastructure.',
+  description:
+    'ApexMonitor: request metrics, browser performance (RUM), logs, anomaly insights and alerts for your APIs and web apps, on your own infrastructure.',
 };
 
 export default function MarketingLandingPage() {

@@ -18,14 +18,9 @@ import { RumWorker } from '@workers/rum.worker';
 async function bootstrap() {
   try {
     console.log('⏳ Bootstrapping ApexMonitor Infrastructure...');
-    
+
     // 1. Connect all infrastructure
-    await Promise.all([
-      connectMongo(),
-      connectPostgres(),
-      connectRedis(),
-      connectRabbitMQ()
-    ]);
+    await Promise.all([connectMongo(), connectPostgres(), connectRedis(), connectRabbitMQ()]);
 
     // 2. Schema must be current before workers or HTTP use the database
     await ensureSchemaUpToDate();
@@ -41,13 +36,8 @@ async function bootstrap() {
     const anomalyWorker = new AnomalyWorker();
     const alertWorker = new AlertWorker();
     const rumWorker = new RumWorker();
-    
-    await Promise.all([
-      rawLogWorker.start(),
-      aggregationWorker.start(),
-      anomalyWorker.start(),
-      rumWorker.start(),
-    ]);
+
+    await Promise.all([rawLogWorker.start(), aggregationWorker.start(), anomalyWorker.start(), rumWorker.start()]);
     alertWorker.start();
     // Delivers alert webhooks and realtime events queued in the outbox (ADR-0006).
     const outboxRelay = new OutboxRelay();
@@ -74,34 +64,55 @@ async function bootstrap() {
       const httpClosed = new Promise<void>((resolve) => server.close(() => resolve()));
       server.closeIdleConnections();
 
-      const result = await runShutdown([
-        { name: 'disconnect websocket clients', run: () => wsService.close() },
-        {
-          name: 'finish in-flight HTTP requests',
-          run: async () => {
-            const done = await Promise.race([httpClosed.then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 10_000))]);
-            if (!done) {
-              server.closeAllConnections(); // stragglers after 10 s are cut off
-              await httpClosed;
-            }
+      const result = await runShutdown(
+        [
+          { name: 'disconnect websocket clients', run: () => wsService.close() },
+          {
+            name: 'finish in-flight HTTP requests',
+            run: async () => {
+              const done = await Promise.race([httpClosed.then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 10_000))]);
+              if (!done) {
+                server.closeAllConnections(); // stragglers after 10 s are cut off
+                await httpClosed;
+              }
+            },
           },
-        },
-        { name: 'stop alert evaluation', run: async () => { alertWorker.stop(); await waitUntil(() => !alertWorker.isBusy(), 10_000); } },
-        // Undelivered rows stay in the outbox; another replica (or the next start) delivers them.
-        { name: 'stop outbox relay', run: async () => { outboxRelay.stop(); await waitUntil(() => !outboxRelay.isBusy(), 10_000); } },
-        { name: 'drain queue consumers', run: async () => { if (!(await stopConsuming(10_000))) throw new Error(`${inFlightMessages()} message(s) still in flight; they will be redelivered`); } },
-        { name: 'close RabbitMQ', run: closeRabbitMQ },
-        { name: 'stop event bridge', run: () => eventBus.disconnectBridge() },
-        { name: 'close MongoDB', run: closeMongo },
-        { name: 'close PostgreSQL', run: closePostgres },
-        { name: 'close Redis', run: closeRedis },
-      ], config.SHUTDOWN_TIMEOUT_MS, (line) => console.log(`[shutdown] ${line}`));
+          {
+            name: 'stop alert evaluation',
+            run: async () => {
+              alertWorker.stop();
+              await waitUntil(() => !alertWorker.isBusy(), 10_000);
+            },
+          },
+          // Undelivered rows stay in the outbox; another replica (or the next start) delivers them.
+          {
+            name: 'stop outbox relay',
+            run: async () => {
+              outboxRelay.stop();
+              await waitUntil(() => !outboxRelay.isBusy(), 10_000);
+            },
+          },
+          {
+            name: 'drain queue consumers',
+            run: async () => {
+              if (!(await stopConsuming(10_000)))
+                throw new Error(`${inFlightMessages()} message(s) still in flight; they will be redelivered`);
+            },
+          },
+          { name: 'close RabbitMQ', run: closeRabbitMQ },
+          { name: 'stop event bridge', run: () => eventBus.disconnectBridge() },
+          { name: 'close MongoDB', run: closeMongo },
+          { name: 'close PostgreSQL', run: closePostgres },
+          { name: 'close Redis', run: closeRedis },
+        ],
+        config.SHUTDOWN_TIMEOUT_MS,
+        (line) => console.log(`[shutdown] ${line}`),
+      );
 
       process.exit(result.timedOut || result.failed.length > 0 ? 1 : 0);
     };
     process.once('SIGTERM', () => void shutdown('SIGTERM'));
     process.once('SIGINT', () => void shutdown('SIGINT'));
-
   } catch (error) {
     console.error('❌ Bootstrap failed:', error);
     process.exit(1);

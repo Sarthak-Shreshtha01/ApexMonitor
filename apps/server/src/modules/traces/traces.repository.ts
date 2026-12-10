@@ -42,11 +42,7 @@ export class TracesRepository {
     const skip = (query.page - 1) * query.limit;
 
     const [rows, total] = await Promise.all([
-      ApiLog.find(match)
-        .sort({ timestamp: -1 })
-        .skip(skip)
-        .limit(query.limit)
-        .lean<IApiLog[]>(),
+      ApiLog.find(match).sort({ timestamp: -1 }).skip(skip).limit(query.limit).lean<IApiLog[]>(),
       ApiLog.countDocuments(match),
     ]);
 

@@ -5,7 +5,8 @@ import { BellRing, CheckCircle2, PauseCircle, Trash2 } from 'lucide-react';
 import { AlertRule, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
 function stateBadge(rule: AlertRule) {
-  if (!rule.isActive) return { text: 'Paused', icon: PauseCircle, className: 'text-secondary bg-surface-container-high border-outline-variant/30' };
+  if (!rule.isActive)
+    return { text: 'Paused', icon: PauseCircle, className: 'text-secondary bg-surface-container-high border-outline-variant/30' };
   if (rule.state === 'firing') return { text: 'Firing', icon: BellRing, className: 'text-error bg-error/10 border-error/30' };
   return { text: 'OK', icon: CheckCircle2, className: 'text-success bg-success/10 border-success/30' };
 }
@@ -49,7 +50,9 @@ export function AlertRulesList({ projectId }: { projectId: string }) {
           const unit = CONDITION_LABELS[rule.conditionType].unit;
           return (
             <div key={rule.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-              <span className={`inline-flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-[10px] font-bold uppercase tracking-wider ${badge.className}`}>
+              <span
+                className={`inline-flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-[10px] font-bold uppercase tracking-wider ${badge.className}`}
+              >
                 <Icon className="w-3 h-3" /> {badge.text}
               </span>
               <div className="min-w-0 flex-1">
@@ -87,7 +90,11 @@ export function AlertRulesList({ projectId }: { projectId: string }) {
           );
         })}
       </div>
-      {actionError && <p className="text-xs text-error" role="alert">{alertsErrorMessage(actionError)}</p>}
+      {actionError && (
+        <p className="text-xs text-error" role="alert">
+          {alertsErrorMessage(actionError)}
+        </p>
+      )}
     </div>
   );
 }

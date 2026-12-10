@@ -16,9 +16,21 @@ router.get(SERVER_ENDPOINTS.users.me, requireAuth, asyncHandler(controller.getPr
 router.patch(SERVER_ENDPOINTS.users.me, requireAuth, asyncHandler(controller.updateProfile));
 
 // Deprecated aliases (ADR-0007): one implementation each, under /auth and /projects.
-router.post(SERVER_ENDPOINTS.users.register, deprecatedAlias(() => '/auth/register'), asyncHandler(controller.register));
-router.post(SERVER_ENDPOINTS.users.login, deprecatedAlias(() => '/auth/login'), asyncHandler(auth.login));
-router.post(SERVER_ENDPOINTS.users.logout, deprecatedAlias(() => '/auth/logout'), asyncHandler(auth.logout));
+router.post(
+  SERVER_ENDPOINTS.users.register,
+  deprecatedAlias(() => '/auth/register'),
+  asyncHandler(controller.register),
+);
+router.post(
+  SERVER_ENDPOINTS.users.login,
+  deprecatedAlias(() => '/auth/login'),
+  asyncHandler(auth.login),
+);
+router.post(
+  SERVER_ENDPOINTS.users.logout,
+  deprecatedAlias(() => '/auth/logout'),
+  asyncHandler(auth.logout),
+);
 mountMemberRoutes(router, SERVER_ENDPOINTS.users, [deprecatedAlias((req) => `/projects${req.path}`)]);
 
 export { router as userRouter };

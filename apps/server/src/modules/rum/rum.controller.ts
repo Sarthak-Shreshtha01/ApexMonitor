@@ -66,7 +66,7 @@ export class RumController {
     req: Request,
     res: Response,
     next: NextFunction,
-    action: (userId: string, query: ReturnType<typeof RumQueryDto.parse>) => Promise<unknown>
+    action: (userId: string, query: ReturnType<typeof RumQueryDto.parse>) => Promise<unknown>,
   ): Promise<void> {
     try {
       const userId = req.user?.id;
@@ -98,10 +98,7 @@ export class RumController {
   }
 
   private resolveCountry(req: Request): string {
-    const candidate =
-      req.headers['cf-ipcountry'] ||
-      req.headers['x-vercel-ip-country'] ||
-      req.headers['x-country-code'];
+    const candidate = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'];
 
     if (typeof candidate === 'string' && candidate.trim().length > 0) {
       return candidate.trim().toUpperCase().slice(0, 2);
@@ -111,10 +108,7 @@ export class RumController {
   }
 
   private resolveRegion(req: Request): string {
-    const candidate =
-      req.headers['x-vercel-ip-country-region'] ||
-      req.headers['x-region-code'] ||
-      req.headers['cf-region'];
+    const candidate = req.headers['x-vercel-ip-country-region'] || req.headers['x-region-code'] || req.headers['cf-region'];
 
     if (typeof candidate === 'string' && candidate.trim().length > 0) {
       return candidate.trim().toUpperCase().slice(0, 16);

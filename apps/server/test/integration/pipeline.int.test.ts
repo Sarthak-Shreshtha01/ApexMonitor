@@ -20,12 +20,20 @@ describe('ingest → workers → query APIs (real stack)', () => {
       logEntry({ endpoint: '/orders/1002', method: 'GET', statusCode: 200, latencyMs: 300, timestamp: inHour(2) }),
       logEntry({ endpoint: '/orders/1003', method: 'GET', statusCode: 500, latencyMs: 2500, timestamp: inHour(3) }),
       logEntry({ endpoint: '/orders', method: 'POST', statusCode: 201, latencyMs: 700, timestamp: inHour(4) }),
-      logEntry({ endpoint: '/users/9f8e7d6c-1a2b-4c3d-8e9f-0123456789ab', method: 'DELETE', statusCode: 404, latencyMs: 40, timestamp: inHour(5) }),
+      logEntry({
+        endpoint: '/users/9f8e7d6c-1a2b-4c3d-8e9f-0123456789ab',
+        method: 'DELETE',
+        statusCode: 404,
+        latencyMs: 40,
+        timestamp: inHour(5),
+      }),
     ];
     const res = await api('POST', '/api/v1/ingest', { apiKey: key, body: { sdkVersion: '1.2.3', logs } });
     expect(res.status).toBe(202);
     await waitFor(async () => (await mongoCount('api_logs', { projectId: t.projectId })) === 5, { label: '5 raw logs' });
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id = $1', [t.projectId])).length === 3, { label: '3 aggregate rows' });
+    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id = $1', [t.projectId])).length === 3, {
+      label: '3 aggregate rows',
+    });
   });
 
   it('raw logs are normalised, IP-hashed and tagged with the SDK version', async () => {
@@ -37,7 +45,10 @@ describe('ingest → workers → query APIs (real stack)', () => {
   });
 
   it('hourly_metrics holds counts, errors and Apdex buckets per endpoint+method', async () => {
-    const rows = await pgQuery('SELECT endpoint, method, request_count, error_count, satisfied_count, tolerating_count, frustrated_count, hour_bucket FROM hourly_metrics WHERE project_id = $1 ORDER BY endpoint, method', [t.projectId]);
+    const rows = await pgQuery(
+      'SELECT endpoint, method, request_count, error_count, satisfied_count, tolerating_count, frustrated_count, hour_bucket FROM hourly_metrics WHERE project_id = $1 ORDER BY endpoint, method',
+      [t.projectId],
+    );
     const get = rows.find((r: any) => r.endpoint === '/orders/:id' && r.method === 'GET');
     // Apdex T=500ms: 100ms and 300ms satisfied, the 2500ms/500 error frustrated (errors are always frustrated).
     expect(get).toMatchObject({ request_count: 3, error_count: 1, satisfied_count: 2, tolerating_count: 0, frustrated_count: 1 });
@@ -78,9 +89,7 @@ describe('ingest → workers → query APIs (real stack)', () => {
   it('GET /metrics/operations reports SDK versions as such, not as made-up "nodes" (KI-43)', async () => {
     const ops = await api('GET', `/api/v1/metrics/operations?projectId=${t.projectId}`, { token: t.accessToken });
     expect(ops.body.data).not.toHaveProperty('nodes');
-    expect(ops.body.data.sdkVersions).toEqual([
-      { version: '1.2.3', requests: 5, errorRate: 40, avgLatency: expect.any(Number) },
-    ]);
+    expect(ops.body.data.sdkVersions).toEqual([{ version: '1.2.3', requests: 5, errorRate: 40, avgLatency: expect.any(Number) }]);
   });
 
   it('GET /logs filters by status class, method, endpoint and search, and paginates', async () => {
@@ -126,7 +135,9 @@ describe('ingest → workers → query APIs (real stack)', () => {
     const first = await api('POST', '/api/v1/ingest', { apiKey: key, body, headers });
     const second = await api('POST', '/api/v1/ingest', { apiKey: key, body, headers });
     expect(second.body.data.batchId).toBe(first.body.data.batchId);
-    await waitFor(async () => (await mongoCount('api_logs', { projectId: t.projectId, endpoint: '/idempotent' })) === 1, { label: 'one idempotent log' });
+    await waitFor(async () => (await mongoCount('api_logs', { projectId: t.projectId, endpoint: '/idempotent' })) === 1, {
+      label: 'one idempotent log',
+    });
     await new Promise((r) => setTimeout(r, 500));
     expect(await mongoCount('api_logs', { projectId: t.projectId, endpoint: '/idempotent' })).toBe(1);
   });
@@ -149,13 +160,18 @@ describe('ingest → workers → query APIs (real stack)', () => {
     const endpoint = `/spiky/${uniq()}`;
     const ago = (minutes: number, i: number) => new Date(Date.now() - minutes * 60_000 + i * 100).toISOString();
     // Ten minutes of normal traffic (by request timestamp, not by batch), then a slow current minute.
-    const baseline = Array.from({ length: 10 }, (_, m) => [20, 22, 21, 23, 20].map((latencyMs, i) => logEntry({ endpoint, latencyMs, timestamp: ago(m + 1, i) }))).flat();
+    const baseline = Array.from({ length: 10 }, (_, m) =>
+      [20, 22, 21, 23, 20].map((latencyMs, i) => logEntry({ endpoint, latencyMs, timestamp: ago(m + 1, i) })),
+    ).flat();
     const spike = Array.from({ length: 5 }, (_, i) => logEntry({ endpoint, latencyMs: 9000, timestamp: ago(0, i) }));
     expect((await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [...baseline, ...spike] } })).status).toBe(202);
-    const insight = await waitFor(async () => {
-      const res = await api('GET', `/api/v1/insights?projectId=${t.projectId}&limit=50`, { token: t.accessToken });
-      return res.body.data.insights.find((i: any) => i.endpoint === endpoint);
-    }, { label: 'latency_spike insight' });
+    const insight = await waitFor(
+      async () => {
+        const res = await api('GET', `/api/v1/insights?projectId=${t.projectId}&limit=50`, { token: t.accessToken });
+        return res.body.data.insights.find((i: any) => i.endpoint === endpoint);
+      },
+      { label: 'latency_spike insight' },
+    );
     expect(insight).toMatchObject({ type: 'latency_spike', severity: 'warning', projectId: t.projectId });
     expect(insight.message).toContain(`GET ${endpoint}`);
   });
@@ -163,11 +179,19 @@ describe('ingest → workers → query APIs (real stack)', () => {
   it('merging batches into the same hour keeps a request-weighted average latency (KI-8)', async () => {
     const endpoint = `/weighted/${uniq()}`;
     // Batch 1: 3 requests at 100ms. Batch 2: 1 request at 500ms. True mean = 200ms.
-    await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [100, 100, 100].map((l) => logEntry({ endpoint, latencyMs: l, timestamp: inHour(10) })) } });
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint])).length === 1);
+    await api('POST', '/api/v1/ingest', {
+      apiKey: key,
+      body: { logs: [100, 100, 100].map((l) => logEntry({ endpoint, latencyMs: l, timestamp: inHour(10) })) },
+    });
+    await waitFor(
+      async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint])).length === 1,
+    );
     await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [logEntry({ endpoint, latencyMs: 500, timestamp: inHour(11) })] } });
     const row = await waitFor(async () => {
-      const [r] = await pgQuery('SELECT request_count, avg_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint]);
+      const [r] = await pgQuery('SELECT request_count, avg_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [
+        t.projectId,
+        endpoint,
+      ]);
       return r?.request_count === 4 ? r : undefined;
     });
     expect(row.avg_ms).toBe(200);
@@ -176,10 +200,18 @@ describe('ingest → workers → query APIs (real stack)', () => {
   it('merged p50 reflects all requests in the hour, not only the first batch (KI-8)', async () => {
     const endpoint = `/p50/${uniq()}`;
     await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [logEntry({ endpoint, latencyMs: 10, timestamp: inHour(20) })] } });
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint])).length === 1);
-    await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [1000, 1000, 1000].map((l) => logEntry({ endpoint, latencyMs: l, timestamp: inHour(21) })) } });
+    await waitFor(
+      async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint])).length === 1,
+    );
+    await api('POST', '/api/v1/ingest', {
+      apiKey: key,
+      body: { logs: [1000, 1000, 1000].map((l) => logEntry({ endpoint, latencyMs: l, timestamp: inHour(21) })) },
+    });
     const row = await waitFor(async () => {
-      const [r] = await pgQuery('SELECT request_count, p50_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint]);
+      const [r] = await pgQuery('SELECT request_count, p50_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [
+        t.projectId,
+        endpoint,
+      ]);
       return r?.request_count === 4 ? r : undefined;
     });
     expect(row.p50_ms).toBe(1000);
@@ -190,7 +222,7 @@ describe('ingest → workers → query APIs (real stack)', () => {
     const endpoint = `/accuracy/${uniq()}`;
     // Deterministic, skewed latencies: mostly fast with a long tail.
     let seed = 42;
-    const rand = () => ((seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) / 2 ** 31);
+    const rand = () => (seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) / 2 ** 31;
     const all: number[] = [];
     for (let batch = 0; batch < 4; batch++) {
       const latencies = Array.from({ length: 60 }, () => Math.round(20 + 2000 * rand() ** 4));
@@ -201,16 +233,26 @@ describe('ingest → workers → query APIs (real stack)', () => {
       });
       expect(res.status).toBe(202);
     }
-    const row = await waitFor(async () => {
-      const [r] = await pgQuery('SELECT request_count, avg_ms, p50_ms, p95_ms, p99_ms, latency_min_ms, latency_max_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2', [t.projectId, endpoint]);
-      return r?.request_count === all.length ? r : undefined;
-    }, { label: '240 merged requests' });
+    const row = await waitFor(
+      async () => {
+        const [r] = await pgQuery(
+          'SELECT request_count, avg_ms, p50_ms, p95_ms, p99_ms, latency_min_ms, latency_max_ms FROM hourly_metrics WHERE project_id=$1 AND endpoint=$2',
+          [t.projectId, endpoint],
+        );
+        return r?.request_count === all.length ? r : undefined;
+      },
+      { label: '240 merged requests' },
+    );
     const sorted = [...all].sort((a, b) => a - b);
     const exact = (p: number) => computePercentile(sorted, p);
     expect(row.avg_ms).toBeCloseTo(all.reduce((a, b) => a + b, 0) / all.length, 6);
     expect(row.latency_min_ms).toBe(sorted[0]);
     expect(row.latency_max_ms).toBe(sorted.at(-1));
-    for (const [col, p] of [['p50_ms', 50], ['p95_ms', 95], ['p99_ms', 99]] as const) {
+    for (const [col, p] of [
+      ['p50_ms', 50],
+      ['p95_ms', 95],
+      ['p99_ms', 99],
+    ] as const) {
       expect(Math.abs(row[col] - exact(p)) / exact(p), `${col}: ${row[col]} vs exact ${exact(p)}`).toBeLessThan(0.06);
     }
   });
@@ -225,9 +267,13 @@ describe('ingest → workers → query APIs (real stack)', () => {
       logEntry({ endpoint: '/slow', latencyMs: 1000, timestamp: inHour(9) }),
     ];
     expect((await api('POST', '/api/v1/ingest', { apiKey: ownKey, body: { logs } })).status).toBe(202);
-    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1', [tenant.projectId])).length === 2, { label: 'two rows' });
+    await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id=$1', [tenant.projectId])).length === 2, {
+      label: 'two rows',
+    });
 
-    const overview = await api('GET', `/api/v1/metrics/overview?projectId=${tenant.projectId}&timeframe=24h`, { token: tenant.accessToken });
+    const overview = await api('GET', `/api/v1/metrics/overview?projectId=${tenant.projectId}&timeframe=24h`, {
+      token: tenant.accessToken,
+    });
     expect(overview.body.data.summary).toMatchObject({ totalRequests: 10, avgLatency: 190, p99Latency: 1000 });
     const latency = await api('GET', `/api/v1/metrics/latency?projectId=${tenant.projectId}`, { token: tenant.accessToken });
     expect(latency.status).toBe(200);

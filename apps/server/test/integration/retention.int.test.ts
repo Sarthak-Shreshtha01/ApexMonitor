@@ -29,7 +29,10 @@ describe('data retention (real stack)', () => {
   it('every project records the retention that is actually enforced', async () => {
     const created = await api('POST', '/api/v1/projects', { token: t.accessToken, body: { name: 'Second project' } });
     expect(created.status).toBe(201);
-    const rows = await pgQuery('SELECT p.log_retention_days FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1', [t.userId]);
+    const rows = await pgQuery(
+      'SELECT p.log_retention_days FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1',
+      [t.userId],
+    );
     expect(rows).toHaveLength(2);
     expect(rows.every((r: any) => r.log_retention_days === LOG_RETENTION_DAYS)).toBe(true);
   });
@@ -41,7 +44,10 @@ describe('data retention (real stack)', () => {
       const free = await api('GET', '/api/v1/projects', { token: t.accessToken });
       expect(free.body.data.projects[0]).toMatchObject({ plan: 'free', rateLimitRpm: 1234 });
 
-      await pgQuery(`INSERT INTO subscriptions (user_id, plan_tier) VALUES ($1, 'PRO') ON CONFLICT (user_id) DO UPDATE SET plan_tier = 'PRO'`, [t.userId]);
+      await pgQuery(
+        `INSERT INTO subscriptions (user_id, plan_tier) VALUES ($1, 'PRO') ON CONFLICT (user_id) DO UPDATE SET plan_tier = 'PRO'`,
+        [t.userId],
+      );
       const pro = await api('GET', '/api/v1/projects', { token: t.accessToken });
       expect(pro.body.data.projects[0]).toMatchObject({ plan: 'pro', rateLimitRpm: 12340 });
     } finally {

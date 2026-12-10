@@ -59,7 +59,10 @@ async function resetRabbitVhost() {
   const auth = `Basic ${Buffer.from(`${testUrls.rabbitUser}:${testUrls.rabbitPass}`).toString('base64')}`;
   const vhost = encodeURIComponent(TEST_DB);
   const api = (p: string, init: RequestInit = {}) =>
-    fetch(`${testUrls.rabbitMgmt}/api${p}`, { ...init, headers: { authorization: auth, 'content-type': 'application/json', ...(init.headers ?? {}) } });
+    fetch(`${testUrls.rabbitMgmt}/api${p}`, {
+      ...init,
+      headers: { authorization: auth, 'content-type': 'application/json', ...(init.headers ?? {}) },
+    });
   try {
     await api(`/vhosts/${vhost}`, { method: 'DELETE' });
     const created = await api(`/vhosts/${vhost}`, { method: 'PUT' });

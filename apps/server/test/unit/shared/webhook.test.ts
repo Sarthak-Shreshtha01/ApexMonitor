@@ -1,13 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type dns from 'node:dns';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  UnsafeWebhookError,
-  assertSafeWebhookUrl,
-  guardedLookup,
-  isBlockedAddress,
-  sendWebhook,
-} from '@shared/net/webhook';
+import { UnsafeWebhookError, assertSafeWebhookUrl, guardedLookup, isBlockedAddress, sendWebhook } from '@shared/net/webhook';
 
 type Addr = dns.LookupAddress;
 
@@ -21,8 +15,11 @@ const fakeDns = (addresses: Addr[] | Error) =>
 /** Runs a guarded lookup and returns what the socket would receive. */
 function resolveVia(addresses: Addr[] | Error, all = false) {
   return new Promise<{ err: Error | null; result: unknown[] }>((resolve) => {
-    guardedLookup(fakeDns(addresses))('hooks.example', { all } as dns.LookupOptions, ((err: Error | null, ...result: unknown[]) =>
-      resolve({ err, result })) as never);
+    guardedLookup(fakeDns(addresses))(
+      'hooks.example',
+      { all } as dns.LookupOptions,
+      ((err: Error | null, ...result: unknown[]) => resolve({ err, result })) as never,
+    );
   });
 }
 
@@ -49,10 +46,31 @@ function fakeRequest(status: number, dnsAnswer: Addr[] = [{ address: '93.184.216
 
 describe('isBlockedAddress', () => {
   it.each([
-    '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.255', '192.168.1.1',
-    '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '198.18.0.1',
-    '::1', '::', 'fe80::1', 'fd00::1', 'fc00::1', 'ff02::1', '64:ff9b::a00:1', '2002:a00:1::',
-    '::ffff:127.0.0.1', '::ffff:a00:1', '::ffff:a9fe:a9fe', 'not-an-ip', '',
+    '127.0.0.1',
+    '127.255.255.254',
+    '10.0.0.1',
+    '172.16.0.1',
+    '172.31.255.255',
+    '192.168.1.1',
+    '169.254.169.254',
+    '100.64.0.1',
+    '0.0.0.0',
+    '224.0.0.1',
+    '255.255.255.255',
+    '198.18.0.1',
+    '::1',
+    '::',
+    'fe80::1',
+    'fd00::1',
+    'fc00::1',
+    'ff02::1',
+    '64:ff9b::a00:1',
+    '2002:a00:1::',
+    '::ffff:127.0.0.1',
+    '::ffff:a00:1',
+    '::ffff:a9fe:a9fe',
+    'not-an-ip',
+    '',
   ])('blocks %s', (ip) => {
     expect(isBlockedAddress(ip)).toBe(true);
   });
@@ -93,13 +111,22 @@ describe('guardedLookup', () => {
   it('passes public addresses through in both callback shapes', async () => {
     const single = await resolveVia([{ address: '93.184.216.34', family: 4 }]);
     expect(single).toEqual({ err: null, result: ['93.184.216.34', 4] });
-    const all = await resolveVia([{ address: '93.184.216.34', family: 4 }, { address: '2606:4700::1', family: 6 }], true);
+    const all = await resolveVia(
+      [
+        { address: '93.184.216.34', family: 4 },
+        { address: '2606:4700::1', family: 6 },
+      ],
+      true,
+    );
     expect(all.err).toBeNull();
     expect(all.result[0]).toHaveLength(2);
   });
 
   it('fails when any resolved address is internal (DNS rebinding / split answers)', async () => {
-    const { err } = await resolveVia([{ address: '93.184.216.34', family: 4 }, { address: '10.0.0.5', family: 4 }]);
+    const { err } = await resolveVia([
+      { address: '93.184.216.34', family: 4 },
+      { address: '10.0.0.5', family: 4 },
+    ]);
     expect(err).toBeInstanceOf(UnsafeWebhookError);
     expect((await resolveVia([{ address: '127.0.0.1', family: 4 }])).err).toBeInstanceOf(UnsafeWebhookError);
   });
@@ -126,7 +153,11 @@ describe('sendWebhook', () => {
 
   it('sends extra headers, which cannot replace the fixed ones (ADR-0006 event id)', async () => {
     const fake = fakeRequest(200);
-    await sendWebhook('https://hooks.example/x', { a: 1 }, { ...fake, headers: { 'x-apexmonitor-event-id': '41', 'content-type': 'text/plain' } });
+    await sendWebhook(
+      'https://hooks.example/x',
+      { a: 1 },
+      { ...fake, headers: { 'x-apexmonitor-event-id': '41', 'content-type': 'text/plain' } },
+    );
     const [{ options }] = fake.calls;
     expect(options.headers['x-apexmonitor-event-id']).toBe('41');
     expect(options.headers['content-type']).toBe('application/json');

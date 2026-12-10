@@ -14,17 +14,14 @@ type GeoIpLeafletMapProps = {
   title?: string;
 };
 
-const GeoIpLeafletMapClient = dynamic(
-  () => import('./GeoIpLeafletMapClient').then((module) => module.GeoIpLeafletMapClient),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-44 sm:h-52 w-full rounded border border-white/10 bg-[#0A0A0A] grid place-items-center text-[10px] font-mono text-zinc-400">
-        Loading IP map...
-      </div>
-    ),
-  }
-);
+const GeoIpLeafletMapClient = dynamic(() => import('./GeoIpLeafletMapClient').then((module) => module.GeoIpLeafletMapClient), {
+  ssr: false,
+  loading: () => (
+    <div className="h-44 sm:h-52 w-full rounded border border-white/10 bg-[#0A0A0A] grid place-items-center text-[10px] font-mono text-zinc-400">
+      Loading IP map...
+    </div>
+  ),
+});
 
 export function GeoIpLeafletMap(props: GeoIpLeafletMapProps) {
   return <GeoIpLeafletMapClient {...props} />;

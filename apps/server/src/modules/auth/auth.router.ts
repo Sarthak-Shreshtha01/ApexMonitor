@@ -25,7 +25,19 @@ router.post(SERVER_ENDPOINTS.auth.oauthExchange, asyncHandler(controller.oauthEx
 
 // Deprecated aliases (ADR-0007), served by the keys module.
 const owner = requireProjectAccess({ source: 'body', requireOwner: true });
-router.post(SERVER_ENDPOINTS.auth.keys, deprecatedAlias(() => '/keys'), requireAuth, owner, asyncHandler(keys.createLegacy));
-router.post(SERVER_ENDPOINTS.auth.rumKeys, deprecatedAlias(() => '/keys/rum'), requireAuth, owner, asyncHandler(keys.createRum));
+router.post(
+  SERVER_ENDPOINTS.auth.keys,
+  deprecatedAlias(() => '/keys'),
+  requireAuth,
+  owner,
+  asyncHandler(keys.createLegacy),
+);
+router.post(
+  SERVER_ENDPOINTS.auth.rumKeys,
+  deprecatedAlias(() => '/keys/rum'),
+  requireAuth,
+  owner,
+  asyncHandler(keys.createRum),
+);
 
 export { router as authRouter };

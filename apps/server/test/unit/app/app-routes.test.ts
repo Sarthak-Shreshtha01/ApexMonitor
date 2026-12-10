@@ -102,10 +102,13 @@ describe('createApp route table', () => {
     expect(res.status).toBe(401);
   });
 
-  it.each(ROUTES.filter(([, , a]) => a === 'apiKey' || a === 'rumKey'))('%s %s → 401 without a key, even with a JWT', async (method, url) => {
-    const res = await call(method, url).set('authorization', access).send({});
-    expect(res.status).toBe(401);
-  });
+  it.each(ROUTES.filter(([, , a]) => a === 'apiKey' || a === 'rumKey'))(
+    '%s %s → 401 without a key, even with a JWT',
+    async (method, url) => {
+      const res = await call(method, url).set('authorization', access).send({});
+      expect(res.status).toBe(401);
+    },
+  );
 
   it('unknown routes → 404 envelope with request id', async () => {
     const res = await request(app).get('/api/v1/nope').set('x-request-id', 'rid-123');
@@ -134,17 +137,26 @@ describe('createApp route table', () => {
     for (const url of ['/api/v1/auth/login', `/api/v1/users/${P}/members`, '/api/v1/billing/webhook/phonepe']) {
       statuses[url] = (await request(app).post(url).set('authorization', access)).status;
     }
-    expect(Object.values(statuses).every((s) => s < 500), JSON.stringify(statuses)).toBe(true);
+    expect(
+      Object.values(statuses).every((s) => s < 500),
+      JSON.stringify(statuses),
+    ).toBe(true);
   });
 
   it('refuses JSON bodies over 2 MB (never reaches the handler)', async () => {
-    const res = await request(app).post('/api/v1/users/register').set('content-type', 'application/json').send(`{"email":"${'a'.repeat(2.1 * 1024 * 1024)}"}`);
+    const res = await request(app)
+      .post('/api/v1/users/register')
+      .set('content-type', 'application/json')
+      .send(`{"email":"${'a'.repeat(2.1 * 1024 * 1024)}"}`);
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.body.error).not.toBe('EMAIL_IN_USE');
   });
 
   it('body-parser errors keep their status: 413 for > 2 MB, in the error envelope (KI-39)', async () => {
-    const res = await request(app).post('/api/v1/users/login').set('content-type', 'application/json').send(`{"x":"${'a'.repeat(2.1 * 1024 * 1024)}"}`);
+    const res = await request(app)
+      .post('/api/v1/users/login')
+      .set('content-type', 'application/json')
+      .send(`{"x":"${'a'.repeat(2.1 * 1024 * 1024)}"}`);
     expect(res.status).toBe(413);
     expect(res.body).toMatchObject({ error: 'PAYLOAD_TOO_LARGE', requestId: expect.any(String) });
   });
@@ -164,7 +176,12 @@ describe('createApp route table', () => {
   });
 
   it('login validates its body: missing or malformed fields are 400, never a 500 (KI-39)', async () => {
-    for (const body of [{}, { email: 'not-an-email', password: 'x' }, { email: 'a@b.co' }, { email: 'a@b.co', password: 'p'.repeat(201) }]) {
+    for (const body of [
+      {},
+      { email: 'not-an-email', password: 'x' },
+      { email: 'a@b.co' },
+      { email: 'a@b.co', password: 'p'.repeat(201) },
+    ]) {
       const res = await request(app).post('/api/v1/auth/login').send(body);
       expect(res.status, JSON.stringify(body).slice(0, 60)).toBe(400);
       expect(res.body.error).toBe('VALIDATION_ERROR');

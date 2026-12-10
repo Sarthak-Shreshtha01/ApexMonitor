@@ -39,16 +39,16 @@ export class PhonePeUtils {
       merchantId,
       merchantTransactionId,
       merchantUserId: PhonePeUtils.merchantUserIdFor(userId),
-      amount: amountInPaise, 
+      amount: amountInPaise,
       redirectUrl: redirectUrl,
       redirectMode: 'REDIRECT',
       callbackUrl: `${config.API_BASE_URL}/api/v1/billing/webhook/phonepe`,
       mobileNumber: '9999999999',
-      paymentInstrument: { type: 'PAY_PAGE' }
+      paymentInstrument: { type: 'PAY_PAGE' },
     };
 
     const base64Payload = Buffer.from(JSON.stringify(payload)).toString('base64');
-    
+
     // Generate X-VERIFY Checksum
     const stringToHash = base64Payload + '/pg/v1/pay' + saltKey;
     const sha256 = crypto.createHash('sha256').update(stringToHash).digest('hex');
@@ -59,7 +59,10 @@ export class PhonePeUtils {
 
   static verifyWebhookSignature(base64Response: string, xVerifyHeader: string): boolean {
     const { saltKey, saltIndex } = credentials();
-    const expectedSha256 = crypto.createHash('sha256').update(base64Response + saltKey).digest('hex');
+    const expectedSha256 = crypto
+      .createHash('sha256')
+      .update(base64Response + saltKey)
+      .digest('hex');
     const expected = Buffer.from(`${expectedSha256}###${saltIndex}`);
     const given = Buffer.from(String(xVerifyHeader));
     // constant-time comparison so the signature can't be guessed byte by byte

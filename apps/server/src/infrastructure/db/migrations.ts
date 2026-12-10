@@ -64,7 +64,10 @@ export function defaultMigrationsDir(from = __dirname): string {
 }
 
 export function loadMigrationFiles(dir = defaultMigrationsDir()): MigrationFile[] {
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
   const seen = new Set<string>();
   return files.map((name) => {
     const match = FILE_PATTERN.exec(name);
@@ -103,12 +106,18 @@ export async function migrationStatus(db: Queryable, files = loadMigrationFiles(
  * Applies all pending migrations in order, each in its own transaction. Returns the names
  * applied. Stops at the first failure (that file is rolled back; earlier ones stay).
  */
-export async function runMigrations(db: Queryable, files = loadMigrationFiles(), log: (line: string) => void = () => undefined): Promise<string[]> {
+export async function runMigrations(
+  db: Queryable,
+  files = loadMigrationFiles(),
+  log: (line: string) => void = () => undefined,
+): Promise<string[]> {
   await db.query('SELECT pg_advisory_lock($1)', [LOCK_ID]);
   try {
     const status = await migrationStatus(db, files); // re-read under the lock
     for (const m of status.modified) {
-      log(`⚠️  ${m.name} changed after it was applied (recorded ${m.recorded.slice(0, 12)}…, now ${m.current.slice(0, 12)}…). Add a new migration instead of editing applied ones.`);
+      log(
+        `⚠️  ${m.name} changed after it was applied (recorded ${m.recorded.slice(0, 12)}…, now ${m.current.slice(0, 12)}…). Add a new migration instead of editing applied ones.`,
+      );
     }
     const applied: string[] = [];
     for (const file of status.pending) {
@@ -116,7 +125,11 @@ export async function runMigrations(db: Queryable, files = loadMigrationFiles(),
       await db.query('BEGIN');
       try {
         await db.query(file.sql);
-        await db.query(`INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)`, [file.version, file.name, file.checksum]);
+        await db.query(`INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)`, [
+          file.version,
+          file.name,
+          file.checksum,
+        ]);
         await db.query('COMMIT');
       } catch (error) {
         await db.query('ROLLBACK').catch(() => undefined);

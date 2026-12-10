@@ -45,7 +45,9 @@ const EDITABLE: Array<[keyof UpdateAlertRuleInput, string]> = [
 ];
 
 export class AlertsRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   // ---------------------------------------------------------------- rules (CRUD)
 
@@ -66,8 +68,15 @@ export class AlertsRepository {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
-        input.projectId, input.name, input.conditionType, input.threshold, input.windowMinutes,
-        input.endpointFilter ?? null, input.notifyWebhook ?? null, input.notifyEmail ?? null, input.isActive,
+        input.projectId,
+        input.name,
+        input.conditionType,
+        input.threshold,
+        input.windowMinutes,
+        input.endpointFilter ?? null,
+        input.notifyWebhook ?? null,
+        input.notifyEmail ?? null,
+        input.isActive,
       ],
     );
     return normalizeRule(rows[0]);
@@ -89,10 +98,7 @@ export class AlertsRepository {
     if (redefines || patch.isActive === false) sets.push(`state = 'ok'`);
     sets.push('updated_at = NOW()');
 
-    const { rows } = await this.db.query(
-      `UPDATE alert_rules SET ${sets.join(', ')} WHERE id = $1 AND project_id = $2 RETURNING *`,
-      params,
-    );
+    const { rows } = await this.db.query(`UPDATE alert_rules SET ${sets.join(', ')} WHERE id = $1 AND project_id = $2 RETURNING *`, params);
     return rows[0] ? normalizeRule(rows[0]) : undefined;
   }
 
@@ -198,8 +204,15 @@ export class AlertsRepository {
        )
        SELECT id FROM event`,
       [
-        rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value,
-        JSON.stringify(outbox.realtime), outbox.webhook?.url ?? null, JSON.stringify(outbox.webhook?.body ?? {}),
+        rule.id,
+        from,
+        to,
+        to === 'firing' ? 'triggered' : 'resolved',
+        message,
+        value,
+        JSON.stringify(outbox.realtime),
+        outbox.webhook?.url ?? null,
+        JSON.stringify(outbox.webhook?.body ?? {}),
       ],
     );
     return rows.length > 0 ? Number(rows[0].id) : null;

@@ -17,11 +17,13 @@ export class TracesController {
       const parsed = TracesQueryDto.parse(req.query);
       const result = await this.service.list(userId, parsed);
 
-      res.status(200).json(successBody(res, {
-        page: parsed.page,
-        limit: parsed.limit,
-        ...result,
-      }));
+      res.status(200).json(
+        successBody(res, {
+          page: parsed.page,
+          limit: parsed.limit,
+          ...result,
+        }),
+      );
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project traces'));

@@ -34,7 +34,11 @@ describe('running several replicas (real Redis, KI-20)', () => {
     const { AlertWorker, ALERT_PASS_LOCK_KEY } = await import('@workers/alert.worker');
     const redis = await redisClient();
     await redis.del(ALERT_PASS_LOCK_KEY);
-    const results = await Promise.all([new AlertWorker().evaluateRules(), new AlertWorker().evaluateRules(), new AlertWorker().evaluateRules()]);
+    const results = await Promise.all([
+      new AlertWorker().evaluateRules(),
+      new AlertWorker().evaluateRules(),
+      new AlertWorker().evaluateRules(),
+    ]);
     expect(results.filter(Boolean)).toHaveLength(1);
     const ttl = await redis.pttl(ALERT_PASS_LOCK_KEY);
     expect(ttl).toBeGreaterThan(50_000);

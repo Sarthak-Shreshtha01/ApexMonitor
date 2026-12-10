@@ -13,10 +13,20 @@ vi.mock('@modules/logs/logs.schema', () => ({ ApiLog: { insertMany: (...a: unkno
 const rumInsertMany = vi.fn();
 vi.mock('@modules/rum/rum.schema', () => ({ RumRawEvent: { insertMany: (...a: unknown[]) => rumInsertMany(...a) } }));
 const createInsight = vi.fn();
-vi.mock('@modules/insights/insights.repository', () => ({ InsightsRepository: class { createInsight = createInsight; } }));
+vi.mock('@modules/insights/insights.repository', () => ({
+  InsightsRepository: class {
+    createInsight = createInsight;
+  },
+}));
 
 const alertsRepo = { getActiveRules: vi.fn(), getWindowStats: vi.fn(), recordEvaluation: vi.fn(), transition: vi.fn() };
-vi.mock('@modules/alerts/alerts.repository', () => ({ AlertsRepository: class { constructor() { return alertsRepo; } } }));
+vi.mock('@modules/alerts/alerts.repository', () => ({
+  AlertsRepository: class {
+    constructor() {
+      return alertsRepo;
+    }
+  },
+}));
 const sendWebhook = vi.fn();
 class UnsafeWebhookError extends Error {}
 vi.mock('@shared/net/webhook', () => ({ sendWebhook: (...a: unknown[]) => sendWebhook(...a), UnsafeWebhookError }));
@@ -31,7 +41,13 @@ const { OUTBOX_MAX_ATTEMPTS, PermanentDeliveryError, outboxRetryDelaySeconds } =
 const { eventBus } = await import('@events/event-bus');
 
 const log = (o: Record<string, unknown> = {}) => ({
-  projectId: PROJECT_A, method: 'GET', endpoint: '/a', statusCode: 200, latencyMs: 10, timestamp: '2026-03-01T10:15:00.000Z', ...o,
+  projectId: PROJECT_A,
+  method: 'GET',
+  endpoint: '/a',
+  statusCode: 200,
+  latencyMs: 10,
+  timestamp: '2026-03-01T10:15:00.000Z',
+  ...o,
 });
 
 beforeEach(() => {
@@ -46,7 +62,9 @@ beforeEach(() => {
 });
 
 describe('RawLogWorker', () => {
-  beforeEach(async () => { await new RawLogWorker().start(); });
+  beforeEach(async () => {
+    await new RawLogWorker().start();
+  });
 
   it('consumes raw_log_queue with prefetch 200 and acks after insert', async () => {
     expect(channel.prefetch).toHaveBeenCalledWith(200);
@@ -80,7 +98,9 @@ describe('RawLogWorker', () => {
 });
 
 describe('AggregationWorker', () => {
-  beforeEach(async () => { await new AggregationWorker().start(); });
+  beforeEach(async () => {
+    await new AggregationWorker().start();
+  });
 
   it('groups by project/endpoint/method/hour and upserts hourly_metrics with Apdex buckets', async () => {
     const emitted: unknown[] = [];
@@ -158,7 +178,11 @@ describe('AnomalyWorker (time-based baselines, KI-27)', () => {
   });
 
   it('records a latency histogram per method, endpoint and UTC minute of the request, with a TTL', async () => {
-    await channel.deliver('anomaly_queue', [log({ latencyMs: 10, timestamp: at(0) }), log({ latencyMs: 10, timestamp: at(0) }), log({ method: 'POST', latencyMs: 10, timestamp: at(3) })]);
+    await channel.deliver('anomaly_queue', [
+      log({ latencyMs: 10, timestamp: at(0) }),
+      log({ latencyMs: 10, timestamp: at(0) }),
+      log({ method: 'POST', latencyMs: 10, timestamp: at(3) }),
+    ]);
     const minute = Math.floor(NOW / 60_000);
     const get = redis.hashes.get(minuteHistKey(PROJECT_A, 'GET', '/a', minute));
     expect([...get!.values()].map(Number)).toEqual([2]);
@@ -211,7 +235,10 @@ describe('AnomalyWorker (time-based baselines, KI-27)', () => {
     // 20 ms -> 40 ms is a big z-score on a flat line but only 20 ms slower: not worth an alert.
     await channel.deliver('anomaly_queue', [...traffic(history(10), 20), ...traffic([0], 40)]);
     // One slow request in a minute is not enough to judge a p99.
-    await channel.deliver('anomaly_queue', [...traffic(history(10), 20, 5, { endpoint: '/b' }), log({ endpoint: '/b', latencyMs: 9000, timestamp: at(0) })]);
+    await channel.deliver('anomaly_queue', [
+      ...traffic(history(10), 20, 5, { endpoint: '/b' }),
+      log({ endpoint: '/b', latencyMs: 9000, timestamp: at(0) }),
+    ]);
     expect(createInsight).not.toHaveBeenCalled();
   });
 
@@ -225,7 +252,13 @@ describe('AnomalyWorker (time-based baselines, KI-27)', () => {
   });
 
   it('old (late or backfilled) minutes feed the baseline but are not evaluated', async () => {
-    await channel.deliver('anomaly_queue', [...traffic(history(20).map((m) => m + 10), 20), ...traffic([8], 5000)]);
+    await channel.deliver('anomaly_queue', [
+      ...traffic(
+        history(20).map((m) => m + 10),
+        20,
+      ),
+      ...traffic([8], 5000),
+    ]);
     expect(createInsight).not.toHaveBeenCalled();
   });
 
@@ -238,9 +271,24 @@ describe('AnomalyWorker (time-based baselines, KI-27)', () => {
 
 describe('RumWorker', () => {
   const event = (o: Record<string, unknown> = {}) => ({
-    eventId: crypto.randomUUID(), projectId: PROJECT_A, type: 'page_view', path: '/p', referrerSource: 'direct',
-    sessionHash: 's1', visitorHash: 'v1', ttfbMs: 100, fcpMs: null, lcpMs: 300, browserName: 'Chrome', osName: 'macOS',
-    deviceType: 'desktop', countryCode: 'IN', regionCode: 'KA', timestamp: '2026-03-01T10:59:59.000Z', sdkVersion: '1.0.0', ...o,
+    eventId: crypto.randomUUID(),
+    projectId: PROJECT_A,
+    type: 'page_view',
+    path: '/p',
+    referrerSource: 'direct',
+    sessionHash: 's1',
+    visitorHash: 'v1',
+    ttfbMs: 100,
+    fcpMs: null,
+    lcpMs: 300,
+    browserName: 'Chrome',
+    osName: 'macOS',
+    deviceType: 'desktop',
+    countryCode: 'IN',
+    regionCode: 'KA',
+    timestamp: '2026-03-01T10:59:59.000Z',
+    sdkVersion: '1.0.0',
+    ...o,
   });
   beforeEach(async () => {
     rumInsertMany.mockReset();
@@ -249,8 +297,15 @@ describe('RumWorker', () => {
 
   it('stores raw events, aggregates per dimension and UTC hour, counts uniques via HLL', async () => {
     await channel.deliver('rum_queue', {
-      batchId: 'b', projectId: PROJECT_A, receivedAt: 'now',
-      events: [event(), event({ visitorHash: 'v2', sessionHash: 's2', ttfbMs: 300 }), event({ type: 'web_vital', lcpMs: null }), event({ path: '/other' })],
+      batchId: 'b',
+      projectId: PROJECT_A,
+      receivedAt: 'now',
+      events: [
+        event(),
+        event({ visitorHash: 'v2', sessionHash: 's2', ttfbMs: 300 }),
+        event({ type: 'web_vital', lcpMs: null }),
+        event({ path: '/other' }),
+      ],
     });
     expect(rumInsertMany).toHaveBeenCalledTimes(1);
     const upserts = pg.calls.filter((c) => c.sql.includes('INSERT INTO hourly_rum_metrics'));
@@ -280,9 +335,18 @@ describe('RumWorker', () => {
 describe('evaluateRule', () => {
   const r = (condition_type: string, threshold: number) => ({ condition_type, threshold, window_minutes: 5 }) as never;
   it('error rate: strictly above the threshold breaches; no traffic never does', () => {
-    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 100, totalErrors: 6, p99Ms: 1 })).toMatchObject({ breached: true, value: 6 });
-    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 100, totalErrors: 5, p99Ms: 1 })).toMatchObject({ breached: false, value: 5 });
-    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 0, totalErrors: 0, p99Ms: null })).toMatchObject({ breached: false, value: null });
+    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 100, totalErrors: 6, p99Ms: 1 })).toMatchObject({
+      breached: true,
+      value: 6,
+    });
+    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 100, totalErrors: 5, p99Ms: 1 })).toMatchObject({
+      breached: false,
+      value: 5,
+    });
+    expect(evaluateRule(r('error_rate_high', 5), { totalRequests: 0, totalErrors: 0, p99Ms: null })).toMatchObject({
+      breached: false,
+      value: null,
+    });
   });
   it('p99 latency: compares the window p99 with the threshold in ms', () => {
     const e = evaluateRule(r('latency_p99_high', 500), { totalRequests: 3, totalErrors: 0, p99Ms: 900.4 });
@@ -297,8 +361,17 @@ describe('evaluateRule', () => {
 
 describe('AlertWorker (KI-18)', () => {
   const rule = (o: Record<string, unknown> = {}) => ({
-    id: 1, project_id: PROJECT_A, name: 'r', condition_type: 'error_rate_high', endpoint_filter: null, threshold: 5, window_minutes: 5,
-    notify_webhook: null, state: 'ok', is_active: true, ...o,
+    id: 1,
+    project_id: PROJECT_A,
+    name: 'r',
+    condition_type: 'error_rate_high',
+    endpoint_filter: null,
+    threshold: 5,
+    window_minutes: 5,
+    notify_webhook: null,
+    state: 'ok',
+    is_active: true,
+    ...o,
   });
   const breaching = { totalRequests: 100, totalErrors: 6, p99Ms: 10 };
   const healthy = { totalRequests: 100, totalErrors: 0, p99Ms: 10 };
@@ -322,12 +395,22 @@ describe('AlertWorker (KI-18)', () => {
     await worker.evaluateRules();
     expect(alertsRepo.getWindowStats).toHaveBeenCalledWith(PROJECT_A, '/pay', 5);
     expect(alertsRepo.recordEvaluation).toHaveBeenCalledWith(1, 6);
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'ok', 'firing', expect.stringContaining('6.00%'), 6, expect.anything());
+    expect(alertsRepo.transition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1 }),
+      'ok',
+      'firing',
+      expect.stringContaining('6.00%'),
+      6,
+      expect.anything(),
+    );
     expect(queued().realtime).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
     expect(queued().webhook).toEqual({
       url: 'https://hooks.example/x',
       body: expect.objectContaining({
-        text: expect.stringContaining('Alert: r.'), status: 'triggered', value: 6, projectId: PROJECT_A,
+        text: expect.stringContaining('Alert: r.'),
+        status: 'triggered',
+        value: 6,
+        projectId: PROJECT_A,
         rule: expect.objectContaining({ id: 1, condition: 'error_rate_high', threshold: 5, windowMinutes: 5 }),
       }),
     });
@@ -349,7 +432,14 @@ describe('AlertWorker (KI-18)', () => {
     alertsRepo.getActiveRules.mockResolvedValue([rule({ state: 'firing', notify_webhook: 'https://hooks.example/x' })]);
     alertsRepo.getWindowStats.mockResolvedValue(healthy);
     await worker.evaluateRules();
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.anything(), 'firing', 'ok', expect.stringMatching(/^Resolved: r\./), 0, expect.anything());
+    expect(alertsRepo.transition).toHaveBeenCalledWith(
+      expect.anything(),
+      'firing',
+      'ok',
+      expect.stringMatching(/^Resolved: r\./),
+      0,
+      expect.anything(),
+    );
     expect(queued().realtime).toMatchObject({ severity: 'info' });
     expect(queued().webhook.body).toMatchObject({ status: 'resolved' });
   });
@@ -366,7 +456,14 @@ describe('AlertWorker (KI-18)', () => {
     alertsRepo.getWindowStats.mockResolvedValue({ totalRequests: 0, totalErrors: 0, p99Ms: null });
     await worker.evaluateRules();
     expect(alertsRepo.transition).toHaveBeenCalledTimes(1);
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'firing', 'ok', expect.any(String), null, expect.anything());
+    expect(alertsRepo.transition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 2 }),
+      'firing',
+      'ok',
+      expect.any(String),
+      null,
+      expect.anything(),
+    );
   });
 
   it('one failing rule does not stop the others; repository failures are contained', async () => {
@@ -375,12 +472,24 @@ describe('AlertWorker (KI-18)', () => {
     alertsRepo.getActiveRules.mockResolvedValue([rule({ id: 1 }), rule({ id: 2, notify_webhook: 'https://hooks.example/x' })]);
     alertsRepo.getWindowStats.mockRejectedValueOnce(new Error('mongo down')).mockResolvedValue(breaching);
     await expect(worker.evaluateRules()).resolves.toBe(true); // one rule failed, the pass completed
-    expect(alertsRepo.transition).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), 'ok', 'firing', expect.any(String), 6, expect.anything());
+    expect(alertsRepo.transition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 2 }),
+      'ok',
+      'firing',
+      expect.any(String),
+      6,
+      expect.anything(),
+    );
   });
 
   it('a slow pass never overlaps the next one', async () => {
     let release!: () => void;
-    alertsRepo.getActiveRules.mockImplementationOnce(() => new Promise((r) => { release = () => r([]); }));
+    alertsRepo.getActiveRules.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          release = () => r([]);
+        }),
+    );
     const first = worker.evaluateRules();
     await worker.evaluateRules(); // skipped while the first is running
     expect(alertsRepo.getActiveRules).toHaveBeenCalledTimes(1);
@@ -394,7 +503,9 @@ describe('OutboxRelay (ADR-0006)', () => {
   const fakeStore = (batches: Msg[][]) => ({
     claim: vi.fn(async () => batches.shift() ?? []),
     markDelivered: vi.fn(async () => undefined),
-    markFailed: vi.fn(async (m: Msg, _e: string, permanent: boolean) => (permanent || m.attempts >= OUTBOX_MAX_ATTEMPTS ? 'failed' : 'retry')),
+    markFailed: vi.fn(async (m: Msg, _e: string, permanent: boolean) =>
+      permanent || m.attempts >= OUTBOX_MAX_ATTEMPTS ? 'failed' : 'retry',
+    ),
     deleteOldDelivered: vi.fn(async () => 0),
   });
   const msg = (o: Partial<Msg> = {}): Msg => ({ id: 1, topic: 'alert.webhook', projectId: PROJECT_A, payload: {}, attempts: 1, ...o });
@@ -402,7 +513,10 @@ describe('OutboxRelay (ADR-0006)', () => {
   it('delivers each claimed row once and marks it delivered', async () => {
     const store = fakeStore([[msg({ id: 1 }), msg({ id: 2, topic: 'alert.realtime' })]]);
     const handled: number[] = [];
-    const relay = new OutboxRelay({ 'alert.webhook': async (m) => void handled.push(m.id), 'alert.realtime': async (m) => void handled.push(m.id) }, store as never);
+    const relay = new OutboxRelay(
+      { 'alert.webhook': async (m) => void handled.push(m.id), 'alert.realtime': async (m) => void handled.push(m.id) },
+      store as never,
+    );
     expect(await relay.runOnce()).toBe(2);
     expect(handled).toEqual([1, 2]);
     expect(store.markDelivered.mock.calls.map((c) => c[0])).toEqual([1, 2]);
@@ -410,7 +524,14 @@ describe('OutboxRelay (ADR-0006)', () => {
 
   it('a failing row is retried later and does not block the others', async () => {
     const store = fakeStore([[msg({ id: 1 }), msg({ id: 2 })]]);
-    const relay = new OutboxRelay({ 'alert.webhook': async (m) => { if (m.id === 1) throw new Error('HTTP 503'); } }, store as never);
+    const relay = new OutboxRelay(
+      {
+        'alert.webhook': async (m) => {
+          if (m.id === 1) throw new Error('HTTP 503');
+        },
+      },
+      store as never,
+    );
     expect(await relay.runOnce()).toBe(1);
     expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'HTTP 503', false);
     expect(store.markDelivered).toHaveBeenCalledWith(2);
@@ -418,7 +539,14 @@ describe('OutboxRelay (ADR-0006)', () => {
 
   it('permanent errors and unknown topics fail the row without retrying', async () => {
     const store = fakeStore([[msg({ id: 1 }), msg({ id: 2, topic: 'nope' })]]);
-    const relay = new OutboxRelay({ 'alert.webhook': async () => { throw new PermanentDeliveryError('unsafe URL'); } }, store as never);
+    const relay = new OutboxRelay(
+      {
+        'alert.webhook': async () => {
+          throw new PermanentDeliveryError('unsafe URL');
+        },
+      },
+      store as never,
+    );
     await relay.runOnce();
     expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 'unsafe URL', true);
     expect(store.markFailed).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), expect.stringContaining('No handler'), true);
@@ -446,7 +574,9 @@ describe('OutboxRelay (ADR-0006)', () => {
     expect(sendWebhook).toHaveBeenCalledWith('https://hooks.example/x', payload.body, { headers: { 'x-apexmonitor-event-id': '41' } });
 
     sendWebhook.mockRejectedValueOnce(new UnsafeWebhookError('Webhook URL must use https'));
-    await expect(defaultOutboxHandlers['alert.webhook'](msg({ payload: { ...payload, url: 'http://169.254.169.254/' } }))).rejects.toBeInstanceOf(PermanentDeliveryError);
+    await expect(
+      defaultOutboxHandlers['alert.webhook'](msg({ payload: { ...payload, url: 'http://169.254.169.254/' } })),
+    ).rejects.toBeInstanceOf(PermanentDeliveryError);
     sendWebhook.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     await expect(defaultOutboxHandlers['alert.webhook'](msg({ payload }))).rejects.not.toBeInstanceOf(PermanentDeliveryError);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -456,7 +586,12 @@ describe('OutboxRelay (ADR-0006)', () => {
   it('alert.realtime emits the alert to websocket clients', async () => {
     const emitted: any[] = [];
     eventBus.once('alert.triggered', (p) => emitted.push(p));
-    await defaultOutboxHandlers['alert.realtime'](msg({ topic: 'alert.realtime', payload: { eventId: 41, alertRuleId: 1, projectId: PROJECT_A, message: 'Alert: r.', severity: 'critical' } }));
+    await defaultOutboxHandlers['alert.realtime'](
+      msg({
+        topic: 'alert.realtime',
+        payload: { eventId: 41, alertRuleId: 1, projectId: PROJECT_A, message: 'Alert: r.', severity: 'critical' },
+      }),
+    );
     expect(emitted).toEqual([{ alertRuleId: 1, projectId: PROJECT_A, message: 'Alert: r.', severity: 'critical' }]);
   });
 });

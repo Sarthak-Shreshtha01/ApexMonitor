@@ -7,9 +7,7 @@ export default function GlobalNotFound() {
       <section className="w-full max-w-2xl rounded-2xl border border-outline-variant/20 bg-surface-container-low p-10 text-center">
         <p className="text-[11px] uppercase tracking-widest text-secondary mb-2">Route Not Found</p>
         <h1 className="text-5xl font-black tracking-tight text-white mb-3">404</h1>
-        <p className="text-sm text-secondary mb-8">
-          This page does not exist yet. Your session remains active.
-        </p>
+        <p className="text-sm text-secondary mb-8">This page does not exist yet. Your session remains active.</p>
         <div className="flex items-center justify-center gap-3">
           <Link
             href={ROUTES.dashboard.overview}

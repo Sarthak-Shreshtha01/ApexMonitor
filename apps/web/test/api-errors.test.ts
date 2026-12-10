@@ -28,9 +28,7 @@ describe('apiErrorMessage / apiFieldErrors', () => {
       password: 'Password must be at least 8 characters.',
       email: 'Email must be a valid email address.',
     });
-    expect(apiErrorMessage(validation, 'Failed')).toBe(
-      'Password must be at least 8 characters. Email must be a valid email address.',
-    );
+    expect(apiErrorMessage(validation, 'Failed')).toBe('Password must be at least 8 characters. Email must be a valid email address.');
   });
 
   it('maps known error codes to sentences, even without the standard envelope', () => {
@@ -55,7 +53,7 @@ describe('apiErrorMessage / apiFieldErrors', () => {
 
   it('explains a non-API response (wrong base URL) instead of a generic failure', () => {
     expect(apiErrorMessage(httpError(404, '<!DOCTYPE html><html>…</html>'), 'Failed')).toBe(
-      "The API at http://api.test answered with HTTP 404 and no error details. Check that NEXT_PUBLIC_API_URL points at the ApexMonitor API.",
+      'The API at http://api.test answered with HTTP 404 and no error details. Check that NEXT_PUBLIC_API_URL points at the ApexMonitor API.',
     );
   });
 

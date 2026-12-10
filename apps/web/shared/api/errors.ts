@@ -18,10 +18,7 @@ interface ApiErrorBody {
   details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] };
 }
 
-const fieldLabel = (field: string): string =>
-  field
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/^./, (c) => c.toUpperCase());
+const fieldLabel = (field: string): string => field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 /** Rewrites Zod's default wording into something a user can act on. */
 function humanize(field: string, message: string): string {
@@ -45,7 +42,7 @@ function body(error: unknown): ApiErrorBody | null {
 const NO_API_URL = 'The dashboard was built without NEXT_PUBLIC_API_URL, so it cannot reach the API. Set it and rebuild.';
 
 function apiBase(error: unknown): string {
-  return isAxiosError(error) ? error.config?.baseURL ?? '' : '';
+  return isAxiosError(error) ? (error.config?.baseURL ?? '') : '';
 }
 
 /** One readable message per invalid field, from the API's `details.fieldErrors`. */

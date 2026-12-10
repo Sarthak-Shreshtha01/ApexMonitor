@@ -28,7 +28,9 @@ export interface UserProjectRecord {
 }
 
 export class UserRepository {
-  private get db() { return getPg(); }
+  private get db() {
+    return getPg();
+  }
 
   async createUserWithDefaultProject(input: CreateUserWithDefaultProjectInput): Promise<void> {
     const client = await this.db.connect();
@@ -39,19 +41,19 @@ export class UserRepository {
       await client.query(
         `INSERT INTO users (id, email, password_hash, name, company, job_title, timezone)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [input.id, input.email, input.passwordHash, input.name, input.company ?? null, input.jobTitle ?? null, input.timezone ?? null]
+        [input.id, input.email, input.passwordHash, input.name, input.company ?? null, input.jobTitle ?? null, input.timezone ?? null],
       );
 
       await client.query(
         `INSERT INTO projects (id, name, owner_user_id, plan, rate_limit_rpm, log_retention_days)
          VALUES ($1, $2, $3, 'free', 60000, $4)`,
-        [input.defaultProjectId, input.defaultProjectName, input.id, LOG_RETENTION_DAYS]
+        [input.defaultProjectId, input.defaultProjectName, input.id, LOG_RETENTION_DAYS],
       );
 
       await client.query(
         `INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner')
          ON CONFLICT (project_id, user_id) DO NOTHING`,
-        [input.defaultProjectId, input.id]
+        [input.defaultProjectId, input.id],
       );
 
       await client.query('COMMIT');
@@ -67,15 +69,12 @@ export class UserRepository {
     await this.db.query(
       `INSERT INTO users (id, email, password_hash, name, company, job_title, timezone)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [id, email, passwordHash, name, company ?? null, jobTitle ?? null, timezone ?? null]
+      [id, email, passwordHash, name, company ?? null, jobTitle ?? null, timezone ?? null],
     );
   }
 
   async findByEmail(email: string) {
-    const { rows } = await this.db.query(
-      `SELECT * FROM users WHERE email = $1`,
-      [email]
-    );
+    const { rows } = await this.db.query(`SELECT * FROM users WHERE email = $1`, [email]);
     return rows[0];
   }
 
@@ -97,7 +96,7 @@ export class UserRepository {
        LEFT JOIN subscriptions s ON s.user_id = p.owner_user_id
        WHERE pm.user_id = $1
        ORDER BY p.created_at ASC`,
-      [userId]
+      [userId],
     );
 
     return rows;
@@ -112,13 +111,13 @@ export class UserRepository {
       await client.query(
         `INSERT INTO projects (id, name, owner_user_id, plan, rate_limit_rpm, log_retention_days)
          VALUES ($1, $2, $3, 'free', 60000, $4)`,
-        [projectId, projectName, userId, LOG_RETENTION_DAYS]
+        [projectId, projectName, userId, LOG_RETENTION_DAYS],
       );
 
       await client.query(
         `INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, 'owner')
          ON CONFLICT (project_id, user_id) DO NOTHING`,
-        [projectId, userId]
+        [projectId, userId],
       );
 
       await client.query('COMMIT');
@@ -131,10 +130,9 @@ export class UserRepository {
   }
 
   async findById(userId: string) {
-    const { rows } = await this.db.query(
-      `SELECT id, email, name, company, job_title, timezone, created_at FROM users WHERE id = $1`,
-      [userId]
-    );
+    const { rows } = await this.db.query(`SELECT id, email, name, company, job_title, timezone, created_at FROM users WHERE id = $1`, [
+      userId,
+    ]);
     return rows[0];
   }
 
@@ -149,7 +147,7 @@ export class UserRepository {
            updated_at = NOW()
        WHERE id = $6
        RETURNING id, email, name, company, job_title, timezone, created_at`,
-      [name, email, company ?? null, jobTitle ?? null, timezone ?? null, userId]
+      [name, email, company ?? null, jobTitle ?? null, timezone ?? null, userId],
     );
     return rows[0];
   }
@@ -161,7 +159,7 @@ export class UserRepository {
        JOIN users u ON u.id = pm.user_id
        WHERE pm.project_id = $1
        ORDER BY u.created_at ASC`,
-      [projectId]
+      [projectId],
     );
     return rows;
   }
@@ -172,7 +170,7 @@ export class UserRepository {
        FROM project_members pm
        JOIN users u ON u.id = pm.user_id
        WHERE pm.project_id = $1 AND pm.user_id = $2`,
-      [projectId, userId]
+      [projectId, userId],
     );
     return rows[0];
   }
@@ -182,7 +180,7 @@ export class UserRepository {
       `INSERT INTO project_members (project_id, user_id, role) VALUES ($1, $2, $3)
        ON CONFLICT (project_id, user_id) DO UPDATE SET role = EXCLUDED.role
        RETURNING user_id, role`,
-      [projectId, userId, role]
+      [projectId, userId, role],
     );
     return rows[0];
   }
@@ -191,15 +189,12 @@ export class UserRepository {
     const { rows } = await this.db.query(
       `UPDATE project_members SET role = $1 WHERE project_id = $2 AND user_id = $3
        RETURNING user_id, role`,
-      [role, projectId, userId]
+      [role, projectId, userId],
     );
     return rows[0];
   }
 
   async removeMember(projectId: string, userId: string) {
-    await this.db.query(
-      `DELETE FROM project_members WHERE project_id = $1 AND user_id = $2`,
-      [projectId, userId]
-    );
+    await this.db.query(`DELETE FROM project_members WHERE project_id = $1 AND user_id = $2`, [projectId, userId]);
   }
 }

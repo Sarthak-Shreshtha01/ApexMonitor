@@ -72,7 +72,7 @@ export function createApp(): Application {
   v1.use(SERVER_ENDPOINTS.modules.keys, keysRouter);
   v1.use(SERVER_ENDPOINTS.modules.traces, tracesRouter);
   v1.use(SERVER_ENDPOINTS.modules.alerts, alertsRouter);
-  
+
   app.use(API_PREFIX, v1);
 
   app.use(notFoundHandler);

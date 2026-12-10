@@ -36,7 +36,9 @@ export async function detectRowLevelSecurity(): Promise<boolean> {
   setRowLevelSecurityActive(active);
   if (active) console.log('✅ [PostgreSQL] Row-level security active');
   else if (hasPolicies || hasRole) {
-    console.warn(`⚠️ [PostgreSQL] Row-level security inactive (${!hasRole ? `role ${TENANT_ROLE} missing` : !canSwitch ? `cannot SET ROLE ${TENANT_ROLE}` : 'policies missing'}); app-level access checks only`);
+    console.warn(
+      `⚠️ [PostgreSQL] Row-level security inactive (${!hasRole ? `role ${TENANT_ROLE} missing` : !canSwitch ? `cannot SET ROLE ${TENANT_ROLE}` : 'policies missing'}); app-level access checks only`,
+    );
   }
   return active;
 }
@@ -139,7 +141,9 @@ export async function ensureSchemaUpToDate(): Promise<void> {
     if (status.pending.length === 0) return;
     const names = status.pending.map((m) => m.name);
     if (!config.DB_AUTO_MIGRATE) {
-      throw new Error(`Database has ${names.length} pending migration(s): ${names.join(', ')}. Run "npm run db:migrate" (or "node dist/migrate.js") first.`);
+      throw new Error(
+        `Database has ${names.length} pending migration(s): ${names.join(', ')}. Run "npm run db:migrate" (or "node dist/migrate.js") first.`,
+      );
     }
     const applied = await runMigrations(client, undefined, (line) => console.log(`[migrate] ${line}`));
     console.log(`✅ [PostgreSQL] Applied ${applied.length} migration(s)`);

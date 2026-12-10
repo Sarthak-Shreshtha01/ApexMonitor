@@ -77,7 +77,10 @@ async function runBrowserSdkCheck() {
   assert.match(payload.sdkVersion, /^\d+\.\d+\.\d+$/);
   assert.equal(Array.isArray(payload.events), true);
   assert.equal(payload.events.length, 2);
-  assert.deepEqual(payload.events.map((e) => e.type), ['page_view', 'web_vital']);
+  assert.deepEqual(
+    payload.events.map((e) => e.type),
+    ['page_view', 'web_vital'],
+  );
   for (const event of payload.events) {
     assert.equal(typeof event.path, 'string');
     assert.ok(!Number.isNaN(Date.parse(event.timestamp)));

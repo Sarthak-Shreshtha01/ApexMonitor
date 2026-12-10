@@ -8,16 +8,23 @@ describe('sliding-window rate limit (KI-19)', () => {
   it('counts cost (events) and refuses what would exceed the limit', async () => {
     const redis = new FakeRedis();
     expect(await takeFromBudget(redis as never, 'ingest', 'p', 70, 100, t0)).toMatchObject({ allowed: true, remaining: 30 });
-    expect(await takeFromBudget(redis as never, 'ingest', 'p', 40, 100, t0 + 1000)).toMatchObject({ allowed: false, remaining: 30, retryAfterSeconds: 59 });
+    expect(await takeFromBudget(redis as never, 'ingest', 'p', 40, 100, t0 + 1000)).toMatchObject({
+      allowed: false,
+      remaining: 30,
+      retryAfterSeconds: 59,
+    });
     expect(await takeFromBudget(redis as never, 'ingest', 'p', 30, 100, t0 + 2000)).toMatchObject({ allowed: true, remaining: 0 });
   });
 
-  it("weights the previous minute by how much of it is still inside the last 60 s", async () => {
+  it('weights the previous minute by how much of it is still inside the last 60 s', async () => {
     const redis = new FakeRedis();
     await takeFromBudget(redis as never, 'ingest', 'p', 100, 100, t0 + 59_000); // full at the end of minute 0
     // 15 s into minute 1: 75% of the previous 100 still counts → 75 used, 25 free
     expect(await takeFromBudget(redis as never, 'ingest', 'p', 30, 100, t0 + WINDOW_MS + 15_000)).toMatchObject({ allowed: false });
-    expect(await takeFromBudget(redis as never, 'ingest', 'p', 25, 100, t0 + WINDOW_MS + 15_000)).toMatchObject({ allowed: true, remaining: 0 });
+    expect(await takeFromBudget(redis as never, 'ingest', 'p', 25, 100, t0 + WINDOW_MS + 15_000)).toMatchObject({
+      allowed: true,
+      remaining: 0,
+    });
     // A fixed window would have allowed 100 more right at the boundary.
   });
 

@@ -63,7 +63,6 @@ export default function RegisterPage() {
   return (
     <main className="grow flex items-center justify-center p-4 sm:p-6 relative z-10 w-full">
       <div className="w-full max-w-xl grow">
-        
         <div className="flex flex-col items-center mb-10">
           <div className="w-12 h-12 bg-surface-container-highest rounded-xl flex items-center justify-center border border-outline-variant/30 drop-shadow-[0_0_8px_rgba(255,69,0,0.4)] mb-6">
             <Activity className="text-primary w-7 h-7" />
@@ -73,7 +72,6 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/20 rounded-2xl p-5 sm:p-8 md:p-10 shadow-2xl">
-          
           {error && (
             <div role="alert" className="mb-6 p-3 bg-error/10 border border-error/30 rounded-lg text-error text-sm font-medium">
               {error}
@@ -82,8 +80,13 @@ export default function RegisterPage() {
 
           <form onSubmit={handleRegister} className="space-y-5">
             <div>
-              <label htmlFor="register-name" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Full Name</label>
-              <input 
+              <label
+                htmlFor="register-name"
+                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+              >
+                Full Name
+              </label>
+              <input
                 type="text"
                 id="register-name"
                 autoComplete="name"
@@ -94,15 +97,20 @@ export default function RegisterPage() {
                 maxLength={100}
                 aria-invalid={!!fieldErrors.name}
                 aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm" 
-                placeholder="John Doe" 
+                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                placeholder="John Doe"
               />
               <FieldError id="register-name-error" message={fieldErrors.name} />
             </div>
 
             <div>
-              <label htmlFor="register-email" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Work Email</label>
-              <input 
+              <label
+                htmlFor="register-email"
+                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+              >
+                Work Email
+              </label>
+              <input
                 type="email"
                 id="register-email"
                 autoComplete="email"
@@ -111,17 +119,22 @@ export default function RegisterPage() {
                 required
                 aria-invalid={!!fieldErrors.email}
                 aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm" 
-                placeholder="name@company.com" 
+                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                placeholder="name@company.com"
               />
               <FieldError id="register-email-error" message={fieldErrors.email} />
             </div>
 
             <div>
-              <label htmlFor="register-password" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Password</label>
+              <label
+                htmlFor="register-password"
+                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+              >
+                Password
+              </label>
               <div className="relative">
-                <input 
-                  type={showPassword ? "text" : "password"}
+                <input
+                  type={showPassword ? 'text' : 'password'}
                   id="register-password"
                   autoComplete="new-password"
                   value={password}
@@ -131,11 +144,11 @@ export default function RegisterPage() {
                   maxLength={100}
                   aria-invalid={!!fieldErrors.password}
                   aria-describedby={fieldErrors.password ? 'register-password-error register-password-hint' : 'register-password-hint'}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm pr-12" 
-                  placeholder="••••••••" 
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm pr-12"
+                  placeholder="••••••••"
                 />
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
@@ -144,63 +157,80 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              <p id="register-password-hint" className="mt-1 ml-1 text-[11px] text-on-surface-variant">At least 8 characters.</p>
+              <p id="register-password-hint" className="mt-1 ml-1 text-[11px] text-on-surface-variant">
+                At least 8 characters.
+              </p>
               <FieldError id="register-password-error" message={fieldErrors.password} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-              <label htmlFor="register-company" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Company</label>
-              <input
-                type="text"
-                id="register-company"
-                maxLength={120}
-                aria-invalid={!!fieldErrors.company}
-                aria-describedby={fieldErrors.company ? 'register-company-error' : undefined}
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                placeholder="Acme Inc."
-              />
-              <FieldError id="register-company-error" message={fieldErrors.company} />
-            </div>
+                <label
+                  htmlFor="register-company"
+                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+                >
+                  Company
+                </label>
+                <input
+                  type="text"
+                  id="register-company"
+                  maxLength={120}
+                  aria-invalid={!!fieldErrors.company}
+                  aria-describedby={fieldErrors.company ? 'register-company-error' : undefined}
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  placeholder="Acme Inc."
+                />
+                <FieldError id="register-company-error" message={fieldErrors.company} />
+              </div>
 
-            <div>
-              <label htmlFor="register-job-title" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Job Title</label>
-              <input
-                type="text"
-                id="register-job-title"
-                maxLength={120}
-                aria-invalid={!!fieldErrors.jobTitle}
-                aria-describedby={fieldErrors.jobTitle ? 'register-job-title-error' : undefined}
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                placeholder="Engineering Manager"
-              />
-              <FieldError id="register-job-title-error" message={fieldErrors.jobTitle} />
-            </div>
+              <div>
+                <label
+                  htmlFor="register-job-title"
+                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+                >
+                  Job Title
+                </label>
+                <input
+                  type="text"
+                  id="register-job-title"
+                  maxLength={120}
+                  aria-invalid={!!fieldErrors.jobTitle}
+                  aria-describedby={fieldErrors.jobTitle ? 'register-job-title-error' : undefined}
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  placeholder="Engineering Manager"
+                />
+                <FieldError id="register-job-title-error" message={fieldErrors.jobTitle} />
+              </div>
 
-            <div className="md:col-span-2">
-              <label htmlFor="register-timezone" className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1">Timezone</label>
-              <input
-                type="text"
-                id="register-timezone"
-                maxLength={64}
-                aria-invalid={!!fieldErrors.timezone}
-                aria-describedby={fieldErrors.timezone ? 'register-timezone-error' : undefined}
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                placeholder="Asia/Kolkata"
-              />
-              <FieldError id="register-timezone-error" message={fieldErrors.timezone} />
-            </div>
+              <div className="md:col-span-2">
+                <label
+                  htmlFor="register-timezone"
+                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
+                >
+                  Timezone
+                </label>
+                <input
+                  type="text"
+                  id="register-timezone"
+                  maxLength={64}
+                  aria-invalid={!!fieldErrors.timezone}
+                  aria-describedby={fieldErrors.timezone ? 'register-timezone-error' : undefined}
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  placeholder="Asia/Kolkata"
+                />
+                <FieldError id="register-timezone-error" message={fieldErrors.timezone} />
+              </div>
             </div>
 
             <div className="pt-4">
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isLoading}
                 className="w-full bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] shadow-[0_0_20px_-5px_rgba(255,69,0,0.4)] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
               >
@@ -211,7 +241,6 @@ export default function RegisterPage() {
 
             <OAuthButtons mode="register" />
           </form>
-
         </div>
 
         <div className="mt-8 text-center">

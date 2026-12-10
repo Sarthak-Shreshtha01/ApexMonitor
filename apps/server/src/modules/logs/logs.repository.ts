@@ -27,11 +27,7 @@ export class LogsRepository {
     const skip = (query.page - 1) * query.limit;
 
     const [logs, total, aggregateSummary] = await Promise.all([
-      ApiLog.find(match)
-        .sort({ timestamp: -1 })
-        .skip(skip)
-        .limit(query.limit)
-        .lean<IApiLog[]>(),
+      ApiLog.find(match).sort({ timestamp: -1 }).skip(skip).limit(query.limit).lean<IApiLog[]>(),
       ApiLog.countDocuments(match),
       ApiLog.aggregate([
         { $match: match },

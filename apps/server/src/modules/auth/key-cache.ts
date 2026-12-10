@@ -50,7 +50,13 @@ export async function readCachedKey<T>(redis: Redis, kind: KeyKind, rawKey: stri
 }
 
 /** Caches a validated key. Returns false (and caches nothing) if the key was revoked meanwhile. */
-export async function cacheValidatedKey(redis: Redis, kind: KeyKind, rawKey: string, keyId: number | string, value: unknown): Promise<boolean> {
+export async function cacheValidatedKey(
+  redis: Redis,
+  kind: KeyKind,
+  rawKey: string,
+  keyId: number | string,
+  value: unknown,
+): Promise<boolean> {
   const digest = digestKey(rawKey);
   const names = keyCacheNames(kind, keyId, digest);
   const stored = await redis.eval(

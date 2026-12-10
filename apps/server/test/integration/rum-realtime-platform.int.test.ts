@@ -24,15 +24,36 @@ describe('RUM (real stack)', () => {
 
   it('rejects bad keys (401), non-JSON (415), invalid events (400)', async () => {
     expect((await api('POST', '/api/v1/rum', { rumKey: 'rum_nope', body: { events: [] } })).status).toBe(401);
-    expect((await api('POST', '/api/v1/rum', { rumKey, headers: { 'content-type': 'text/plain', origin: 'https://shop.example' }, raw: 'x' })).status).toBe(415);
-    expect((await api('POST', '/api/v1/rum', { rumKey, headers: { origin: 'https://shop.example' }, body: { events: [{ type: 'error' }] } })).status).toBe(400);
+    expect(
+      (await api('POST', '/api/v1/rum', { rumKey, headers: { 'content-type': 'text/plain', origin: 'https://shop.example' }, raw: 'x' }))
+        .status,
+    ).toBe(415);
+    expect(
+      (await api('POST', '/api/v1/rum', { rumKey, headers: { origin: 'https://shop.example' }, body: { events: [{ type: 'error' }] } }))
+        .status,
+    ).toBe(400);
   });
 
   it('events flow to hourly_rum_metrics and every analytics endpoint', async () => {
     const now = new Date().toISOString();
-    const headers = { origin: 'https://shop.example', 'user-agent': CHROME, 'cf-ipcountry': 'IN', 'x-region-code': 'KA', 'x-forwarded-for': '203.0.113.50' };
+    const headers = {
+      origin: 'https://shop.example',
+      'user-agent': CHROME,
+      'cf-ipcountry': 'IN',
+      'x-region-code': 'KA',
+      'x-forwarded-for': '203.0.113.50',
+    };
     const events = [
-      { type: 'page_view', path: '/pricing?ref=ad', referrer: 'https://www.google.com/search', timestamp: now, sessionId: 's1', ttfbMs: 100, fcpMs: 400, lcpMs: 900 },
+      {
+        type: 'page_view',
+        path: '/pricing?ref=ad',
+        referrer: 'https://www.google.com/search',
+        timestamp: now,
+        sessionId: 's1',
+        ttfbMs: 100,
+        fcpMs: 400,
+        lcpMs: 900,
+      },
       { type: 'page_view', path: '/pricing', timestamp: now, sessionId: 's1', ttfbMs: 300 },
       { type: 'web_vital', path: '/pricing', timestamp: now, sessionId: 's2', lcpMs: 1500 },
     ];
@@ -40,20 +61,33 @@ describe('RUM (real stack)', () => {
     expect(res.status).toBe(202);
     expect(res.body.data.received).toBe(3);
 
-    const rows = await waitFor(async () => {
-      const r = await pgQuery('SELECT * FROM hourly_rum_metrics WHERE project_id = $1', [t.projectId]);
-      return r.length >= 2 ? r : undefined;
-    }, { label: 'rum aggregates' });
+    const rows = await waitFor(
+      async () => {
+        const r = await pgQuery('SELECT * FROM hourly_rum_metrics WHERE project_id = $1', [t.projectId]);
+        return r.length >= 2 ? r : undefined;
+      },
+      { label: 'rum aggregates' },
+    );
     const google = rows.find((r: any) => r.referrer_source === 'www.google.com');
-    expect(google).toMatchObject({ path: '/pricing', device_type: 'desktop', browser_name: 'Chrome', country_code: 'IN', region_code: 'KA', page_views: 1 });
+    expect(google).toMatchObject({
+      path: '/pricing',
+      device_type: 'desktop',
+      browser_name: 'Chrome',
+      country_code: 'IN',
+      region_code: 'KA',
+      page_views: 1,
+    });
 
     const q = (p: string) => api('GET', `/api/v1/rum/${p}?projectId=${t.projectId}`, { token: t.accessToken });
     // 2 page views here + 1 from the origin allow-list test above (web_vital events don't count).
     // The worker may still be aggregating the earlier batch, so wait for the total.
-    const overview = await waitFor(async () => {
-      const r = await q('overview');
-      return r.status === 200 && r.body.data.data.page_views === 3 ? r : undefined;
-    }, { label: '3 page views in the overview' });
+    const overview = await waitFor(
+      async () => {
+        const r = await q('overview');
+        return r.status === 200 && r.body.data.data.page_views === 3 ? r : undefined;
+      },
+      { label: '3 page views in the overview' },
+    );
     expect(overview.body.data.data.page_views).toBe(3);
     for (const p of ['series', 'paths', 'devices', 'geo', 'referrers']) {
       const r = await q(p);
@@ -63,7 +97,11 @@ describe('RUM (real stack)', () => {
   });
 
   it('stale events are dropped and reported as received: 0', async () => {
-    const res = await api('POST', '/api/v1/rum', { rumKey, headers: { origin: 'https://shop.example' }, body: { events: [{ path: '/', timestamp: '2001-01-01T00:00:00Z' }] } });
+    const res = await api('POST', '/api/v1/rum', {
+      rumKey,
+      headers: { origin: 'https://shop.example' },
+      body: { events: [{ path: '/', timestamp: '2001-01-01T00:00:00Z' }] },
+    });
     expect(res.status).toBe(202);
     expect(res.body.data.received).toBe(0);
   });
@@ -133,7 +171,9 @@ describe('billing (real stack)', () => {
     // Only PhonePe is faked; every other request (including the test client) is real.
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes('phonepe.com')) {
-        return new Response(JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay.example/session' } } } }));
+        return new Response(
+          JSON.stringify({ success: true, data: { instrumentResponse: { redirectInfo: { url: 'https://pay.example/session' } } } }),
+        );
       }
       return realFetch(input, init);
     }) as typeof fetch;
@@ -144,22 +184,34 @@ describe('billing (real stack)', () => {
 
   const webhook = (payload: unknown) => {
     const b64 = Buffer.from(JSON.stringify(payload)).toString('base64');
-    const sig = `${crypto.createHash('sha256').update(b64 + SANDBOX_SALT).digest('hex')}###1`;
+    const sig = `${crypto
+      .createHash('sha256')
+      .update(b64 + SANDBOX_SALT)
+      .digest('hex')}###1`;
     return api('POST', '/api/v1/billing/webhook/phonepe', { body: { response: b64 }, headers: { 'x-verify': sig } });
   };
   const checkout = async () => {
     const res = await api('POST', '/api/v1/billing/checkout', { token: t.accessToken });
     expect(res.status).toBe(200);
     const [row] = await pgQuery<{ merchant_transaction_id: string }>(
-      'SELECT merchant_transaction_id FROM billing_checkouts WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [t.userId]);
+      'SELECT merchant_transaction_id FROM billing_checkouts WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+      [t.userId],
+    );
     return row.merchant_transaction_id;
   };
-  const plan = async () => (await pgQuery<{ plan_tier: string; last_tx_id: string }>('SELECT plan_tier, last_tx_id FROM subscriptions WHERE user_id = $1', [t.userId]))[0];
+  const plan = async () =>
+    (
+      await pgQuery<{ plan_tier: string; last_tx_id: string }>('SELECT plan_tier, last_tx_id FROM subscriptions WHERE user_id = $1', [
+        t.userId,
+      ])
+    )[0];
 
   it('a paid checkout upgrades the real (36-char) user to PRO, exactly once (KI-36)', async () => {
     expect(t.userId).toHaveLength(36);
     const txId = await checkout();
-    const [pending] = await pgQuery('SELECT status, amount_paise, plan_tier FROM billing_checkouts WHERE merchant_transaction_id = $1', [txId]);
+    const [pending] = await pgQuery('SELECT status, amount_paise, plan_tier FROM billing_checkouts WHERE merchant_transaction_id = $1', [
+      txId,
+    ]);
     expect(pending).toEqual({ status: 'PENDING', amount_paise: 299900, plan_tier: 'PRO' });
 
     expect((await webhook({ code: 'PAYMENT_SUCCESS', data: { merchantTransactionId: txId, amount: 299900 } })).status).toBe(200);

@@ -67,7 +67,10 @@ export class OutboxStore {
   async markFailed(message: OutboxMessage, error: string, permanent: boolean): Promise<'retry' | 'failed'> {
     const giveUp = permanent || message.attempts >= OUTBOX_MAX_ATTEMPTS;
     if (giveUp) {
-      await this.db.query(`UPDATE outbox SET failed_at = NOW(), locked_until = NULL, last_error = $2 WHERE id = $1`, [message.id, error.slice(0, 2000)]);
+      await this.db.query(`UPDATE outbox SET failed_at = NOW(), locked_until = NULL, last_error = $2 WHERE id = $1`, [
+        message.id,
+        error.slice(0, 2000),
+      ]);
       return 'failed';
     }
     await this.db.query(
@@ -79,10 +82,9 @@ export class OutboxStore {
 
   /** Deletes delivered rows older than OUTBOX_KEEP_DELIVERED_DAYS. Failed rows are kept for inspection. */
   async deleteOldDelivered(): Promise<number> {
-    const { rowCount } = await this.db.query(
-      `DELETE FROM outbox WHERE delivered_at < NOW() - make_interval(days => $1)`,
-      [OUTBOX_KEEP_DELIVERED_DAYS],
-    );
+    const { rowCount } = await this.db.query(`DELETE FROM outbox WHERE delivered_at < NOW() - make_interval(days => $1)`, [
+      OUTBOX_KEEP_DELIVERED_DAYS,
+    ]);
     return rowCount ?? 0;
   }
 }

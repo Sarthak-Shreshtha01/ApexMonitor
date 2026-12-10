@@ -70,9 +70,8 @@ export class AuthService {
   private async findVerifiedKey(table: 'api_keys' | 'rum_public_keys', rawKey: string) {
     const lookup = keyLookupHash(rawKey);
     const prefix = displayPrefix(rawKey);
-    const candidates = table === 'api_keys'
-      ? await this.repo.findKeyCandidates(lookup, prefix)
-      : await this.repo.findRumKeyCandidates(lookup, prefix);
+    const candidates =
+      table === 'api_keys' ? await this.repo.findKeyCandidates(lookup, prefix) : await this.repo.findRumKeyCandidates(lookup, prefix);
 
     for (const row of candidates) {
       if (!(await verifyKeyHash(row.key_hash, rawKey))) continue;
@@ -191,7 +190,7 @@ export class AuthService {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
 
-      const tokenJson = await tokenResponse.json() as { access_token?: string };
+      const tokenJson = (await tokenResponse.json()) as { access_token?: string };
       if (!tokenJson.access_token) {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
@@ -204,7 +203,7 @@ export class AuthService {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
 
-      const profile = await profileResponse.json() as { email?: string; name?: string; locale?: string };
+      const profile = (await profileResponse.json()) as { email?: string; name?: string; locale?: string };
       if (!profile.email) {
         throw new Error('OAUTH_EMAIL_UNAVAILABLE');
       }
@@ -236,7 +235,7 @@ export class AuthService {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
 
-      const tokenJson = await tokenResponse.json() as { access_token?: string };
+      const tokenJson = (await tokenResponse.json()) as { access_token?: string };
       if (!tokenJson.access_token) {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
@@ -261,9 +260,10 @@ export class AuthService {
         throw new Error('OAUTH_EXCHANGE_FAILED');
       }
 
-      const userJson = await userResponse.json() as { name?: string; login?: string };
-      const emails = await emailResponse.json() as Array<{ email: string; primary: boolean; verified: boolean }>;
-      const preferredEmail = emails.find((entry) => entry.primary && entry.verified)?.email || emails.find((entry) => entry.verified)?.email;
+      const userJson = (await userResponse.json()) as { name?: string; login?: string };
+      const emails = (await emailResponse.json()) as Array<{ email: string; primary: boolean; verified: boolean }>;
+      const preferredEmail =
+        emails.find((entry) => entry.primary && entry.verified)?.email || emails.find((entry) => entry.verified)?.email;
 
       if (!preferredEmail) {
         throw new Error('OAUTH_EMAIL_UNAVAILABLE');
@@ -296,5 +296,4 @@ export class AuthService {
       throw new Error('INVALID_OAUTH_STATE');
     }
   }
-
 }

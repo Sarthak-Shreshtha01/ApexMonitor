@@ -151,7 +151,9 @@ describe('apiClient', () => {
   });
 
   it('does not retry a request twice if the replay is also 401', async () => {
-    const seen = install((c) => (c.url === ENDPOINTS.auth.refresh ? { status: 200, data: { accessToken: 'n' } } : { status: 401, data: {} }));
+    const seen = install((c) =>
+      c.url === ENDPOINTS.auth.refresh ? { status: 200, data: { accessToken: 'n' } } : { status: 401, data: {} },
+    );
     await expect(apiClient.get('/x')).rejects.toBeInstanceOf(AxiosError);
     expect(seen.filter((c) => c.url === '/x')).toHaveLength(2);
   });

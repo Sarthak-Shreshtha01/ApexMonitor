@@ -55,9 +55,7 @@ export function OverviewExplorer() {
     };
   }, [series]);
 
-  const displayedPoint = chartModel.points.length > 0
-    ? chartModel.points[hoveredIndex ?? chartModel.points.length - 1]
-    : null;
+  const displayedPoint = chartModel.points.length > 0 ? chartModel.points[hoveredIndex ?? chartModel.points.length - 1] : null;
   const displayedXPercent = displayedPoint ? (displayedPoint.x / 1000) * 100 : 0;
   const overviewTooltipLeftPercent = Math.min(86, Math.max(8, displayedXPercent));
 
@@ -101,7 +99,9 @@ export function OverviewExplorer() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white uppercase">Overview</h2>
-          <p className="text-xs text-secondary font-mono">Project {activeProjectId} · Timeframe {timeframe}</p>
+          <p className="text-xs text-secondary font-mono">
+            Project {activeProjectId} · Timeframe {timeframe}
+          </p>
         </div>
         <button
           type="button"
@@ -117,7 +117,9 @@ export function OverviewExplorer() {
       </div>
 
       {overviewQuery.isLoading || operationsQuery.isLoading ? (
-        <div className="bg-surface-container p-6 border border-outline-variant rounded-lg text-primary-foreground">Loading overview metrics...</div>
+        <div className="bg-surface-container p-6 border border-outline-variant rounded-lg text-primary-foreground">
+          Loading overview metrics...
+        </div>
       ) : null}
 
       {overviewQuery.isError || operationsQuery.isError ? (
@@ -131,10 +133,20 @@ export function OverviewExplorer() {
       {!overviewQuery.isLoading && !operationsQuery.isLoading && !overviewQuery.isError && !operationsQuery.isError && summary ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricCard title="Requests" value={formatCount(summary.totalRequests)} sub={formatRequestRate(summary.requestsPerMinute)} accent="orange" />
+            <MetricCard
+              title="Requests"
+              value={formatCount(summary.totalRequests)}
+              sub={formatRequestRate(summary.requestsPerMinute)}
+              accent="orange"
+            />
             <MetricCard title="Error Rate" value={`${summary.errorRate}%`} sub={`${summary.totalErrors} total errors`} accent="amber" />
             <MetricCard title="P99 Latency" value={`${summary.p99Latency}ms`} sub={`avg ${summary.avgLatency}ms`} accent="orange" />
-            <MetricCard title="Apdex" value={summary.totalRequests > 0 ? summary.apdex.toFixed(2) : '—'} sub={summary.totalRequests === 0 ? 'No requests' : summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'} accent="neutral" />
+            <MetricCard
+              title="Apdex"
+              value={summary.totalRequests > 0 ? summary.apdex.toFixed(2) : '—'}
+              sub={summary.totalRequests === 0 ? 'No requests' : summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'}
+              accent="neutral"
+            />
           </div>
 
           <section className="bg-surface-container p-4 sm:p-6 border border-outline-variant rounded-lg">
@@ -155,9 +167,14 @@ export function OverviewExplorer() {
               </div>
             </div>
 
-            <div className="h-56 sm:h-64 relative w-full border-l border-b border-outline-variant overflow-hidden" onMouseLeave={() => setHoveredIndex(null)}>
+            <div
+              className="h-56 sm:h-64 relative w-full border-l border-b border-outline-variant overflow-hidden"
+              onMouseLeave={() => setHoveredIndex(null)}
+            >
               {chartModel.points.length === 0 ? (
-                <div className="h-full w-full grid place-items-center text-secondary text-sm">No chart points available for selected timeframe.</div>
+                <div className="h-full w-full grid place-items-center text-secondary text-sm">
+                  No chart points available for selected timeframe.
+                </div>
               ) : (
                 <>
                   <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 260">
@@ -168,7 +185,13 @@ export function OverviewExplorer() {
                       </linearGradient>
                     </defs>
                     <path d={chartModel.areaPath} fill="url(#overviewReqGrad)" className="transition-all duration-300 ease-out" />
-                    <path d={chartModel.linePath} fill="none" stroke="#ff4500" strokeWidth="2" className="transition-all duration-300 ease-out" />
+                    <path
+                      d={chartModel.linePath}
+                      fill="none"
+                      stroke="#ff4500"
+                      strokeWidth="2"
+                      className="transition-all duration-300 ease-out"
+                    />
                     {chartModel.points.map((point) => (
                       <rect
                         key={`err-${point.bucket}`}
@@ -202,7 +225,10 @@ export function OverviewExplorer() {
                     </>
                   ) : null}
 
-                  <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${chartModel.points.length}, minmax(0, 1fr))` }}>
+                  <div
+                    className="absolute inset-0 grid"
+                    style={{ gridTemplateColumns: `repeat(${chartModel.points.length}, minmax(0, 1fr))` }}
+                  >
                     {chartModel.points.map((point, index) => (
                       <button
                         key={`hit-${point.bucket}`}
@@ -227,7 +253,10 @@ export function OverviewExplorer() {
 
             <div className="grid grid-cols-3 sm:grid-cols-5 mt-4 gap-2 text-[10px] font-mono text-muted uppercase">
               {chartModel.points.slice(0, 5).map((point, idx, arr) => (
-                <span key={`label-${point.bucket}`} className={`${idx === 0 ? 'text-left' : idx === arr.length - 1 ? 'text-right' : 'text-center'} truncate`}>
+                <span
+                  key={`label-${point.bucket}`}
+                  className={`${idx === 0 ? 'text-left' : idx === arr.length - 1 ? 'text-right' : 'text-center'} truncate`}
+                >
                   {new Date(point.bucket).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               ))}
@@ -235,14 +264,29 @@ export function OverviewExplorer() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <section aria-labelledby="latency-distribution-heading" className="bg-surface-container p-5 border border-outline-variant rounded-lg">
+            <section
+              aria-labelledby="latency-distribution-heading"
+              className="bg-surface-container p-5 border border-outline-variant rounded-lg"
+            >
               <div className="flex justify-between items-center mb-6">
-                <h3 id="latency-distribution-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">Latency Distribution</h3>
+                <h3 id="latency-distribution-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">
+                  Latency Distribution
+                </h3>
                 <Gauge className="text-secondary w-4 h-4" />
               </div>
               <div className="space-y-4">
-                <LatencyBar label="P50" value={latencyDistribution.p50} pct={Math.min(100, (latencyDistribution.p50 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-surface-container-highest" />
-                <LatencyBar label="P95" value={latencyDistribution.p95} pct={Math.min(100, (latencyDistribution.p95 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-tertiary" />
+                <LatencyBar
+                  label="P50"
+                  value={latencyDistribution.p50}
+                  pct={Math.min(100, (latencyDistribution.p50 / Math.max(latencyDistribution.p99, 1)) * 100)}
+                  tone="bg-surface-container-highest"
+                />
+                <LatencyBar
+                  label="P95"
+                  value={latencyDistribution.p95}
+                  pct={Math.min(100, (latencyDistribution.p95 / Math.max(latencyDistribution.p99, 1)) * 100)}
+                  tone="bg-tertiary"
+                />
                 <LatencyBar label="P99" value={latencyDistribution.p99} pct={latencyDistribution.p99 > 0 ? 100 : 0} tone="bg-primary" />
               </div>
               <div className="mt-6 pt-4 border-t border-outline-variant text-[10px] font-mono text-muted italic">
@@ -279,9 +323,14 @@ export function OverviewExplorer() {
               </table>
             </div>
 
-            <section aria-labelledby="status-breakdown-heading" className="bg-surface-container p-5 border border-outline-variant rounded-lg">
+            <section
+              aria-labelledby="status-breakdown-heading"
+              className="bg-surface-container p-5 border border-outline-variant rounded-lg"
+            >
               <div className="mb-4">
-                <h3 id="status-breakdown-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">Status Breakdown</h3>
+                <h3 id="status-breakdown-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">
+                  Status Breakdown
+                </h3>
               </div>
               {statusTotal === 0 ? (
                 <div className="h-40 grid place-items-center text-secondary text-sm">No requests in this timeframe.</div>
@@ -326,7 +375,9 @@ export function OverviewExplorer() {
                     <div key={region.region}>
                       <div className="flex justify-between items-center text-[10px] font-mono mb-1">
                         <span className="text-white">{regionLabel(region.region)}</span>
-                        <span className="text-secondary">{formatCount(region.requests)} req · {region.errorRate.toFixed(2)}% err</span>
+                        <span className="text-secondary">
+                          {formatCount(region.requests)} req · {region.errorRate.toFixed(2)}% err
+                        </span>
                       </div>
                       <div className="h-1.5 bg-app border border-outline-variant overflow-hidden">
                         <div className="h-full bg-primary" style={{ width: `${width}%` }} />
@@ -336,21 +387,33 @@ export function OverviewExplorer() {
                 })}
 
                 {topRegions.length === 0 ? (
-                  <div className="h-40 grid place-items-center text-secondary text-sm">No regional ingress data for selected timeframe.</div>
+                  <div className="h-40 grid place-items-center text-secondary text-sm">
+                    No regional ingress data for selected timeframe.
+                  </div>
                 ) : null}
               </div>
             </div>
 
-            <section aria-labelledby="sdk-versions-heading" className="md:col-span-4 bg-surface-container border border-outline-variant p-5 rounded-lg">
+            <section
+              aria-labelledby="sdk-versions-heading"
+              className="md:col-span-4 bg-surface-container border border-outline-variant p-5 rounded-lg"
+            >
               <div className="flex items-center justify-between mb-4">
-                <h3 id="sdk-versions-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">SDK Versions</h3>
+                <h3 id="sdk-versions-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">
+                  SDK Versions
+                </h3>
                 <span className="text-[10px] text-secondary font-mono">Requests by SDK</span>
               </div>
               <div className="space-y-3">
                 {sdkVersions.slice(0, 5).map((item) => (
-                  <div key={item.version} className="flex items-center justify-between p-2 bg-app border border-outline-variant text-[11px] font-mono">
+                  <div
+                    key={item.version}
+                    className="flex items-center justify-between p-2 bg-app border border-outline-variant text-[11px] font-mono"
+                  >
                     <span className="text-white">{item.version}</span>
-                    <span className="text-secondary">{formatCount(item.requests)} req · {item.errorRate.toFixed(2)}% err</span>
+                    <span className="text-secondary">
+                      {formatCount(item.requests)} req · {item.errorRate.toFixed(2)}% err
+                    </span>
                   </div>
                 ))}
                 {sdkVersions.length === 0 ? (
@@ -365,21 +428,14 @@ export function OverviewExplorer() {
   );
 }
 
-function MetricCard({
-  title,
-  value,
-  sub,
-  accent,
-}: {
-  title: string;
-  value: string;
-  sub: string;
-  accent: 'orange' | 'amber' | 'neutral';
-}) {
+function MetricCard({ title, value, sub, accent }: { title: string; value: string; sub: string; accent: 'orange' | 'amber' | 'neutral' }) {
   const accentBar = accent === 'orange' ? 'bg-primary' : accent === 'amber' ? 'bg-tertiary' : 'bg-secondary';
 
   return (
-    <section aria-label={title} className="bg-surface-container p-5 border border-outline-variant rounded-lg relative overflow-hidden transition-colors hover:bg-surface-container-high">
+    <section
+      aria-label={title}
+      className="bg-surface-container p-5 border border-outline-variant rounded-lg relative overflow-hidden transition-colors hover:bg-surface-container-high"
+    >
       <p className="text-[11px] uppercase tracking-wider text-secondary font-bold mb-2">{title}</p>
       <p className="text-3xl font-mono font-bold text-white tracking-tight tabular-nums">{value}</p>
       <p className="text-[11px] text-muted mt-1 font-mono">{sub}</p>

@@ -34,7 +34,11 @@ describe('alertsService (KI-18)', () => {
     expect(await alertsService.createRule(body)).toEqual({ id: 9 });
     await alertsService.updateRule(P, 9, { isActive: false });
     await alertsService.deleteRule(P, 9);
-    expect(seen.map((c) => [c.method, c.url])).toEqual([['post', '/api/v1/alerts/rules'], ['patch', '/api/v1/alerts/rules/9'], ['delete', '/api/v1/alerts/rules/9']]);
+    expect(seen.map((c) => [c.method, c.url])).toEqual([
+      ['post', '/api/v1/alerts/rules'],
+      ['patch', '/api/v1/alerts/rules/9'],
+      ['delete', '/api/v1/alerts/rules/9'],
+    ]);
     expect(JSON.parse(String(seen[0].data))).toEqual(body);
     expect(JSON.parse(String(seen[1].data))).toEqual({ isActive: false });
     expect(seen[1].params).toEqual({ projectId: P });
@@ -49,12 +53,18 @@ describe('alertsErrorMessage', () => {
   };
 
   it('shows field validation errors from the API', async () => {
-    const error = await fail(400, { error: 'VALIDATION_ERROR', message: 'Request validation failed', details: { formErrors: [], fieldErrors: { notifyWebhook: ['Webhook URL must use https'] } } });
+    const error = await fail(400, {
+      error: 'VALIDATION_ERROR',
+      message: 'Request validation failed',
+      details: { formErrors: [], fieldErrors: { notifyWebhook: ['Webhook URL must use https'] } },
+    });
     expect(alertsErrorMessage(error)).toBe('notifyWebhook: Webhook URL must use https');
   });
 
   it('explains owner-only changes and falls back to the API message', async () => {
-    expect(alertsErrorMessage(await fail(403, { error: 'FORBIDDEN', message: 'Owner role required' }))).toBe('Only project owners can change alert rules.');
+    expect(alertsErrorMessage(await fail(403, { error: 'FORBIDDEN', message: 'Owner role required' }))).toBe(
+      'Only project owners can change alert rules.',
+    );
     expect(alertsErrorMessage(await fail(404, { error: 'NOT_FOUND', message: 'Alert rule not found' }))).toBe('Alert rule not found');
     expect(alertsErrorMessage(new Error('boom'))).toBe('boom');
   });

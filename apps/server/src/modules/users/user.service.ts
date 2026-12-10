@@ -139,7 +139,14 @@ export class UserService {
     };
   }
 
-  async updateProfile(userId: string, name: string, email: string, company?: string, jobTitle?: string, timezone?: string): Promise<UserProfile> {
+  async updateProfile(
+    userId: string,
+    name: string,
+    email: string,
+    company?: string,
+    jobTitle?: string,
+    timezone?: string,
+  ): Promise<UserProfile> {
     const existing = await this.repo.findByEmail(email);
     if (existing && existing.id !== userId) {
       throw new Error('EMAIL_IN_USE');
@@ -202,12 +209,12 @@ export class UserService {
   async listProjectMembers(userId: string, projectId: string): Promise<ProjectMember[]> {
     // Check if user has access to project
     const projects = await this.repo.listProjectsByUserId(userId);
-    if (!projects.find(p => p.id === projectId)) {
+    if (!projects.find((p) => p.id === projectId)) {
       throw new Error('PROJECT_ACCESS_DENIED');
     }
 
     const members = await this.repo.listProjectMembers(projectId);
-    return members.map(m => ({
+    return members.map((m) => ({
       userId: m.user_id,
       name: m.name,
       email: m.email,
@@ -219,7 +226,7 @@ export class UserService {
   async addProjectMember(userId: string, projectId: string, memberEmail: string, role: ProjectRole): Promise<ProjectMember> {
     // Check if user is project owner
     const projects = await this.repo.listProjectsByUserId(userId);
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     if (!project || project.role !== 'owner') {
       throw new Error('PROJECT_ACCESS_DENIED');
     }
@@ -246,14 +253,14 @@ export class UserService {
   async updateMemberRole(userId: string, projectId: string, memberId: string, role: ProjectRole): Promise<ProjectMember> {
     // Check if user is project owner
     const projects = await this.repo.listProjectsByUserId(userId);
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     if (!project || project.role !== 'owner') {
       throw new Error('PROJECT_ACCESS_DENIED');
     }
 
     // A project must keep at least one owner, or nobody can manage it any more.
     if (role !== 'owner') {
-      const owners = (await this.repo.listProjectMembers(projectId)).filter(m => m.role === 'owner');
+      const owners = (await this.repo.listProjectMembers(projectId)).filter((m) => m.role === 'owner');
       if (owners.length === 1 && owners[0].user_id === memberId) {
         throw new Error('CANNOT_DEMOTE_LAST_OWNER');
       }
@@ -275,14 +282,14 @@ export class UserService {
   async removeMember(userId: string, projectId: string, memberId: string): Promise<void> {
     // Check if user is project owner
     const projects = await this.repo.listProjectsByUserId(userId);
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     if (!project || project.role !== 'owner') {
       throw new Error('PROJECT_ACCESS_DENIED');
     }
 
     // Don't allow removing the last owner
     const members = await this.repo.listProjectMembers(projectId);
-    const owners = members.filter(m => m.role === 'owner');
+    const owners = members.filter((m) => m.role === 'owner');
     if (owners.length === 1 && owners[0].user_id === memberId) {
       throw new Error('CANNOT_REMOVE_LAST_OWNER');
     }

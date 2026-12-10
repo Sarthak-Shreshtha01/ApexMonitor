@@ -2,7 +2,6 @@ import { Footer } from '@/shared/layout/Footer';
 import { PublicNavbar } from '@/shared/layout/PublicNavbar';
 import { ReactNode } from 'react';
 
-
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface font-sans selection:bg-primary/30">

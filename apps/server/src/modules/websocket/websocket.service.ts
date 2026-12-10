@@ -19,8 +19,8 @@ export class WebSocketService {
       cors: {
         origin: config.CORS_ORIGINS,
         methods: ['GET', 'POST'],
-        credentials: true
-      }
+        credentials: true,
+      },
     });
 
     this.setupListeners();
@@ -31,7 +31,7 @@ export class WebSocketService {
         type: payload.type,
         endpoint: payload.endpoint,
         message: payload.meta.message,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
     });
 
@@ -99,7 +99,7 @@ export class WebSocketService {
   }
 
   /**
-   * Runs every 2 seconds. Iterates over active rooms, 
+   * Runs every 2 seconds. Iterates over active rooms,
    * pulls live stats from Redis, and broadcasts them. (cite: 731-750)
    */
   /** Shutdown: stop the broadcast loop and disconnect every client (they reconnect elsewhere). */
@@ -165,8 +165,8 @@ export class WebSocketService {
             errorRate,
             activeAlerts: 0,
             topEndpoints,
-            latestInsight: insight
-          }
+            latestInsight: insight,
+          },
         };
 
         // Push to all clients in this specific project room

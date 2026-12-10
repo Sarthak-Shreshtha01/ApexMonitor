@@ -189,8 +189,12 @@ export class FakeChannel {
     this.consumers.set(queue, handler);
     return { consumerTag: queue };
   });
-  ack = vi.fn((msg: unknown) => { this.acked.push(msg); });
-  nack = vi.fn((msg: unknown, allUpTo = false, requeue = true) => { this.nacked.push({ msg, allUpTo, requeue }); });
+  ack = vi.fn((msg: unknown) => {
+    this.acked.push(msg);
+  });
+  nack = vi.fn((msg: unknown, allUpTo = false, requeue = true) => {
+    this.nacked.push({ msg, allUpTo, requeue });
+  });
   checkQueue = vi.fn(async (queue: string) => ({ queue, messageCount: 0, consumerCount: 1 }));
   assertExchange = vi.fn(async () => ({}));
   assertQueue = vi.fn(async () => ({}));
@@ -223,9 +227,7 @@ export function fakeRabbit(channel: FakeChannel) {
 }
 
 /** Minimal express app around a handler, with the same request-id + error handling as the real app. */
-export async function appWith(
-  mount: (app: Express) => void,
-): Promise<Express> {
+export async function appWith(mount: (app: Express) => void): Promise<Express> {
   const { errorHandler, notFoundHandler } = await import('@shared/middleware/error-handler');
   const app = express();
   app.use(express.json());

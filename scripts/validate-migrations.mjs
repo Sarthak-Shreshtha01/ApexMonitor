@@ -39,7 +39,8 @@ for (const name of files) {
   const unguardedTable = /CREATE TABLE (?!IF NOT EXISTS)/i.test(sql);
   const unguardedIndex = /CREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/i.test(sql);
   const unguardedConstraint = /ADD CONSTRAINT/i.test(sql) && !/IF NOT EXISTS \(SELECT 1 FROM pg_constraint/i.test(sql);
-  if (unguardedTable || unguardedIndex || unguardedConstraint) fail(`${name} has a statement that fails when re-applied (use IF NOT EXISTS / a guarded DO block)`);
+  if (unguardedTable || unguardedIndex || unguardedConstraint)
+    fail(`${name} has a statement that fails when re-applied (use IF NOT EXISTS / a guarded DO block)`);
 }
 
 console.log(`Migration validation passed (${files.length} files).`);

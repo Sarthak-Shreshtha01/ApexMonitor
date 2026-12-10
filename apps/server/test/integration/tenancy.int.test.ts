@@ -17,7 +17,10 @@ describe('tenant isolation (real stack)', () => {
 
   describe('KI-2: ingest is bound to the API key project', () => {
     it('key A writing to project B is rejected and nothing is stored or counted for B', async () => {
-      const res = await api('POST', '/api/v1/ingest', { apiKey: keyA, body: { projectId: b.projectId, logs: [logEntry({ endpoint: '/cross-tenant' })] } });
+      const res = await api('POST', '/api/v1/ingest', {
+        apiKey: keyA,
+        body: { projectId: b.projectId, logs: [logEntry({ endpoint: '/cross-tenant' })] },
+      });
       expect(res.status).toBe(403);
       expect(res.body.error).toBe('FORBIDDEN');
 
@@ -32,17 +35,24 @@ describe('tenant isolation (real stack)', () => {
     it('key A without projectId writes to project A', async () => {
       const res = await api('POST', '/api/v1/ingest', { apiKey: keyA, body: { logs: [logEntry({ endpoint: '/no-project-field' })] } });
       expect(res.status).toBe(202);
-      await waitFor(async () => (await mongoCount('api_logs', { projectId: a.projectId, endpoint: '/no-project-field' })) === 1, { label: 'raw log in A' });
+      await waitFor(async () => (await mongoCount('api_logs', { projectId: a.projectId, endpoint: '/no-project-field' })) === 1, {
+        label: 'raw log in A',
+      });
     });
 
     it('key A with projectId A writes to project A', async () => {
-      const res = await api('POST', '/api/v1/ingest', { apiKey: keyA, body: { projectId: a.projectId, logs: [logEntry({ endpoint: '/explicit-project' })] } });
+      const res = await api('POST', '/api/v1/ingest', {
+        apiKey: keyA,
+        body: { projectId: a.projectId, logs: [logEntry({ endpoint: '/explicit-project' })] },
+      });
       expect(res.status).toBe(202);
-      await waitFor(async () => (await mongoCount('api_logs', { projectId: a.projectId, endpoint: '/explicit-project' })) === 1, { label: 'raw log in A' });
+      await waitFor(async () => (await mongoCount('api_logs', { projectId: a.projectId, endpoint: '/explicit-project' })) === 1, {
+        label: 'raw log in A',
+      });
     });
   });
 
-  describe("user B cannot touch project A through any project-scoped route", () => {
+  describe('user B cannot touch project A through any project-scoped route', () => {
     const P = () => a.projectId;
     const cases: Array<[string, () => string, (() => unknown) | undefined]> = [
       ['GET', () => `/api/v1/metrics/overview?projectId=${P()}`, undefined],

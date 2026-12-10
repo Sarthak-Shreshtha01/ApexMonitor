@@ -78,7 +78,7 @@ export class MetricsService {
   async invalidateCache(projectId: string): Promise<void> {
     const redis = getRedis();
     const pattern = `metrics:${projectId}:*`;
-    
+
     // Use SCAN to safely find keys without blocking Redis
     let cursor = '0';
     do {

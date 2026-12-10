@@ -38,24 +38,24 @@ export class AggregationWorker {
     for (const log of batch) {
       // UTC hour, independent of the server's timezone (KI-9).
       const hourBucket = new Date(Math.floor(new Date(log.timestamp).getTime() / HOUR_MS) * HOUR_MS);
-      
+
       const key = `${log.projectId}|${log.endpoint}|${log.method}|${hourBucket.getTime()}`;
-      
+
       if (!grouped.has(key)) {
-        grouped.set(key, { 
-          latencies: [], 
-          statusCodes: [], 
-          bucket: hourBucket, 
-          projectId: log.projectId, 
-          endpoint: log.endpoint, 
+        grouped.set(key, {
+          latencies: [],
+          statusCodes: [],
+          bucket: hourBucket,
+          projectId: log.projectId,
+          endpoint: log.endpoint,
           method: log.method,
           // Apdex Buckets
           satisfied: 0,
           tolerating: 0,
-          frustrated: 0
+          frustrated: 0,
         });
       }
-      
+
       const group = grouped.get(key)!;
       group.latencies.push(log.latencyMs);
       group.statusCodes.push(log.statusCode);
@@ -85,7 +85,8 @@ export class AggregationWorker {
       //   element-wise; avg and percentiles are then recomputed from the merged values.
       // (In ON CONFLICT, the right-hand side sees the old row, so the merge is repeated
       // inside each derived column.)
-      await pg.query(`
+      await pg.query(
+        `
         INSERT INTO hourly_metrics
           (project_id, endpoint, method, hour_bucket, request_count, error_count,
            latency_sum_ms, latency_min_ms, latency_max_ms, latency_hist,
@@ -121,12 +122,23 @@ export class AggregationWorker {
           tolerating_count = hourly_metrics.tolerating_count + EXCLUDED.tolerating_count,
           frustrated_count = hourly_metrics.frustrated_count + EXCLUDED.frustrated_count,
           updated_at       = NOW()
-      `, [
-        group.projectId, group.endpoint, group.method, group.bucket,
-        stats.requestCount, stats.errorCount,
-        latencySum, Math.min(...group.latencies), Math.max(...group.latencies), histogram,
-        group.satisfied, group.tolerating, group.frustrated
-      ]);
+      `,
+        [
+          group.projectId,
+          group.endpoint,
+          group.method,
+          group.bucket,
+          stats.requestCount,
+          stats.errorCount,
+          latencySum,
+          Math.min(...group.latencies),
+          Math.max(...group.latencies),
+          histogram,
+          group.satisfied,
+          group.tolerating,
+          group.frustrated,
+        ],
+      );
     }
 
     if (projectIds.size > 0) {

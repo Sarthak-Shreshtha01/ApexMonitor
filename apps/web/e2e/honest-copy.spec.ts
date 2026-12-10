@@ -6,7 +6,14 @@ test('landing and sign-in pages make no claims the product cannot back up', asyn
   await page.goto('/');
   await expect(page).toHaveTitle('ApexMonitor: self-hostable API and web monitoring');
   const body = page.locator('body');
-  for (const claim of [/multi-cluster/i, /gRPC/, /1s resolution/i, /zero-config distributed traces/i, /postgres\.select/, /hardware-accelerated/i]) {
+  for (const claim of [
+    /multi-cluster/i,
+    /gRPC/,
+    /1s resolution/i,
+    /zero-config distributed traces/i,
+    /postgres\.select/,
+    /hardware-accelerated/i,
+  ]) {
     await expect(body).not.toContainText(claim);
   }
   await expect(page.getByText(/sample data/i).first()).toBeAttached();

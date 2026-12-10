@@ -55,7 +55,14 @@ export function windowKeys(scope: string, id: string, now: number) {
 }
 
 /** Takes `cost` events from the budget, or refuses without taking anything. */
-export async function takeFromBudget(redis: Redis, scope: string, id: string, cost: number, limit: number, now = Date.now()): Promise<RateDecision> {
+export async function takeFromBudget(
+  redis: Redis,
+  scope: string,
+  id: string,
+  cost: number,
+  limit: number,
+  now = Date.now(),
+): Promise<RateDecision> {
   const keys = windowKeys(scope, id, now);
   const [allowed, used] = (await redis.eval(
     SLIDING_WINDOW_LUA,
@@ -76,7 +83,14 @@ export async function takeFromBudget(redis: Redis, scope: string, id: string, co
 }
 
 /** Same as takeFromBudget, but throws RateLimitedError when refused. */
-export async function enforceRateLimit(redis: Redis, scope: string, id: string, cost: number, limit: number, now = Date.now()): Promise<RateDecision> {
+export async function enforceRateLimit(
+  redis: Redis,
+  scope: string,
+  id: string,
+  cost: number,
+  limit: number,
+  now = Date.now(),
+): Promise<RateDecision> {
   const decision = await takeFromBudget(redis, scope, id, cost, limit, now);
   if (!decision.allowed) throw new RateLimitedError(decision);
   return decision;

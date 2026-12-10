@@ -82,7 +82,10 @@ describe('API keys (real stack)', () => {
     const legacy = await createIngestKey(owner, 'legacy-no-lookup');
     const twin = await createIngestKey(owner, 'legacy-twin');
     // Simulate pre-migration rows that also collide on prefix.
-    await pgQuery('UPDATE api_keys SET key_lookup = NULL, key_prefix = $1 WHERE id = ANY($2)', [twin.key.slice(0, 10), [legacy.keyId, twin.keyId]]);
+    await pgQuery('UPDATE api_keys SET key_lookup = NULL, key_prefix = $1 WHERE id = ANY($2)', [
+      twin.key.slice(0, 10),
+      [legacy.keyId, twin.keyId],
+    ]);
     expect((await api('POST', '/api/v1/ingest', { apiKey: twin.key, body: { logs: [logEntry()] } })).status).toBe(202);
     await waitFor(async () => (await pgQuery('SELECT key_lookup FROM api_keys WHERE id = $1', [twin.keyId]))[0].key_lookup !== null, {
       label: 'lookup backfill',
@@ -108,7 +111,9 @@ describe('API keys (real stack)', () => {
     expect((await api('POST', '/api/v1/rum', { rumKey, headers: { origin }, body: { events: [event] } })).status).toBe(401);
     const after = await api('GET', `/api/v1/keys/rum?projectId=${owner.projectId}`, { token: owner.accessToken });
     expect(after.body.data.keys.map((k: any) => k.id)).not.toContain(listed.id);
-    expect((await api('DELETE', `/api/v1/keys/rum/${listed.id}?projectId=${owner.projectId}`, { token: owner.accessToken })).status).toBe(404);
+    expect((await api('DELETE', `/api/v1/keys/rum/${listed.id}?projectId=${owner.projectId}`, { token: owner.accessToken })).status).toBe(
+      404,
+    );
   });
 
   it('deprecated /auth/keys issues the same keys as /keys, in its old shape (ADR-0007)', async () => {
@@ -134,7 +139,9 @@ describe('project members and roles (real stack)', () => {
   });
 
   it('owner adds an existing user as developer; unknown email → 404; missing fields → 400', async () => {
-    expect((await api('POST', members(), { token: owner.accessToken, body: { email: 'ghost@example.test', role: 'developer' } })).status).toBe(404);
+    expect(
+      (await api('POST', members(), { token: owner.accessToken, body: { email: 'ghost@example.test', role: 'developer' } })).status,
+    ).toBe(404);
     expect((await api('POST', members(), { token: owner.accessToken, body: { email: dev.email } })).status).toBe(400);
     const added = await api('POST', members(), { token: owner.accessToken, body: { email: dev.email, role: 'developer' } });
     expect(added.status).toBe(201);
@@ -145,7 +152,9 @@ describe('project members and roles (real stack)', () => {
     expect((await api('GET', `/api/v1/metrics/overview?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(200);
     expect((await api('GET', `/api/v1/logs?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(200);
     expect((await api('GET', members(), { token: dev.accessToken })).status).toBe(200);
-    expect((await api('POST', '/api/v1/keys', { token: dev.accessToken, body: { projectId: owner.projectId, label: 'x' } })).status).toBe(403);
+    expect((await api('POST', '/api/v1/keys', { token: dev.accessToken, body: { projectId: owner.projectId, label: 'x' } })).status).toBe(
+      403,
+    );
     expect((await api('POST', '/api/v1/auth/rum-keys', { token: dev.accessToken, body: { projectId: owner.projectId } })).status).toBe(403);
     expect((await api('GET', `/api/v1/keys/rum?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(200);
     expect((await api('DELETE', `/api/v1/keys/rum/1?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(403);
@@ -173,10 +182,13 @@ describe('project members and roles (real stack)', () => {
   it('member changes are audited', async () => {
     // Audit rows are written fire-and-forget after each response.
     const expected = ['project.member_added', 'project.member_role_updated', 'project.member_removed'];
-    await waitFor(async () => {
-      const rows = await pgQuery<{ action: string }>('SELECT action FROM audit_logs WHERE project_id = $1', [owner.projectId]);
-      return expected.every((a) => rows.some((r) => r.action === a));
-    }, { label: 'member audit rows' });
+    await waitFor(
+      async () => {
+        const rows = await pgQuery<{ action: string }>('SELECT action FROM audit_logs WHERE project_id = $1', [owner.projectId]);
+        return expected.every((a) => rows.some((r) => r.action === a));
+      },
+      { label: 'member audit rows' },
+    );
   });
 
   it('roles are limited to owner/developer, in the API and in the database (KI-38)', async () => {
@@ -187,7 +199,9 @@ describe('project members and roles (real stack)', () => {
     expect(res.status).toBe(400);
     const [row] = await pgQuery('SELECT role FROM project_members WHERE project_id = $1 AND user_id = $2', [owner.projectId, dev.userId]);
     expect(row.role).toBe('developer');
-    await expect(pgQuery(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1 AND user_id = $2`, [owner.projectId, dev.userId])).rejects.toThrow(/project_members_role_check/);
+    await expect(
+      pgQuery(`UPDATE project_members SET role = 'viewer' WHERE project_id = $1 AND user_id = $2`, [owner.projectId, dev.userId]),
+    ).rejects.toThrow(/project_members_role_check/);
   });
 
   it('the last owner cannot demote themselves', async () => {

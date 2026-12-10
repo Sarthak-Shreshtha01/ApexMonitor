@@ -104,7 +104,10 @@ export async function createIngestKey(t: Tenant, label = 'test'): Promise<{ key:
 }
 
 export async function createRumKey(t: Tenant, allowedOrigins: string[] = []): Promise<string> {
-  const res = await api('POST', '/api/v1/keys/rum', { token: t.accessToken, body: { projectId: t.projectId, label: 'web', allowedOrigins } });
+  const res = await api('POST', '/api/v1/keys/rum', {
+    token: t.accessToken,
+    body: { projectId: t.projectId, label: 'web', allowedOrigins },
+  });
   if (res.status !== 201) throw new Error(`create rum key failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.data.key;
 }

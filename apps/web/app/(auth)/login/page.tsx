@@ -17,7 +17,7 @@ export default function LoginPage() {
   const router = useRouter();
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const setProjects = useProjectStore((s) => s.setProjects);
-  
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -35,7 +35,7 @@ export default function LoginPage() {
 
       const projects = await projectsService.listMine();
       setProjects(projects);
-      
+
       // Back to the page that sent the user here (?next=), if it is a safe dashboard path.
       router.push(nextPathFromSearch(window.location.search));
     } catch (error: unknown) {
@@ -57,61 +57,61 @@ export default function LoginPage() {
 
       <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-24 h-24 bg-primary/10 blur-3xl rounded-full"></div>
-        
+
         <header className="mb-8">
           <h2 className="text-xl font-bold text-on-surface tracking-tight">Sign In</h2>
           <p className="text-sm text-outline-variant mt-1">Access your telemetry dashboard</p>
         </header>
 
-        {error && (
-          <div className="mb-6 p-3 bg-error/10 border border-error/30 rounded-lg text-error text-sm font-medium">
-            {error}
-          </div>
-        )}
+        {error && <div className="mb-6 p-3 bg-error/10 border border-error/30 rounded-lg text-error text-sm font-medium">{error}</div>}
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div className="space-y-2">
-            <label htmlFor="login-email" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold px-1">Email Address</label>
+            <label htmlFor="login-email" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold px-1">
+              Email Address
+            </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Mail className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
               </div>
-              <input 
+              <input
                 id="login-email"
                 autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm" 
-                placeholder="dev@apexMonitor.tech" 
+                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
+                placeholder="dev@apexMonitor.tech"
               />
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
-              <label htmlFor="login-password" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">Password</label>
+              <label htmlFor="login-password" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">
+                Password
+              </label>
             </div>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Unlock className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
               </div>
-              <input 
+              <input
                 id="login-password"
                 autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm" 
-                placeholder="••••••••" 
+                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
+                placeholder="••••••••"
               />
             </div>
           </div>
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={isLoading}
             className="w-full py-4 bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold rounded-lg shadow-[0_0_30px_-5px_rgba(255,69,0,0.15)] hover:shadow-[0_0_40px_-5px_rgba(255,69,0,0.25)] hover:scale-[0.98] transition-all duration-200 text-sm uppercase tracking-widest disabled:opacity-70 disabled:hover:scale-100"
           >
@@ -124,7 +124,10 @@ export default function LoginPage() {
         <footer className="mt-8 text-center">
           <p className="text-sm text-outline-variant">
             Don&apos;t have an account?{' '}
-            <Link href={ROUTES.auth.register} className="text-primary font-semibold hover:underline decoration-primary/30 underline-offset-4">
+            <Link
+              href={ROUTES.auth.register}
+              className="text-primary font-semibold hover:underline decoration-primary/30 underline-offset-4"
+            >
               Sign up
             </Link>
           </p>

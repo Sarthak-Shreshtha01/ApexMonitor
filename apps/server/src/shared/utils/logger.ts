@@ -58,9 +58,7 @@ export function httpLoggerOptions(base: pino.Logger = logger): HttpLoggerOptions
       req(req: { url?: string; query?: Record<string, unknown> }) {
         req.url = redactUrl(req.url);
         if (req.query && typeof req.query === 'object') {
-          req.query = Object.fromEntries(
-            Object.entries(req.query).map(([k, v]) => [k, SECRET_QUERY_PARAMS.test(k) ? '[REDACTED]' : v]),
-          );
+          req.query = Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, SECRET_QUERY_PARAMS.test(k) ? '[REDACTED]' : v]));
         }
         return req;
       },

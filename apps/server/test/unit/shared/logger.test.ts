@@ -53,7 +53,12 @@ describe('request logging redaction (KI-35)', () => {
     expect(out).toContain('"url":"/login"');
     for (const secret of Object.values(SECRETS)) expect(out).not.toContain(secret);
     const entry = JSON.parse(lines.at(-1)!);
-    expect(entry.req.headers).toMatchObject({ authorization: '[REDACTED]', 'x-api-key': '[REDACTED]', 'x-rum-key': '[REDACTED]', cookie: '[REDACTED]' });
+    expect(entry.req.headers).toMatchObject({
+      authorization: '[REDACTED]',
+      'x-api-key': '[REDACTED]',
+      'x-rum-key': '[REDACTED]',
+      cookie: '[REDACTED]',
+    });
     expect(entry.res.headers).toMatchObject({ 'set-cookie': '[REDACTED]', 'x-access-token': '[REDACTED]' });
   });
 

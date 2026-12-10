@@ -45,14 +45,18 @@ let pendingRefresh: Promise<string> | null = null;
  */
 export function refreshAccessToken(): Promise<string> {
   pendingRefresh ??= axios
-    .post<ApiSuccessEnvelope<{ accessToken: string }> | { accessToken: string }>(ENDPOINTS.auth.refresh, {}, {
-      baseURL: process.env.NEXT_PUBLIC_API_URL,
-      withCredentials: true,
-      // Every request waiting for a new token waits on this one; it must not hang forever (KI-47).
-      timeout: REQUEST_TIMEOUT_MS,
-      // Required by the API when refreshing with the cookie (blocks cross-site refreshes).
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    })
+    .post<ApiSuccessEnvelope<{ accessToken: string }> | { accessToken: string }>(
+      ENDPOINTS.auth.refresh,
+      {},
+      {
+        baseURL: process.env.NEXT_PUBLIC_API_URL,
+        withCredentials: true,
+        // Every request waiting for a new token waits on this one; it must not hang forever (KI-47).
+        timeout: REQUEST_TIMEOUT_MS,
+        // Required by the API when refreshing with the cookie (blocks cross-site refreshes).
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      },
+    )
     .then(({ data }) => {
       const { accessToken } = unwrapApiData<{ accessToken: string }>(data);
       setAccessToken(accessToken);
@@ -102,10 +106,7 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const shouldAttemptRefresh =
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !isAuthEndpoint(originalRequest.url);
+    const shouldAttemptRefresh = error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint(originalRequest.url);
 
     if (!shouldAttemptRefresh) {
       return Promise.reject(error);
@@ -123,5 +124,5 @@ apiClient.interceptors.response.use(
 
     if (originalRequest.headers) originalRequest.headers.Authorization = `Bearer ${token}`;
     return apiClient(originalRequest);
-  }
+  },
 );

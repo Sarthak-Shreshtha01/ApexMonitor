@@ -18,7 +18,10 @@ describe('TypeScript SDK against the live server', () => {
   it('ingest.batch with apiKey auth is accepted and stored', async () => {
     const client = createApexClient({ baseUrl, auth: { type: 'apiKey', key } });
     const endpoint = `/sdk/x${crypto.randomUUID().slice(0, 6)}`;
-    const result = await client.ingest.batch<{ status: string; received: number }>({ projectId: t.projectId, logs: [logEntry({ endpoint })] });
+    const result = await client.ingest.batch<{ status: string; received: number }>({
+      projectId: t.projectId,
+      logs: [logEntry({ endpoint })],
+    });
     expect(result).toMatchObject({ status: 'queued', received: 1 });
     await waitFor(async () => (await mongoCount('api_logs', { projectId: t.projectId, endpoint })) === 1, { label: 'sdk log stored' });
   });
@@ -52,7 +55,12 @@ describe('TypeScript SDK against the live server', () => {
 
   it('SDK alert rule helpers work against the live server', async () => {
     const client = createApexClient({ baseUrl, auth: { type: 'bearer', token: t.accessToken }, retry: { maxRetries: 0 } });
-    const created = await client.alerts.createRule<{ rule: { id: number } }>({ projectId: t.projectId, name: 'sdk', conditionType: 'error_rate_high', threshold: 10 });
+    const created = await client.alerts.createRule<{ rule: { id: number } }>({
+      projectId: t.projectId,
+      name: 'sdk',
+      conditionType: 'error_rate_high',
+      threshold: 10,
+    });
     const list = await client.alerts.listRules<{ rules: Array<{ id: number }> }>(t.projectId);
     expect(list.rules.map((r) => r.id)).toContain(created.rule.id);
     await client.alerts.updateRule(t.projectId, created.rule.id, { isActive: false });
@@ -70,10 +78,16 @@ describe('TypeScript SDK against the live server', () => {
     await waitFor(async () => (await mongoCount('rum_raw_events', { projectId: t.projectId, path: '/landing' })) === 3, {
       label: 'browser SDK events stored',
     });
-    await waitFor(async () => {
-      const rows = await pgQuery<{ page_views: number }>('SELECT page_views FROM hourly_rum_metrics WHERE project_id = $1 AND path = $2', [t.projectId, '/landing']);
-      return rows.reduce((n, r) => n + Number(r.page_views), 0) === 1;
-    }, { label: 'page view aggregated' });
+    await waitFor(
+      async () => {
+        const rows = await pgQuery<{ page_views: number }>(
+          'SELECT page_views FROM hourly_rum_metrics WHERE project_id = $1 AND path = $2',
+          [t.projectId, '/landing'],
+        );
+        return rows.reduce((n, r) => n + Number(r.page_views), 0) === 1;
+      },
+      { label: 'page view aggregated' },
+    );
   });
 });
 
@@ -113,10 +127,13 @@ describe('RabbitMQ connection loss (real broker, KI-16)', () => {
 
     // Kill every connection the server holds to the test vhost, like a broker restart would.
     let names: string[] = [];
-    await waitFor(async () => {
-      names = ((await (await mgmt('/vhosts/{vhost}/connections')).json()) as { name: string }[]).map((c) => c.name);
-      return names.length > 0;
-    }, { label: 'management API lists the connection' });
+    await waitFor(
+      async () => {
+        names = ((await (await mgmt('/vhosts/{vhost}/connections')).json()) as { name: string }[]).map((c) => c.name);
+        return names.length > 0;
+      },
+      { label: 'management API lists the connection' },
+    );
     for (const name of names) expect((await mgmt(`/connections/${encodeURIComponent(name)}`, { method: 'DELETE' })).status).toBe(204);
 
     await waitFor(async () => !rabbit.isRabbitConnected(), { label: 'connection loss noticed' });
