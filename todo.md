@@ -6,33 +6,43 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-11-11_
+_Last updated: 2026-12-10_
 
 ---
 
-## Now: security and data loss (P0 + urgent P1)
+## Now: from the 2026-12-10 UI/UX review (P1)
 
-_All done (see Done)._
+1. [ ] **Refresh token out of JSON bodies:** cookie only for register/login/refresh; refresh ignores body tokens. `modules/users/user.controller.ts`, `modules/auth/auth.controller.ts` (KI-42)
+2. [ ] **Remove the personal UPI block from Billing;** show the real plan; align landing pricing with what exists. (KI-46)
+3. [ ] **Remove or wire made-up metrics:** CPU/MEM, Compute Load, Detection Confidence, SDK-version "nodes", 100% status ring, "GOOD" vitals and health badges with no data. Proper empty states. (KI-43)
+4. [ ] **Honest request detail:** stop inventing app/DB/network spans; one real span, page called "Request detail" until OTLP. (KI-25)
+5. [ ] **Server-side latency percentiles for Overview** (p50/p90/p99 from the histogram). (KI-44)
+6. [ ] **RUM key UI + browser SDK snippet** on Keys and the Web Analytics empty state. (KI-45)
 
 ## Next: launch blockers (P1)
 
-_All done (see Done). Remaining P1 gap: KI-7 subscription lifecycle, planned for Phase 5._
+_KI-7 subscription lifecycle, planned for Phase 5._
 
-## Soon: before real traffic (P2)
+## Soon: UI/UX before inviting users (P2)
 
-_All done (see Done)._
+7. [ ] **Show real form errors:** API `fieldErrors` on sign-up, required-field validation on key label, fail fast without `NEXT_PUBLIC_API_URL`; investigate the one-off alert-save hang. (KI-47)
+8. [ ] **Wire or remove dead controls:** header search, bell, help, landing CTAs, Enhance Security, Insights page (server already has anomaly insights). (KI-48)
+9. [ ] **Headline metrics:** requests/min instead of 24 h-average RPS, Apdex counts errors, "Unknown" region. (KI-49)
+10. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
 
 ## Then: restructure (P2 phase)
 
-1. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 2–4.**
-2. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
-3. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
-4. [ ] Split `apps/api` and `apps/worker`.
-5. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
+11. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 12–14.**
+12. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
+13. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
+14. [ ] Split `apps/api` and `apps/worker`.
+15. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
 
 ## Later: cleanup (P3)
 
-6. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+16. [ ] **Accessibility pass:** accessible names, label association, `aria-pressed`, timeframe on mobile. (KI-50)
+17. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
+18. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -51,6 +61,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: Merged the security / data-loss / launch-blocker branches into `main` (#2); browser-sdk and integration tests resolve `@apexmonitor/sdk` from source so CI no longer needs a prior SDK build (#3)
 - [x] 2026-11-11: Trace detail page never loaded a trace ("Trace Not Found" for every request): it read Next 16 route `params` synchronously, so the ID was `undefined` and no request was made. Found by new browser tests for logs (status filter → View Trace), the trace explorer and alert rules; seven unused mock log/trace components removed, log filters labelled
 - [x] 2026-11-11: API/RUM key errors use the standard envelope with `requestId`; a key check that fails because the database or Redis is down is now a retryable `503` + `Retry-After` instead of a `401` that made SDKs drop the batch (KI-23, part)
 - [x] 2026-11-11: Web uses one client-state library: the auth session moved from Redux to a Zustand store (still memory-only); Redux packages and the empty `turbo.json` removed (KI-31)
