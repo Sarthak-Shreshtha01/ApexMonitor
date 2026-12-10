@@ -26,6 +26,7 @@ const ROUTES: Array<[string, string, Auth]> = [
   ['GET', '/health', 'public'],
   ['GET', '/ready', 'public'],
   ['GET', '/metrics/system', 'public'],
+  ['POST', '/api/v1/auth/register', 'public'],
   ['POST', '/api/v1/auth/login', 'public'],
   ['POST', '/api/v1/auth/refresh', 'public'],
   ['POST', '/api/v1/auth/logout', 'public'],
@@ -45,6 +46,11 @@ const ROUTES: Array<[string, string, Auth]> = [
   ['DELETE', `/api/v1/users/${P}/members/usr_x`, 'jwt'],
   ['GET', '/api/v1/projects', 'jwt'],
   ['POST', '/api/v1/projects', 'jwt'],
+  ['GET', `/api/v1/projects/${P}/members`, 'jwt'],
+  ['POST', `/api/v1/projects/${P}/members`, 'jwt'],
+  ['PATCH', `/api/v1/projects/${P}/members/usr_x`, 'jwt'],
+  ['DELETE', `/api/v1/projects/${P}/members/usr_x`, 'jwt'],
+  ['POST', '/api/v1/keys/rum', 'jwt'],
   ['GET', '/api/v1/keys', 'jwt'],
   ['GET', '/api/v1/keys/stats', 'jwt'],
   ['POST', '/api/v1/keys', 'jwt'],
@@ -117,6 +123,7 @@ describe('createApp route table', () => {
   it('applies security headers and the CORS allow-list', async () => {
     const allowed = await request(app).get('/health').set('origin', 'http://localhost:3001');
     expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3001');
+    expect(allowed.headers['access-control-expose-headers']).toBe('Deprecation,Sunset,Link');
     expect(allowed.headers['x-content-type-options']).toBe('nosniff');
     const denied = await request(app).get('/health').set('origin', 'https://evil.example');
     expect(denied.headers['access-control-allow-origin']).toBeUndefined();

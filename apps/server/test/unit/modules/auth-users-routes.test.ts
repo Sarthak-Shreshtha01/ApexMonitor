@@ -15,26 +15,35 @@ const userSvc = {
 };
 vi.mock('@modules/users/user.service', () => ({ UserService: class { constructor() { return userSvc; } } }));
 const authSvc = {
-  login: vi.fn(), refreshSession: vi.fn(), generateApiKey: vi.fn(async () => 'proj_newkey'), generateRumWriteKey: vi.fn(async () => 'rum_newkey'),
-  assertProjectOwner: vi.fn(), buildOAuthAuthorizationUrl: vi.fn(), handleOAuthCallback: vi.fn(), getFrontendUrl: () => 'http://web',
+  login: vi.fn(), refreshSession: vi.fn(), buildOAuthAuthorizationUrl: vi.fn(), handleOAuthCallback: vi.fn(), getFrontendUrl: () => 'http://web',
   createOAuthLoginCode: vi.fn(async () => 'C'.repeat(43)), exchangeOAuthLoginCode: vi.fn(),
   oauthProviders: vi.fn(() => ['github']),
 };
 vi.mock('@modules/auth/auth.service', () => ({ AuthService: class { constructor() { return authSvc; } } }));
+const keysSvc = {
+  create: vi.fn(async (_userId: string, input: { projectId: string; label: string }) => ({ keyId: 7, keyPrefix: 'pk_test_ab', plaintextKey: 'pk_test_newkey', ...input })),
+  createRum: vi.fn(async (_userId: string, input: { projectId: string; label?: string; allowedOrigins: string[] }) => ({ keyId: 8, keyPrefix: 'rum_abcdef', key: 'rum_newkey', label: input.label ?? null, allowedOrigins: input.allowedOrigins, projectId: input.projectId })),
+};
+vi.mock('@modules/keys/keys.service', () => ({ KeysService: class { constructor() { return keysSvc; } } }));
 
 const { authRouter } = await import('@modules/auth/auth.router');
 const { userRouter } = await import('@modules/users/user.router');
+const { projectsRouter } = await import('@modules/projects/projects.router');
+const { keysRouter } = await import('@modules/keys/keys.router');
 const { signAccessToken } = await import('@shared/auth/tokens');
 
 const app = appWith((a) => {
   a.use('/auth', authRouter);
   a.use('/users', userRouter);
+  a.use('/projects', projectsRouter);
+  a.use('/keys', keysRouter);
 });
 const bearer = { authorization: `Bearer ${signAccessToken({ id: 'usr_1', email: 'u@x.test' })}` };
 
 beforeEach(() => {
   Object.values(userSvc).forEach((f) => f.mockClear());
   Object.values(authSvc).forEach((f) => typeof f === 'function' && 'mockClear' in f && f.mockClear());
+  Object.values(keysSvc).forEach((f) => f.mockClear());
 });
 
 describe('auth routes', () => {
@@ -69,13 +78,14 @@ describe('auth routes', () => {
     authSvc.login.mockResolvedValueOnce(tokens);
     authSvc.refreshSession.mockResolvedValueOnce(tokens);
     authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ accessToken: 'acc', refreshToken: 'ref' });
-    userSvc.register.mockResolvedValueOnce(tokens);
-    userSvc.login.mockResolvedValueOnce(tokens);
+    userSvc.register.mockResolvedValueOnce(tokens).mockResolvedValueOnce(tokens);
+    authSvc.login.mockResolvedValueOnce(tokens);
     const csrf = { 'x-requested-with': 'XMLHttpRequest' };
     const responses = [
       await request(await app).post('/auth/login').send({ email: 'u@x.test', password: 'p' }),
       await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=c').set(csrf).send({}),
       await request(await app).post('/auth/oauth/exchange').send({ code: 'x'.repeat(43) }),
+      await request(await app).post('/auth/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' }),
       await request(await app).post('/users/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' }),
       await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'password1' }),
     ];
@@ -168,16 +178,56 @@ describe('auth routes', () => {
     expect(used.body.error).toBe('UNAUTHORIZED');
   });
 
-  it('POST /auth/keys and /auth/rum-keys: 401 unauthenticated, owner-only, 201 with the key', async () => {
+  it('POST /keys/rum and the deprecated /auth/keys, /auth/rum-keys: 401 unauthenticated, owner-only, 201 with the key (ADR-0007)', async () => {
+    expect((await request(await app).post('/keys/rum').send({ projectId: PROJECT_A })).status).toBe(401);
+    expect((await request(await app).post('/keys/rum').set(bearer).send({ projectId: 'proj_notmine000000000000000' })).status).toBe(403);
+    expect((await request(await app).post('/keys/rum').set(bearer).send({ projectId: PROJECT_A, allowedOrigins: ['not a url'] })).status).toBe(400);
+    const rum = await request(await app).post('/keys/rum').set(bearer).send({ projectId: PROJECT_A, allowedOrigins: ['https://A.example/'] });
+    expect(rum.status).toBe(201);
+    expect(rum.body.data).toMatchObject({ key: 'rum_newkey', keyId: 8, allowedOrigins: ['https://a.example'] });
+    expect(rum.headers.deprecation).toBeUndefined();
+
     expect((await request(await app).post('/auth/keys').send({ projectId: PROJECT_A })).status).toBe(401);
     expect((await request(await app).post('/auth/keys').set(bearer).send({ projectId: 'proj_notmine000000000000000' })).status).toBe(403);
-    const key = await request(await app).post('/auth/keys').set(bearer).send({ projectId: PROJECT_A, label: 'x' });
+    const key = await request(await app).post('/auth/keys').set(bearer).send({ projectId: PROJECT_A });
     expect(key.status).toBe(201);
-    expect(key.body.data.key).toBe('proj_newkey');
-    const rum = await request(await app).post('/auth/rum-keys').set(bearer).send({ projectId: PROJECT_A, allowedOrigins: ['https://a'] });
-    expect(rum.status).toBe(201);
-    expect(authSvc.generateRumWriteKey).toHaveBeenCalledWith(PROJECT_A, undefined, ['https://a']);
+    // Old response field kept; one implementation underneath (the keys module).
+    expect(key.body.data).toMatchObject({ key: 'pk_test_newkey', keyId: 7, label: 'API key' });
+    expect(keysSvc.create).toHaveBeenCalledWith('usr_1', { projectId: PROJECT_A, label: 'API key' });
+    expect(key.headers.link).toBe('</api/v1/keys>; rel="successor-version"');
+
+    const legacyRum = await request(await app).post('/auth/rum-keys').set(bearer).send({ projectId: PROJECT_A });
+    expect(legacyRum.status).toBe(201);
+    expect(legacyRum.body.data.key).toBe('rum_newkey');
+    expect(legacyRum.headers.link).toBe('</api/v1/keys/rum>; rel="successor-version"');
   });
+
+  it('every deprecated alias says so and names its successor; canonical routes do not (ADR-0007)', async () => {
+    userSvc.register.mockResolvedValue(tokens);
+    authSvc.login.mockResolvedValue(tokens);
+    userSvc.listProjectMembers.mockResolvedValue([]);
+    const pairs: Array<[string, string, string, string]> = [
+      ['post', '/users/register', '/auth/register', '/api/v1/auth/register'],
+      ['post', '/users/login', '/auth/login', '/api/v1/auth/login'],
+      ['post', '/users/logout', '/auth/logout', '/api/v1/auth/logout'],
+      ['get', `/users/${PROJECT_A}/members`, `/projects/${PROJECT_A}/members`, `/api/v1/projects/${PROJECT_A}/members`],
+    ];
+    const body = { email: 'a@b.co', password: 'password1', name: 'Al' };
+    for (const [method, alias, canonical, successor] of pairs) {
+      const old = await (request(await app) as unknown as Record<string, (u: string) => request.Test>)[method](alias).set(bearer).send(body);
+      const now = await (request(await app) as unknown as Record<string, (u: string) => request.Test>)[method](canonical).set(bearer).send(body);
+      expect(old.status, alias).toBe(now.status);
+      expect(old.status, alias).toBeLessThan(300);
+      expect(old.headers.deprecation, alias).toMatch(/^@\d+$/);
+      expect(new Date(old.headers.sunset).toISOString(), alias).toBe('2027-06-30T00:00:00.000Z');
+      expect(old.headers.link, alias).toBe(`<${successor}>; rel="successor-version"`);
+      expect(now.headers.deprecation, canonical).toBeUndefined();
+    }
+    userSvc.register.mockReset();
+    authSvc.login.mockReset();
+    userSvc.listProjectMembers.mockReset();
+  });
+
 });
 
 describe('users routes', () => {
@@ -204,8 +254,9 @@ describe('users routes', () => {
 
     userSvc.register.mockRejectedValueOnce(new Error('EMAIL_IN_USE'));
     expectError(await request(await app).post('/users/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' }), 409, 'EMAIL_IN_USE');
-    userSvc.login.mockRejectedValueOnce(new Error('INVALID_CREDENTIALS'));
-    expectError(await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' }), 401, 'INVALID_CREDENTIALS');
+    // /users/login is now an alias of /auth/login, so it answers like it (ADR-0007).
+    authSvc.login.mockRejectedValueOnce(new Error('INVALID_CREDENTIALS'));
+    expectError(await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' }), 401, 'UNAUTHORIZED');
     expectError(await request(await app).get('/users/me'), 401, 'UNAUTHORIZED');
     userSvc.getProfile.mockRejectedValueOnce(new Error('USER_NOT_FOUND'));
     expectError(await request(await app).get('/users/me').set(bearer), 404, 'USER_NOT_FOUND');
@@ -219,10 +270,10 @@ describe('users routes', () => {
     expectError(await request(await app).delete(`/users/${PROJECT_A}/members/usr_1`).set(bearer), 400, 'CANNOT_REMOVE_LAST_OWNER');
   });
 
-  it('POST /users/login → 200 / 401 / 400', async () => {
-    userSvc.login.mockResolvedValueOnce(tokens);
+  it('POST /users/login (alias of /auth/login) → 200 / 401 / 400', async () => {
+    authSvc.login.mockResolvedValueOnce(tokens);
     expect((await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' })).status).toBe(200);
-    userSvc.login.mockRejectedValueOnce(new Error('INVALID_CREDENTIALS'));
+    authSvc.login.mockRejectedValueOnce(new Error('INVALID_CREDENTIALS'));
     expect((await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' })).status).toBe(401);
     expect((await request(await app).post('/users/login').send({})).status).toBe(400);
   });

@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import { AuthController } from './auth.controller';
+import { UserController } from '@modules/users/user.controller';
+import { KeysController } from '@modules/keys/keys.controller';
+import { deprecatedAlias } from '@shared/http/deprecation';
 import { SERVER_ENDPOINTS } from '@shared/constants/endpoints';
 import { requireAuth } from '@shared/middleware/require-auth';
 import { asyncHandler } from '@shared/middleware/async-handler';
@@ -7,6 +10,10 @@ import { requireProjectAccess } from '@shared/middleware/require-project-access'
 
 const router = Router();
 const controller = new AuthController();
+const users = new UserController();
+const keys = new KeysController();
+
+router.post(SERVER_ENDPOINTS.auth.register, asyncHandler(users.register));
 
 router.post(SERVER_ENDPOINTS.auth.login, asyncHandler(controller.login));
 router.post(SERVER_ENDPOINTS.auth.refresh, asyncHandler(controller.refresh));
@@ -16,8 +23,9 @@ router.get(SERVER_ENDPOINTS.auth.oauthStart, asyncHandler(controller.oauthStart)
 router.get(SERVER_ENDPOINTS.auth.oauthCallback, asyncHandler(controller.oauthCallback));
 router.post(SERVER_ENDPOINTS.auth.oauthExchange, asyncHandler(controller.oauthExchange));
 
-// POST /api/v1/auth/keys
-router.post(SERVER_ENDPOINTS.auth.keys, requireAuth, requireProjectAccess({ source: 'body', requireOwner: true }), asyncHandler(controller.generateKey));
-router.post(SERVER_ENDPOINTS.auth.rumKeys, requireAuth, requireProjectAccess({ source: 'body', requireOwner: true }), asyncHandler(controller.generateRumKey));
+// Deprecated aliases (ADR-0007), served by the keys module.
+const owner = requireProjectAccess({ source: 'body', requireOwner: true });
+router.post(SERVER_ENDPOINTS.auth.keys, deprecatedAlias(() => '/keys'), requireAuth, owner, asyncHandler(keys.createLegacy));
+router.post(SERVER_ENDPOINTS.auth.rumKeys, deprecatedAlias(() => '/keys/rum'), requireAuth, owner, asyncHandler(keys.createRum));
 
 export { router as authRouter };

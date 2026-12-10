@@ -34,7 +34,8 @@ export function createApp(): Application {
     next();
   });
   app.use(helmet());
-  app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
+  // Deprecation headers (ADR-0007) must be readable by browser clients on other origins.
+  app.use(cors({ origin: config.CORS_ORIGINS, credentials: true, exposedHeaders: ['Deprecation', 'Sunset', 'Link'] }));
   app.use(compression());
   app.use(express.json({ limit: '2mb' })); // Max batch size protection
   // Express 5 leaves req.body undefined when no body is sent; handlers and DTOs expect an object.

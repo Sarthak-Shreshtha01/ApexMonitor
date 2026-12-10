@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="http://localhost:3000"
-EMAIL="admin123@gmail.com"
-PASSWORD="admin123"
-ORIGIN="http://localhost:3000"
+BASE_URL="${BASE_URL:-http://localhost:3000}"
+EMAIL="${EMAIL:-admin123@gmail.com}"
+PASSWORD="${PASSWORD:-admin123}"
+ORIGIN="${ORIGIN:-http://localhost:3000}"
 SDK_VERSION="1.0.0"
 
 json_get() {
@@ -27,22 +27,22 @@ section "1) Health check"
 curl -sS "$BASE_URL/health" | node -e 'const fs=require("fs"); const data=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(data, null, 2));'
 
 section "2) Register or login admin user"
-REGISTER_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/users/register" \
+REGISTER_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/auth/register" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"Admin Smoke\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" || true)
 
-if echo "$REGISTER_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.exit(r.error ? 1 : 0);'; then
+if echo "$REGISTER_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.exit(r.error ? 1 : 0);'; then
   AUTH_RESP="$REGISTER_RESP"
   echo "Registered new user."
 else
   echo "Register returned an error; logging in instead."
-  AUTH_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/users/login" \
+  AUTH_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/auth/login" \
     -H "Content-Type: application/json" \
     -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
 fi
 
-echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
-ACCESS_TOKEN=$(echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
+echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
+ACCESS_TOKEN=$(echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.accessToken || "");')
 if [ -z "$ACCESS_TOKEN" ]; then
   echo "Failed to get accessToken"
   exit 1
@@ -50,30 +50,31 @@ fi
 
 section "3) Discover project"
 PROJECTS_RESP=$(curl -sS "$BASE_URL/api/v1/projects" -H "Authorization: Bearer $ACCESS_TOKEN")
-echo "$PROJECTS_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
-PROJECT_ID=$(echo "$PROJECTS_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.projects && r.projects[0] && r.projects[0].id) ? r.projects[0].id : "");')
+echo "$PROJECTS_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
+PROJECT_ID=$(echo "$PROJECTS_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write((r.projects && r.projects[0] && r.projects[0].id) ? r.projects[0].id : "");')
 if [ -z "$PROJECT_ID" ]; then
   echo "No project found for the user"
   exit 1
 fi
 
 section "4) Mint backend and RUM keys"
-API_KEY_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/auth/keys" \
+API_KEY_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/keys" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   -d "{\"projectId\":\"$PROJECT_ID\",\"label\":\"admin-backend-smoke\"}")
-echo "$API_KEY_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
-API_KEY=$(echo "$API_KEY_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.key || "");')
+echo "$API_KEY_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
+API_KEY=$(echo "$API_KEY_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.plaintextKey || "");')
 if [ -z "$API_KEY" ]; then
   echo "Failed to get backend API key"
   exit 1
 fi
 
-RUM_KEY_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/auth/rum-keys" \
+RUM_KEY_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/keys/rum" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -d "{\"projectId\":\"$PROJECT_ID\",\"label\":\"admin-rum-smoke\",\"allowedOrigins\":[\"$ORIGIN\"]}")
-echo "$RUM_KEY_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
-RUM_KEY=$(echo "$RUM_KEY_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.key || "");')
+echo "$RUM_KEY_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
+RUM_KEY=$(echo "$RUM_KEY_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.key || "");')
 if [ -z "$RUM_KEY" ]; then
   echo "Failed to get RUM key"
   exit 1
@@ -115,7 +116,7 @@ BACKEND_INGEST_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/ingest" \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $API_KEY" \
   -d "$LOG_BATCH")
-echo "$BACKEND_INGEST_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
+echo "$BACKEND_INGEST_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
 
 section "6) Ingest RUM batch"
 RUM_T1=$(minutes_ago_iso 12)
@@ -154,39 +155,39 @@ RUM_INGEST_RESP=$(curl -sS -X POST "$BASE_URL/api/v1/rum" \
   -H "X-RUM-Key: $RUM_KEY" \
   -H "X-Idempotency-Key: admin-rum-smoke-1" \
   -d "$RUM_BATCH")
-echo "$RUM_INGEST_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
+echo "$RUM_INGEST_RESP" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'
 
 section "7) Poll analytics/read APIs"
 for attempt in 1 2 3 4 5 6; do
   echo "-- attempt $attempt --"
   METRICS_OVERVIEW=$(curl -sS "$BASE_URL/api/v1/metrics/overview?projectId=$PROJECT_ID&timeframe=24h" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$METRICS_OVERVIEW" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("METRICS_OVERVIEW=" + JSON.stringify(r, null, 2));'
+  echo "$METRICS_OVERVIEW" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("METRICS_OVERVIEW=" + JSON.stringify(r, null, 2));'
 
   METRICS_LATENCY=$(curl -sS "$BASE_URL/api/v1/metrics/latency?projectId=$PROJECT_ID&timeframe=24h&limit=10" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$METRICS_LATENCY" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("METRICS_LATENCY=" + JSON.stringify(r, null, 2));'
+  echo "$METRICS_LATENCY" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("METRICS_LATENCY=" + JSON.stringify(r, null, 2));'
 
   LOGS_LIST=$(curl -sS "$BASE_URL/api/v1/logs?projectId=$PROJECT_ID&page=1&limit=10&search=api" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$LOGS_LIST" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("LOGS=" + JSON.stringify(r, null, 2));'
+  echo "$LOGS_LIST" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("LOGS=" + JSON.stringify(r, null, 2));'
 
   RUM_OVERVIEW=$(curl -sS "$BASE_URL/api/v1/rum/overview?projectId=$PROJECT_ID&timeframe=24h" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_OVERVIEW" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_OVERVIEW=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_OVERVIEW" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_OVERVIEW=" + JSON.stringify(r, null, 2));'
 
   RUM_SERIES=$(curl -sS "$BASE_URL/api/v1/rum/series?projectId=$PROJECT_ID&timeframe=24h" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_SERIES" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_SERIES=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_SERIES" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_SERIES=" + JSON.stringify(r, null, 2));'
 
   RUM_PATHS=$(curl -sS "$BASE_URL/api/v1/rum/paths?projectId=$PROJECT_ID&timeframe=24h&limit=10" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_PATHS" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_PATHS=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_PATHS" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_PATHS=" + JSON.stringify(r, null, 2));'
 
   RUM_DEVICES=$(curl -sS "$BASE_URL/api/v1/rum/devices?projectId=$PROJECT_ID&timeframe=24h" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_DEVICES" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_DEVICES=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_DEVICES" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_DEVICES=" + JSON.stringify(r, null, 2));'
 
   RUM_GEO=$(curl -sS "$BASE_URL/api/v1/rum/geo?projectId=$PROJECT_ID&timeframe=24h&limit=10" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_GEO" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_GEO=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_GEO" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_GEO=" + JSON.stringify(r, null, 2));'
 
   RUM_REFERRERS=$(curl -sS "$BASE_URL/api/v1/rum/referrers?projectId=$PROJECT_ID&timeframe=24h&limit=10" -H "Authorization: Bearer $ACCESS_TOKEN")
-  echo "$RUM_REFERRERS" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log("RUM_REFERRERS=" + JSON.stringify(r, null, 2));'
+  echo "$RUM_REFERRERS" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log("RUM_REFERRERS=" + JSON.stringify(r, null, 2));'
 
-  PAGE_VIEWS=$(echo "$RUM_OVERVIEW" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(String(r.data?.page_views ?? 0));')
+  PAGE_VIEWS=$(echo "$RUM_OVERVIEW" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(String(r.page_views ?? 0));')
   if [ "$PAGE_VIEWS" -gt 0 ]; then
     break
   fi
@@ -194,4 +195,4 @@ for attempt in 1 2 3 4 5 6; do
  done
 
 section "8) Optional trace/detail sanity checks"
-curl -sS "$BASE_URL/api/v1/traces?projectId=$PROJECT_ID&page=1&limit=5" -H "Authorization: Bearer $ACCESS_TOKEN" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
+curl -sS "$BASE_URL/api/v1/traces?projectId=$PROJECT_ID&page=1&limit=5" -H "Authorization: Bearer $ACCESS_TOKEN" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; console.log(JSON.stringify(r, null, 2));'

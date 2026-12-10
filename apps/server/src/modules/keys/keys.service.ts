@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { UserService } from '@modules/users/user.service';
-import { CreateKeyInput, KeysStatsQuery, ListKeysQuery } from './dto/keys.dto';
+import { CreateKeyInput, CreateRumKeyInput, KeysStatsQuery, ListKeysQuery } from './dto/keys.dto';
 import { KeysRepository } from './keys.repository';
 import { getRedis } from '@infrastructure/redis';
 import { evictRevokedKey } from '@modules/auth/key-cache';
@@ -65,6 +65,29 @@ export class KeysService {
       keyPrefix: stored.keyPrefix,
       plaintextKey,
       label: input.label,
+      projectId: input.projectId,
+    };
+  }
+
+  /** Browser (RUM) write key. Public by design; `allowedOrigins` limits which sites may use it. */
+  async createRum(userId: string, input: CreateRumKeyInput) {
+    await this.assertProjectAccess(userId, input.projectId);
+
+    const plaintextKey = `rum_${crypto.randomBytes(32).toString('base64url')}`;
+    const stored = await prepareKeyForStorage(plaintextKey);
+    const keyId = await this.repository.insertRumKey({
+      projectId: input.projectId,
+      ...stored,
+      label: input.label,
+      allowedOrigins: input.allowedOrigins,
+    });
+
+    return {
+      keyId,
+      keyPrefix: stored.keyPrefix,
+      key: plaintextKey,
+      label: input.label ?? null,
+      allowedOrigins: input.allowedOrigins,
       projectId: input.projectId,
     };
   }

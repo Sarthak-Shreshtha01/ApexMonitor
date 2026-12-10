@@ -43,10 +43,10 @@ random_past_iso() {
 
 login() {
   local auth_resp
-  auth_resp=$(curl -sS -X POST "$BASE_URL/api/v1/users/login" \
+  auth_resp=$(curl -sS -X POST "$BASE_URL/api/v1/auth/login" \
     -H "Content-Type: application/json" \
     -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
-  ACCESS_TOKEN=$(echo "$auth_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
+  ACCESS_TOKEN=$(echo "$auth_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.accessToken || "");')
   if [ -z "$ACCESS_TOKEN" ]; then
     echo "Failed to login as $EMAIL"
     exit 1
@@ -56,12 +56,12 @@ login() {
 ensure_user_and_project() {
   local register_resp projects_resp create_project_resp
 
-  register_resp=$(curl -sS -X POST "$BASE_URL/api/v1/users/register" \
+  register_resp=$(curl -sS -X POST "$BASE_URL/api/v1/auth/register" \
     -H "Content-Type: application/json" \
     -d "{\"name\":\"Admin Loop\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" || true)
 
-  if echo "$register_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.exit(r.error ? 1 : 0);'; then
-    ACCESS_TOKEN=$(echo "$register_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
+  if echo "$register_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.exit(r.error ? 1 : 0);'; then
+    ACCESS_TOKEN=$(echo "$register_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.accessToken || "");')
   else
     login
   fi
@@ -69,14 +69,14 @@ ensure_user_and_project() {
   projects_resp=$(curl -sS "$BASE_URL/api/v1/projects" -H "Authorization: Bearer $ACCESS_TOKEN")
 
   # Prefer provided PROJECT_ID only if this user owns it; otherwise pick first owned project.
-  PROJECT_ID=$(echo "$projects_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); const projects=Array.isArray(r.projects)?r.projects:[]; const preferred=process.argv[1]||""; if (preferred) { const p=projects.find(x=>x.id===preferred && x.role==="owner"); if (p) { process.stdout.write(p.id); process.exit(0); } } const owned=projects.find(x=>x.role==="owner"); process.stdout.write(owned?.id || "");' "$PROJECT_ID")
+  PROJECT_ID=$(echo "$projects_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; const projects=Array.isArray(r.projects)?r.projects:[]; const preferred=process.argv[1]||""; if (preferred) { const p=projects.find(x=>x.id===preferred && x.role==="owner"); if (p) { process.stdout.write(p.id); process.exit(0); } } const owned=projects.find(x=>x.role==="owner"); process.stdout.write(owned?.id || "");' "$PROJECT_ID")
 
   if [ -z "$PROJECT_ID" ]; then
     create_project_resp=$(curl -sS -X POST "$BASE_URL/api/v1/projects" \
       -H "Content-Type: application/json" \
       -H "Authorization: Bearer $ACCESS_TOKEN" \
       -d '{"name":"Loop Project"}')
-    PROJECT_ID=$(echo "$create_project_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.project?.id || "");')
+    PROJECT_ID=$(echo "$create_project_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.project?.id || "");')
   fi
 
   if [ -z "$PROJECT_ID" ]; then
@@ -88,16 +88,17 @@ ensure_user_and_project() {
 mint_keys() {
   local backend_key_resp rum_key_resp
 
-  backend_key_resp=$(curl -sS -X POST "$BASE_URL/api/v1/auth/keys" \
+  backend_key_resp=$(curl -sS -X POST "$BASE_URL/api/v1/keys" \
     -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $ACCESS_TOKEN" \
     -d "{\"projectId\":\"$PROJECT_ID\",\"label\":\"loop-backend\"}")
-  API_KEY=$(echo "$backend_key_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.key || "");')
+  API_KEY=$(echo "$backend_key_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.plaintextKey || "");')
 
-  rum_key_resp=$(curl -sS -X POST "$BASE_URL/api/v1/auth/rum-keys" \
+  rum_key_resp=$(curl -sS -X POST "$BASE_URL/api/v1/keys/rum" \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $ACCESS_TOKEN" \
     -d "{\"projectId\":\"$PROJECT_ID\",\"label\":\"loop-rum\",\"allowedOrigins\":[\"$ORIGIN\"]}")
-  RUM_KEY=$(echo "$rum_key_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.key || "");')
+  RUM_KEY=$(echo "$rum_key_resp" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(r.key || "");')
 
   if [ -z "$API_KEY" ] || [ -z "$RUM_KEY" ]; then
     echo "Failed to mint keys"
@@ -244,7 +245,7 @@ poll_analytics() {
     echo "METRICS_OVERVIEW=$metrics_overview"
     echo "RUM_OVERVIEW=$rum_overview"
 
-    if [ "$(echo "$rum_overview" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(String(r.data?.page_views ?? 0));')" -gt 0 ]; then
+    if [ "$(echo "$rum_overview" | node -e 'const fs=require("fs"); const r0=JSON.parse(fs.readFileSync(0,"utf8")); const r=(r0 && r0.data) || r0; process.stdout.write(String(r.page_views ?? 0));')" -gt 0 ]; then
       break
     fi
     sleep 1

@@ -147,7 +147,7 @@ sequenceDiagram
 
 **Email/password**
 
-1. `POST /api/v1/users/register` or `POST /api/v1/auth/login`, which validates and hashes/verifies with argon2.
+1. `POST /api/v1/auth/register` or `POST /api/v1/auth/login`, which validates and hashes/verifies with argon2.
 2. Server issues an access JWT (15 min, `tokenType: access`) and a refresh JWT (30 days, `tokenType: refresh`), signed with separate keys (see `shared/auth/tokens.ts`). Every verifier checks `tokenType`, so a refresh token is rejected by `requireAuth` and the websocket join. It returns the access token in the body and sets the refresh token only as an httpOnly `refresh_token` cookie, never in a body (KI-42).
 3. Web keeps the access token in memory (`auth.store.ts`), never in storage, and sends `Authorization: Bearer`; the refresh token stays in the httpOnly cookie.
 4. On 401 the web client calls `POST /api/v1/auth/refresh` (cookie only, with `X-Requested-With`), queues concurrent requests, and replays them.
@@ -161,7 +161,7 @@ sequenceDiagram
 
 ## 7. Key issuance
 
-1. Owner calls `POST /api/v1/keys` (or legacy `POST /api/v1/auth/keys`, `/auth/rum-keys`) with `projectId`.
+1. Owner calls `POST /api/v1/keys` (RUM: `POST /api/v1/keys/rum`; the old `/auth/keys`, `/auth/rum-keys` are deprecated aliases) with `projectId`.
 2. Server generates `proj_<base64url(32 bytes)>`, stores `key_prefix` (first 10 chars) + argon2id(key + `ARGON2_PEPPER`), and returns the raw key once.
 3. Validation: prefix lookup → argon2 verify → cache project id in Redis 5 min.
 

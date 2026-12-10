@@ -104,6 +104,17 @@ export class KeysRepository {
     return Number(rows[0].id);
   }
 
+  async insertRumKey(data: { projectId: string; keyPrefix: string; keyHash: string; keyLookup: string; label?: string; allowedOrigins: string[] }): Promise<number> {
+    const { rows } = await this.db.query(
+      `INSERT INTO rum_public_keys (project_id, key_prefix, key_hash, key_lookup, label, allowed_origins)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id`,
+      [data.projectId, data.keyPrefix, data.keyHash, data.keyLookup, data.label ?? null, data.allowedOrigins]
+    );
+
+    return Number(rows[0].id);
+  }
+
   async revokeKey(projectId: string, keyId: number): Promise<boolean> {
     const { rowCount } = await this.db.query(
       `UPDATE api_keys

@@ -13,18 +13,22 @@ describe('authentication (real stack)', () => {
     expect(projects.body.data.projects[0]).toMatchObject({ role: 'owner', name: "Test's Project" });
   });
 
-  it('register rejects a duplicate email (409) and invalid payloads (400)', async () => {
+  it('register rejects a duplicate email (409) and invalid payloads (400), on both routes', async () => {
+    expect((await api('POST', '/api/v1/auth/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(409);
     expect((await api('POST', '/api/v1/users/register', { body: { email: t.email, password: 'password123', name: 'Dup' } })).status).toBe(409);
     expect((await api('POST', '/api/v1/users/register', { body: { email: 'bad', password: 'x', name: 'Y' } })).status).toBe(400);
   });
 
-  it('login via /auth/login and /users/login', async () => {
+  it('login via /auth/login and its deprecated alias /users/login', async () => {
     const a = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
     expect(a.status).toBe(200);
     expect(a.body.data.user.id).toBe(t.userId);
     expect(a.headers.get('set-cookie')).toMatch(/refresh_token=.*HttpOnly/);
     const u = await api('POST', '/api/v1/users/login', { body: { email: t.email, password: t.password } });
     expect(u.status).toBe(200);
+    expect(u.body.data.user.id).toBe(t.userId);
+    expect(u.headers.get('link')).toBe('</api/v1/auth/login>; rel="successor-version"');
+    expect(a.headers.get('deprecation')).toBeNull();
   });
 
   it('login rejects wrong passwords and unknown users with 401', async () => {
@@ -54,7 +58,7 @@ describe('authentication (real stack)', () => {
   it('register and login bodies never contain the refresh token (KI-42)', async () => {
     const login = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
     const usersLogin = await api('POST', '/api/v1/users/login', { body: { email: t.email, password: t.password } });
-    const reg = await api('POST', '/api/v1/users/register', { body: { email: `ki42-${crypto.randomUUID()}@example.test`, password: 'correct-horse-battery', name: 'Ki Fortytwo' } });
+    const reg = await api('POST', '/api/v1/auth/register', { body: { email: `ki42-${crypto.randomUUID()}@example.test`, password: 'correct-horse-battery', name: 'Ki Fortytwo' } });
     for (const res of [login, usersLogin, reg]) {
       expect(res.status).toBeLessThan(300);
       expect(JSON.stringify(res.body)).not.toMatch(/refreshToken|"token"/);
@@ -119,7 +123,7 @@ describe('authentication (real stack)', () => {
   it('audit log records sign-up and login', async () => {
     const { pgQuery, waitFor } = await import('./harness');
     // Audit rows are written fire-and-forget after each response.
-    const expected = ['user.registered', 'auth.login', 'user.logged_in'];
+    const expected = ['user.registered', 'auth.login'];
     await waitFor(async () => {
       const rows = await pgQuery<{ action: string }>('SELECT action FROM audit_logs WHERE actor_user_id = $1', [t.userId]);
       return expected.every((a) => rows.some((r) => r.action === a));

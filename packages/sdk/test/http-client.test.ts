@@ -207,20 +207,20 @@ describe('ApexClient endpoint mapping', () => {
 
   it.each<[string, (c: ApexClient) => Promise<unknown>, string, string]>([
     ['auth.login', (c) => c.auth.login({}), 'POST', '/api/v1/auth/login'],
-    ['auth.register', (c) => c.auth.register({}), 'POST', '/api/v1/users/register'],
+    ['auth.register', (c) => c.auth.register({}), 'POST', '/api/v1/auth/register'],
     ['auth.refresh', (c) => c.auth.refresh({}), 'POST', '/api/v1/auth/refresh'],
     ['auth.logout', (c) => c.auth.logout(), 'POST', '/api/v1/auth/logout'],
     ['auth.me', (c) => c.auth.me(), 'GET', '/api/v1/users/me'],
-    ['auth.generateIngestKey', (c) => c.auth.generateIngestKey({}), 'POST', '/api/v1/auth/keys'],
-    ['auth.generateRumKey', (c) => c.auth.generateRumKey({}), 'POST', '/api/v1/auth/rum-keys'],
+    ['auth.generateIngestKey', (c) => c.auth.generateIngestKey({}), 'POST', '/api/v1/keys'],
+    ['auth.generateRumKey', (c) => c.auth.generateRumKey({}), 'POST', '/api/v1/keys/rum'],
     ['auth.oauthStart', (c) => c.auth.oauthStart('github', 'register'), 'GET', '/api/v1/auth/oauth/github/start?mode=register'],
     ['auth.oauthCallback', (c) => c.auth.oauthCallback('google', { code: 'c' }), 'GET', '/api/v1/auth/oauth/google/callback?code=c'],
     ['projects.listMine', (c) => c.projects.listMine(), 'GET', '/api/v1/projects'],
     ['projects.create', (c) => c.projects.create({}), 'POST', '/api/v1/projects'],
-    ['projects.members.list', (c) => c.projects.members.list('p1'), 'GET', '/api/v1/users/p1/members'],
-    ['projects.members.add', (c) => c.projects.members.add('p1', {}), 'POST', '/api/v1/users/p1/members'],
-    ['projects.members.update', (c) => c.projects.members.update('p1', 'm1', {}), 'PATCH', '/api/v1/users/p1/members/m1'],
-    ['projects.members.remove', (c) => c.projects.members.remove('p1', 'm1'), 'DELETE', '/api/v1/users/p1/members/m1'],
+    ['projects.members.list', (c) => c.projects.members.list('p1'), 'GET', '/api/v1/projects/p1/members'],
+    ['projects.members.add', (c) => c.projects.members.add('p1', {}), 'POST', '/api/v1/projects/p1/members'],
+    ['projects.members.update', (c) => c.projects.members.update('p1', 'm1', {}), 'PATCH', '/api/v1/projects/p1/members/m1'],
+    ['projects.members.remove', (c) => c.projects.members.remove('p1', 'm1'), 'DELETE', '/api/v1/projects/p1/members/m1'],
     ['ingest.batch', (c) => c.ingest.batch({}), 'POST', '/api/v1/ingest'],
     ['rum.ingest', (c) => c.rum.ingest({}), 'POST', '/api/v1/rum'],
     ['rum.overview', (c) => c.rum.overview({ projectId: 'p' }), 'GET', '/api/v1/rum/overview?projectId=p'],
@@ -273,5 +273,15 @@ describe('telemetry batches get an idempotency key automatically (KI-33)', () =>
     await client.ingest.batch({ logs: [] });
     expect(f.calls).toHaveLength(2);
     expect(headersOf(f.calls[0])['x-idempotency-key']).toBe(headersOf(f.calls[1])['x-idempotency-key']);
+  });
+});
+
+describe('auth.generateIngestKey uses POST /keys without changing its result (ADR-0007)', () => {
+  it('sends a default label and still returns the key as `key`', async () => {
+    const f = fetcher(envelope({ keyId: 7, plaintextKey: 'pk_live_abc', label: 'API key', projectId: 'p1' }));
+    const client = createApexClient({ baseUrl: 'https://a', fetcher: f.fn });
+    const created = await client.auth.generateIngestKey<{ key: string; keyId: number }>({ projectId: 'p1' });
+    expect(created).toMatchObject({ key: 'pk_live_abc', keyId: 7 });
+    expect(JSON.parse(String(f.calls[0].init.body))).toEqual({ label: 'API key', projectId: 'p1' });
   });
 });

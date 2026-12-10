@@ -191,34 +191,6 @@ describe('key-cache eviction', () => {
   });
 });
 
-describe('AuthService key generation', () => {
-  const service = new AuthService();
-
-  it('generates proj_ ingest keys, stores only prefix + peppered hash', async () => {
-    const key = await service.generateApiKey(PROJECT_A, 'ci');
-    expect(key).toMatch(/^proj_[A-Za-z0-9_-]{43}$/);
-    const stored = authRepo.insertKey.mock.calls[0][0];
-    expect(stored).toMatchObject({ projectId: PROJECT_A, keyPrefix: key.substring(0, 10), keyLookup: keyLookupHash(key), label: 'ci' });
-    expect(stored.keyHash).not.toContain(key);
-    expect(await argon2.verify(stored.keyHash, key + config.ARGON2_PEPPER)).toBe(true);
-  });
-
-  it('generates rum_ keys with allowed origins', async () => {
-    const key = await service.generateRumWriteKey(PROJECT_A, 'web', ['https://a.example']);
-    expect(key.startsWith('rum_')).toBe(true);
-    expect(authRepo.insertRumKey.mock.calls[0][0]).toMatchObject({ projectId: PROJECT_A, allowedOrigins: ['https://a.example'], keyLookup: keyLookupHash(key) });
-  });
-
-  it('assertProjectOwner only passes owners', async () => {
-    authRepo.getProjectMember.mockResolvedValueOnce({ role: 'owner' });
-    await expect(service.assertProjectOwner(PROJECT_A, 'u')).resolves.toBeUndefined();
-    authRepo.getProjectMember.mockResolvedValueOnce({ role: 'developer' });
-    await expect(service.assertProjectOwner(PROJECT_A, 'u')).rejects.toThrow('PROJECT_ACCESS_DENIED');
-    authRepo.getProjectMember.mockResolvedValueOnce(undefined);
-    await expect(service.assertProjectOwner(PROJECT_A, 'u')).rejects.toThrow('PROJECT_ACCESS_DENIED');
-  });
-});
-
 describe('AuthService.validateRumWriteKey', () => {
   const service = new AuthService();
   const key = 'rum_ABCDEFGHIJKLMNOP';

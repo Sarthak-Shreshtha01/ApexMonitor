@@ -61,10 +61,24 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 | GET | `/ready` | none | Dependency + queue readiness |
 | GET | `/metrics/system` | none | Uptime, memory, message and consumer counts for worker queues and their dead-letter queues |
 
+## Deprecated routes
+
+Each operation has one canonical route (ADR-0007). The old paths below still work through the whole of `/api/v1`, served by the same code. They are removed no earlier than 2027-06-30, and only in `/api/v2`. Their responses carry `Deprecation: @<unix time>`, `Sunset: Wed, 30 Jun 2027 00:00:00 GMT` and `Link: <canonical path>; rel="successor-version"` (exposed to browsers through CORS).
+
+| Deprecated | Use instead | Difference |
+|---|---|---|
+| `POST /users/register` | `POST /auth/register` | none |
+| `POST /users/login` | `POST /auth/login` | none (a wrong password is `401 UNAUTHORIZED`, as on `/auth/login`) |
+| `POST /users/logout` | `POST /auth/logout` | none |
+| `POST /auth/keys` | `POST /keys` | returns the key as `key` (canonical: `plaintextKey`); `label` optional (default "API key") |
+| `POST /auth/rum-keys` | `POST /keys/rum` | none |
+| `/users/:projectId/members[/:memberId]` | `/projects/:projectId/members[/:memberId]` | none |
+
 ## Auth: `/api/v1/auth`
 
 | Method | Path | Auth | Body / Query | Notes |
 |---|---|---|---|---|
+| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{data: {user, accessToken}}` and sets the `refresh_token` cookie. `409 EMAIL_IN_USE` |
 | POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie |
 | POST | `/refresh` | cookie | none | Returns `{accessToken}` and rotates the cookie. Reads the `refresh_token` cookie only (a body token is ignored); requires the `X-Requested-With` header (`403` otherwise) |
 | POST | `/logout` | none | n/a | Clears cookie |
@@ -72,31 +86,28 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
 | POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
-| POST | `/keys` | JWT+O [body] | `{projectId, label?}` | Legacy ingest key issuance (prefer `POST /keys`) |
-| POST | `/rum-keys` | JWT+O [body] | `{projectId, label?, allowedOrigins?}` | RUM key issuance; returns `{key}` once. Empty `allowedOrigins` accepts any origin. List/revoke under `/api/v1/keys/rum` |
+| POST | `/keys`, `/rum-keys` | | | Deprecated, see above |
 
 ## Users: `/api/v1/users`
 
-All responses use the standard envelopes (`{data, meta}` / `{error, message, requestId}`). Errors keep their specific codes: `EMAIL_IN_USE` (409), `INVALID_CREDENTIALS` (401), `USER_NOT_FOUND` (404), `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` (400). Before 2026-12-10 these routes answered with bare objects and `{error}` only.
+All responses use the standard envelopes (`{data, meta}` / `{error, message, requestId}`). Errors keep their specific codes: `EMAIL_IN_USE` (409), `USER_NOT_FOUND` (404), `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` (400). Before 2026-12-10 these routes answered with bare objects and `{error}` only.
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{data: {user, accessToken}}` and sets the `refresh_token` cookie |
-| POST | `/login` | none | `{email, password}` | Duplicate of `/auth/login` |
-| POST | `/logout` | none | n/a | Duplicate of `/auth/logout` |
 | GET | `/me` | JWT | n/a | `{data: {profile}}` |
 | PATCH | `/me` | JWT | `{name, email, company?, jobTitle?, timezone?}` | |
+| | `/register`, `/login`, `/logout`, `/:projectId/members…` | | | Deprecated, see above |
+
+## Projects: `/api/v1/projects`
+
+| Method | Path | Auth | Body | Notes |
+|---|---|---|---|---|
+| GET | `/` | JWT | n/a | Projects the user belongs to, with role |
+| POST | `/` | JWT | `{name(2–100)}` | |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
 | POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email |
 | PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
 | DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner |
-
-## Projects: `/api/v1/projects`
-
-| Method | Path | Auth | Body |
-|---|---|---|---|
-| GET | `/` | JWT | n/a (projects the user belongs to, with role) |
-| POST | `/` | JWT | `{name(2–100)}` |
 
 ## API keys: `/api/v1/keys`
 
@@ -106,6 +117,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | GET | `/stats` | JWT (service checks access) | `?projectId?&timeframe` |
 | POST | `/` | JWT+O [body] | `{projectId, label(1–100)}`; raw key returned once |
 | DELETE | `/:keyId` | JWT+O [query] | `?projectId` |
+| POST | `/rum` | JWT+O [body] | `{projectId, label?(1–100), allowedOrigins?: string[] (≤50 http(s) origins, stored normalised)}` → `{key, keyId, keyPrefix, label, allowedOrigins, projectId}`; the key is shown once. Empty `allowedOrigins` accepts any origin |
 | GET | `/rum` | JWT+P [query] | `?projectId` → `{keys:[{id,label,keyPrefix,allowedOrigins,createdAt,lastUsedAt}]}`; never the key itself |
 | DELETE | `/rum/:keyId` | JWT+O [query] | `?projectId`; revokes a RUM key immediately (cache evicted). 204, 404 unknown/already revoked |
 

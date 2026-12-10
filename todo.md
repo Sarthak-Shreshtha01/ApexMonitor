@@ -29,12 +29,11 @@ _All done (see Done)._
 3. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
 4. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
 5. [ ] Split `apps/api` and `apps/worker`.
-6. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
 
 ## Later: cleanup (P3)
 
-7. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
-8. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+6. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
+7. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -54,6 +53,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: One route per operation (ADR-0007): `POST /auth/register`, `/auth/login`, `/auth/logout`, `POST /keys` and `POST /keys/rum`, members under `/projects/:id/members`. The old paths are deprecated aliases served by the same code with `Deprecation`/`Sunset`/`Link` headers until at least 2027-06-30. One login and one key-issuing implementation (the users-module login and the `proj_` key generator are gone). Dashboard, TS SDK (same method signatures) and smoke scripts use the canonical routes; the smoke scripts work again (KI-23)
 - [x] 2026-12-10: ADRs 0002–0005 accepted (tenancy, API/worker split, ClickHouse, OTLP); new ADR 0006 (transactional outbox) and 0007 (canonical routes and deprecation policy)
 - [x] 2026-12-10: Landing copy describes what ApexMonitor does (no multi-cluster, gRPC, 1 s resolution or fake trace spans; mock panels marked sample data); landing has the site navbar and footer; real page title and sign-in/sign-up subtitles; dates spell out the month; development servers issue `pk_test_` keys; the builder credit moved from the dashboard sidebar to the public footer (KI-51, partly)
 - [x] 2026-12-10: Users routes (`/users/register`, `/login`, `/me`, members) answer in the standard envelopes with their specific error codes, a readable message and `requestId`; Settings disables role/remove for the only owner and for non-owners (with the reason), confirms removal, and shows the API's error message (KI-52)

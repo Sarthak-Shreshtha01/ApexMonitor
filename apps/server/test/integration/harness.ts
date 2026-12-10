@@ -89,7 +89,7 @@ export function refreshCookieValue(headers: Headers): string {
 export async function registerTenant(tag = 'user'): Promise<Tenant> {
   const email = `${tag}-${crypto.randomUUID()}@example.test`;
   const password = 'correct-horse-battery';
-  const reg = await api('POST', '/api/v1/users/register', { body: { email, password, name: `Test ${tag}` } });
+  const reg = await api('POST', '/api/v1/auth/register', { body: { email, password, name: `Test ${tag}` } });
   if (reg.status !== 201) throw new Error(`register failed: ${reg.status} ${JSON.stringify(reg.body)}`);
   const { accessToken, user } = reg.body.data;
   const refreshToken = refreshCookieValue(reg.headers);
@@ -104,7 +104,7 @@ export async function createIngestKey(t: Tenant, label = 'test'): Promise<{ key:
 }
 
 export async function createRumKey(t: Tenant, allowedOrigins: string[] = []): Promise<string> {
-  const res = await api('POST', '/api/v1/auth/rum-keys', { token: t.accessToken, body: { projectId: t.projectId, label: 'web', allowedOrigins } });
+  const res = await api('POST', '/api/v1/keys/rum', { token: t.accessToken, body: { projectId: t.projectId, label: 'web', allowedOrigins } });
   if (res.status !== 201) throw new Error(`create rum key failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.data.key;
 }

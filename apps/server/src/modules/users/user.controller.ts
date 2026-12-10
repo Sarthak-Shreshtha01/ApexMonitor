@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { UserService } from './user.service';
-import { AddMemberDto, RegisterDto, LoginDto, UpdateMemberRoleDto, UpdateProfileDto } from './dto/user.dto';
+import { AddMemberDto, RegisterDto, UpdateMemberRoleDto, UpdateProfileDto } from './dto/user.dto';
 import { auditLogService } from '@shared/services/audit-log.service';
-import { clearSessionCookies, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
+import { sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 import { errorBody, successBody } from '@shared/http/api-contract';
 
 /**
@@ -11,7 +11,6 @@ import { errorBody, successBody } from '@shared/http/api-contract';
  */
 const USER_ERRORS: Record<string, { status: number; message: string }> = {
   EMAIL_IN_USE: { status: 409, message: 'An account with this email already exists.' },
-  INVALID_CREDENTIALS: { status: 401, message: 'Invalid email or password.' },
   USER_NOT_FOUND: { status: 404, message: 'No user with that email or id exists.' },
   PROJECT_ACCESS_DENIED: { status: 403, message: 'You do not have access to this project.' },
   CANNOT_DEMOTE_LAST_OWNER: { status: 400, message: 'A project needs at least one owner. Make someone else an owner first.' },
@@ -50,40 +49,6 @@ export class UserController {
       if (sendUserError(res, error)) return;
       next(error);
     }
-  };
-
-  public login = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const data = LoginDto.parse(req.body);
-      const result = await this.service.login(data);
-      setSessionCookies(res, result.accessToken, result.refreshToken);
-      void auditLogService.recordSafe({
-        actorUserId: result.user.id,
-        action: 'user.logged_in',
-        resourceType: 'user_session',
-        resourceId: result.user.id,
-        metadata: { email: result.user.email },
-        ipAddress: req.ip,
-        userAgent: req.get('user-agent') ?? null,
-      });
-      res.status(200).json(successBody(res, sessionBody(result)));
-    } catch (error: unknown) {
-      if (sendUserError(res, error)) return;
-      next(error);
-    }
-  };
-
-  public logout = async (req: Request, res: Response): Promise<void> => {
-    void auditLogService.recordSafe({
-      actorUserId: req.user?.id ?? null,
-      action: 'auth.logout',
-      resourceType: 'user_session',
-      resourceId: req.user?.id ?? null,
-      ipAddress: req.ip,
-      userAgent: req.get('user-agent') ?? null,
-    });
-    clearSessionCookies(res);
-    res.status(204).send();
   };
 
   public getProfile = async (req: Request, res: Response, next: NextFunction) => {

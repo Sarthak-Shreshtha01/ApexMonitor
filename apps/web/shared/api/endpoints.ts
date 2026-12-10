@@ -1,9 +1,9 @@
 export const ENDPOINTS = {
   auth: {
     login: '/api/v1/auth/login',
-    register: '/api/v1/users/register',
+    register: '/api/v1/auth/register',
     refresh: '/api/v1/auth/refresh',
-    logout: '/api/v1/users/logout',
+    logout: '/api/v1/auth/logout',
     oauthProviders: '/api/v1/auth/oauth/providers',
     oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') =>
       `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
@@ -20,10 +20,10 @@ export const ENDPOINTS = {
   projects: {
     listMine: '/api/v1/projects',
     create: '/api/v1/projects',
-    members: (projectId: string) => `/api/v1/users/${projectId}/members`,
-    addMember: (projectId: string) => `/api/v1/users/${projectId}/members`,
-    updateMember: (projectId: string, memberId: string) => `/api/v1/users/${projectId}/members/${memberId}`,
-    removeMember: (projectId: string, memberId: string) => `/api/v1/users/${projectId}/members/${memberId}`,
+    members: (projectId: string) => `/api/v1/projects/${projectId}/members`,
+    addMember: (projectId: string) => `/api/v1/projects/${projectId}/members`,
+    updateMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
+    removeMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
   },
   logs: {
     list: '/api/v1/logs',
@@ -50,7 +50,7 @@ export const ENDPOINTS = {
     create: '/api/v1/keys',
     revoke: (keyId: number) => `/api/v1/keys/${keyId}`,
     rumList: '/api/v1/keys/rum',
-    rumCreate: '/api/v1/auth/rum-keys',
+    rumCreate: '/api/v1/keys/rum',
     rumRevoke: (keyId: number) => `/api/v1/keys/rum/${keyId}`,
   },
   alerts: {

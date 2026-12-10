@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { CreateKeyDto, KeysStatsQueryDto, ListKeysQueryDto, ListRumKeysQueryDto, RevokeKeyQueryDto } from './dto/keys.dto';
+import { CreateKeyDto, CreateLegacyKeyDto, CreateRumKeyDto, KeysStatsQueryDto, ListKeysQueryDto, ListRumKeysQueryDto, RevokeKeyQueryDto } from './dto/keys.dto';
 import { KeysService } from './keys.service';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
@@ -78,6 +78,80 @@ export class KeysController {
     } catch (error) {
       if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
         res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project keys'));
+        return;
+      }
+
+      next(error);
+    }
+  };
+
+  /** Deprecated POST /auth/keys (ADR-0007): same key as POST /keys, old `{key}` response field. */
+  createLegacy = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing JWT Token'));
+        return;
+      }
+
+      const body = CreateLegacyKeyDto.parse(req.body);
+      const created = await this.service.create(userId, { projectId: body.projectId, label: body.label ?? 'API key' });
+      void auditLogService.recordSafe({
+        actorUserId: userId,
+        projectId: body.projectId,
+        action: 'key.created',
+        resourceType: 'api_key',
+        resourceId: String(created.keyId),
+        metadata: { label: created.label, source: 'deprecated /auth/keys' },
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent') ?? null,
+      });
+
+      res.status(201).json(successBody(res, {
+        message: 'Store this key securely. It will not be shown again.',
+        key: created.plaintextKey,
+        keyId: created.keyId,
+        projectId: created.projectId,
+        label: created.label,
+      }));
+    } catch (error) {
+      if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
+        res.status(403).json(errorBody(res, 'FORBIDDEN', 'No access to project keys'));
+        return;
+      }
+
+      next(error);
+    }
+  };
+
+  createRum = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing JWT Token'));
+        return;
+      }
+
+      const body = CreateRumKeyDto.parse(req.body);
+      const created = await this.service.createRum(userId, body);
+      void auditLogService.recordSafe({
+        actorUserId: userId,
+        projectId: body.projectId,
+        action: 'rum_key.created',
+        resourceType: 'rum_key',
+        resourceId: String(created.keyId),
+        metadata: { label: created.label, allowedOrigins: created.allowedOrigins },
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent') ?? null,
+      });
+
+      res.status(201).json(successBody(res, {
+        message: 'Store this key securely. It will not be shown again.',
+        ...created,
+      }));
+    } catch (error) {
+      if (error instanceof Error && error.message === 'PROJECT_ACCESS_DENIED') {
+        res.status(403).json(errorBody(res, 'FORBIDDEN', 'Only project owners can issue RUM keys'));
         return;
       }
 

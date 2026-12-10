@@ -6,7 +6,7 @@ import { UserService } from '@modules/users/user.service';
 import { signToken, verifyToken } from '@shared/auth/tokens';
 import { cacheValidatedKey, digestKey, readCachedKey } from './key-cache';
 import { configuredOAuthProviders, OAuthProvider } from './oauth-providers';
-import { displayPrefix, keyLookupHash, prepareKeyForStorage, verifyKeyHash } from './key-material';
+import { displayPrefix, keyLookupHash, verifyKeyHash } from './key-material';
 
 /** How long the web app has to exchange an OAuth login code for tokens. */
 export const OAUTH_LOGIN_CODE_TTL_SECONDS = 60;
@@ -36,18 +36,6 @@ export class AuthService {
     this.repo.updateLastUsed(keyRecord.id); // Fire and forget
 
     return keyRecord.project_id;
-  }
-
-  async generateApiKey(projectId: string, label?: string): Promise<string> {
-    const key = `proj_${crypto.randomBytes(32).toString('base64url')}`;
-    await this.repo.insertKey({ projectId, ...(await prepareKeyForStorage(key)), label });
-    return key;  // Shown to user exactly once
-  }
-
-  async generateRumWriteKey(projectId: string, label?: string, allowedOrigins?: string[]): Promise<string> {
-    const key = `rum_${crypto.randomBytes(32).toString('base64url')}`;
-    await this.repo.insertRumKey({ projectId, ...(await prepareKeyForStorage(key)), label, allowedOrigins });
-    return key;
   }
 
   async validateRumWriteKey(rawKey: string, origin: string): Promise<string> {
@@ -111,13 +99,6 @@ export class AuthService {
 
   async refreshSession(refreshToken: string) {
     return this.userService.refreshSession(refreshToken);
-  }
-
-  async assertProjectOwner(projectId: string, userId: string): Promise<void> {
-    const member = await this.repo.getProjectMember(projectId, userId);
-    if (!member || member.role !== 'owner') {
-      throw new Error('PROJECT_ACCESS_DENIED');
-    }
   }
 
   oauthProviders(): OAuthProvider[] {

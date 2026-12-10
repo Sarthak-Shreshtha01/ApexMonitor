@@ -21,7 +21,7 @@ test('the only owner cannot be demoted or removed; other members can be managed'
 
   // A second, existing user.
   const devEmail = uniqueEmail('dev');
-  const reg = await page.request.post(`${API_URL}/api/v1/users/register`, { data: { email: devEmail, password: PASSWORD, name: 'Dev Member' } });
+  const reg = await page.request.post(`${API_URL}/api/v1/auth/register`, { data: { email: devEmail, password: PASSWORD, name: 'Dev Member' } });
   expect(reg.status()).toBe(201);
   await page.getByRole('button', { name: 'Add Member' }).click();
   await page.getByRole('dialog').getByLabel('Email Address').fill(devEmail);

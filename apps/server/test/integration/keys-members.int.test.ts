@@ -111,10 +111,14 @@ describe('API keys (real stack)', () => {
     expect((await api('DELETE', `/api/v1/keys/rum/${listed.id}?projectId=${owner.projectId}`, { token: owner.accessToken })).status).toBe(404);
   });
 
-  it('legacy /auth/keys issues working proj_ keys for owners', async () => {
+  it('deprecated /auth/keys issues the same keys as /keys, in its old shape (ADR-0007)', async () => {
     const res = await api('POST', '/api/v1/auth/keys', { token: owner.accessToken, body: { projectId: owner.projectId, label: 'legacy' } });
     expect(res.status).toBe(201);
-    expect(res.body.data.key).toMatch(/^proj_/);
+    expect(res.body.data.key).toMatch(/^pk_test_/);
+    expect(res.headers.get('deprecation')).toMatch(/^@\d+$/);
+    expect(res.headers.get('link')).toBe('</api/v1/keys>; rel="successor-version"');
+    const listed = await api('GET', `/api/v1/keys?projectId=${owner.projectId}`, { token: owner.accessToken });
+    expect(JSON.stringify(listed.body.data)).toContain('legacy');
     expect((await api('POST', '/api/v1/ingest', { apiKey: res.body.data.key, body: { logs: [logEntry()] } })).status).toBe(202);
   });
 });
@@ -122,7 +126,7 @@ describe('API keys (real stack)', () => {
 describe('project members and roles (real stack)', () => {
   let owner: Tenant;
   let dev: Tenant;
-  const members = () => `/api/v1/users/${owner.projectId}/members`;
+  const members = () => `/api/v1/projects/${owner.projectId}/members`;
 
   beforeAll(async () => {
     owner = await registerTenant('owner');

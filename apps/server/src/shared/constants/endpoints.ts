@@ -17,10 +17,13 @@ export const SERVER_ENDPOINTS = {
     alerts: '/alerts',
   },
   auth: {
+    register: '/register',
     login: '/login',
     refresh: '/refresh',
     logout: '/logout',
+    /** Deprecated alias of POST /keys (ADR-0007). */
     keys: '/keys',
+    /** Deprecated alias of POST /keys/rum (ADR-0007). */
     rumKeys: '/rum-keys',
     oauthProviders: '/oauth/providers',
     oauthStart: '/oauth/:provider/start',
@@ -28,10 +31,11 @@ export const SERVER_ENDPOINTS = {
     oauthExchange: '/oauth/exchange',
   },
   users: {
+    me: '/me',
+    /** Deprecated aliases (ADR-0007): register/login/logout live under /auth, members under /projects. */
     register: '/register',
     login: '/login',
     logout: '/logout',
-    me: '/me',
     members: '/:projectId/members',
     member: '/:projectId/members/:memberId',
   },
@@ -65,6 +69,8 @@ export const SERVER_ENDPOINTS = {
   },
   projects: {
     root: '/',
+    members: '/:projectId/members',
+    member: '/:projectId/members/:memberId',
   },
   billing: {
     checkout: '/checkout',

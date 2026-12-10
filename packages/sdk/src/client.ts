@@ -3,23 +3,21 @@ import type { ApexClientOptions, RequestOptions } from './types.js';
 
 const PATHS = {
   auth: {
+    register: '/api/v1/auth/register',
     login: '/api/v1/auth/login',
     refresh: '/api/v1/auth/refresh',
     logout: '/api/v1/auth/logout',
-    keys: '/api/v1/auth/keys',
-    rumKeys: '/api/v1/auth/rum-keys',
     oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') =>
       `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
     oauthCallback: (provider: 'google' | 'github') => `/api/v1/auth/oauth/${provider}/callback`,
   },
   users: {
-    register: '/api/v1/users/register',
     me: '/api/v1/users/me',
-    members: (projectId: string) => `/api/v1/users/${projectId}/members`,
-    member: (projectId: string, memberId: string) => `/api/v1/users/${projectId}/members/${memberId}`,
   },
   projects: {
     root: '/api/v1/projects',
+    members: (projectId: string) => `/api/v1/projects/${projectId}/members`,
+    member: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
   },
   ingest: {
     root: '/api/v1/ingest',
@@ -56,6 +54,7 @@ const PATHS = {
   keys: {
     root: '/api/v1/keys',
     stats: '/api/v1/keys/stats',
+    rum: '/api/v1/keys/rum',
     key: (keyId: number) => `/api/v1/keys/${keyId}`,
   },
   billing: {
@@ -88,7 +87,7 @@ export class ApexClient {
       this.http.request<T>('POST', PATHS.auth.login, { ...options, body }),
 
     register: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('POST', PATHS.users.register, { ...options, body }),
+      this.http.request<T>('POST', PATHS.auth.register, { ...options, body }),
 
     refresh: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('POST', PATHS.auth.refresh, { ...options, body }),
@@ -99,11 +98,18 @@ export class ApexClient {
     me: <T = unknown>(options?: RequestOptions): Promise<T> =>
       this.http.request<T>('GET', PATHS.users.me, options),
 
-    generateIngestKey: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('POST', PATHS.auth.keys, { ...options, body }),
+    /**
+     * Creates an ingest key. Calls `POST /keys` (the old `/auth/keys` is deprecated, ADR-0007)
+     * and still returns the key as `key`, as earlier versions did; `label` defaults to "API key".
+     */
+    generateIngestKey: async <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> => {
+      const input = { label: 'API key', ...(body && typeof body === 'object' ? body : {}) };
+      const created = await this.http.request<Record<string, unknown>>('POST', PATHS.keys.root, { ...options, body: input });
+      return { ...created, key: created?.plaintextKey } as T;
+    },
 
     generateRumKey: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
-      this.http.request<T>('POST', PATHS.auth.rumKeys, { ...options, body }),
+      this.http.request<T>('POST', PATHS.keys.rum, { ...options, body }),
 
     oauthStart: <T = unknown>(provider: 'google' | 'github', mode: 'login' | 'register', options?: RequestOptions): Promise<T> =>
       this.http.request<T>('GET', PATHS.auth.oauthStart(provider, mode), options),
@@ -121,16 +127,16 @@ export class ApexClient {
 
     members: {
       list: <T = unknown>(projectId: string, options?: RequestOptions): Promise<T> =>
-        this.http.request<T>('GET', PATHS.users.members(projectId), options),
+        this.http.request<T>('GET', PATHS.projects.members(projectId), options),
 
       add: <T = unknown>(projectId: string, body: unknown, options?: RequestOptions): Promise<T> =>
-        this.http.request<T>('POST', PATHS.users.members(projectId), { ...options, body }),
+        this.http.request<T>('POST', PATHS.projects.members(projectId), { ...options, body }),
 
       update: <T = unknown>(projectId: string, memberId: string, body: unknown, options?: RequestOptions): Promise<T> =>
-        this.http.request<T>('PATCH', PATHS.users.member(projectId, memberId), { ...options, body }),
+        this.http.request<T>('PATCH', PATHS.projects.member(projectId, memberId), { ...options, body }),
 
       remove: <T = unknown>(projectId: string, memberId: string, options?: RequestOptions): Promise<T> =>
-        this.http.request<T>('DELETE', PATHS.users.member(projectId, memberId), options),
+        this.http.request<T>('DELETE', PATHS.projects.member(projectId, memberId), options),
     },
   };
 

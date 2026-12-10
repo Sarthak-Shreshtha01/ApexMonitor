@@ -41,10 +41,5 @@ _None open._
 Raw data expires (request logs after 90 days, raw browser events after 7, via Mongo TTL), but `hourly_metrics`, `hourly_rum_metrics`, `insights` and `alert_events` in Postgres are never pruned, and retention isn't configurable per project. Fine for a beta; it grows by one row per endpoint+method per hour.
 **Fix:** a once-per-cluster pruning job (Redis lock, like the alert loop) or partitioning by month, planned with the ClickHouse rollup tiers (P3).
 
-### KI-23 Duplicate and misplaced routes
-- `/auth/login` and `/users/login`, `/auth/logout` and `/users/logout` both exist.
-- Ingest-key issuance exists at both `POST /auth/keys` and `POST /keys`.
-- Member management lives at `/users/:projectId/members` instead of `/projects/:projectId/members`.
-
 ### KI-51 Legal pages and map tiles
 There are no Terms of Service or Privacy Policy pages; they need your own text before a public launch. The Live Traffic map uses Carto's free basemap tiles, which can show an "API KEY" watermark instead of tiles; choosing a tile provider (and key, if any) is an operator decision (`apps/web/shared/ui/GeoIpLeafletMapClient.tsx`).
