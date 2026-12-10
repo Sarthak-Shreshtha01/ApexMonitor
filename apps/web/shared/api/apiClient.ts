@@ -19,10 +19,12 @@ const unwrapApiData = <T>(payload: unknown): T => {
   return payload as T;
 };
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
   withCredentials: true, // sends the httpOnly refresh cookie to the API
-  timeout: 15000,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 // Request Interceptor: Attach in-memory Access Token
@@ -46,6 +48,8 @@ export function refreshAccessToken(): Promise<string> {
     .post<ApiSuccessEnvelope<{ accessToken: string }> | { accessToken: string }>(ENDPOINTS.auth.refresh, {}, {
       baseURL: process.env.NEXT_PUBLIC_API_URL,
       withCredentials: true,
+      // Every request waiting for a new token waits on this one; it must not hang forever (KI-47).
+      timeout: REQUEST_TIMEOUT_MS,
       // Required by the API when refreshing with the cookie (blocks cross-site refreshes).
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     })

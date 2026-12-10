@@ -37,13 +37,6 @@ _None open._
 `projects.log_retention_days` (default 90) is stored but nothing deletes old `api_logs` or RUM data: there is no TTL index or cleanup job. Storage grows without bound, and showing a retention period to users would be untrue.
 **Fix:** Mongo TTL index on log timestamp (or a scheduled per-project cleanup honouring `log_retention_days`, run once per cluster); then show retention on Billing.
 
-### KI-47 Forms hide the real error or fail silently
-- Sign-up shows "Failed to create account." and drops the API's `fieldErrors` (e.g. password < 8 chars, name < 2 chars). `app/(auth)/register/page.tsx`.
-- Keys › Generate API Key: the label input shows a placeholder that looks like a value; with it empty, "Generate Key" does nothing and shows nothing.
-- Without `NEXT_PUBLIC_API_URL` the dashboard silently calls its own origin and every request 404s; nothing tells the developer why.
-- Observed once: Alerts › Save stayed on "Saving…" although the rule was created (201) and fired; the list didn't refresh until reload. Not reproduced on a second try; happened ~20 min after sign-up (access-token expiry is 15 min).
-**Fix:** surface `details.fieldErrors` next to fields; client-side validation for required fields; fail fast in dev when `NEXT_PUBLIC_API_URL` is unset; investigate the alert-save hang around token refresh.
-
 ### KI-48 Controls that do nothing
 Header "Search traffic logs…", notification bell and help button (`shared/layout/AppShell.tsx`, no handlers); landing "Explore Sandbox" and every pricing / "Deploy" CTA except "Start Free Trial"; Settings "Enhance Security" (2FA/SSL/IP allow-listing don't exist); Insights is a "Coming soon" page although the server already produces anomaly insights; Sign-up Google/GitHub "(soon)". Keys footer "API Status" links to `/logs`.
 **Fix:** wire them or remove them before launch.

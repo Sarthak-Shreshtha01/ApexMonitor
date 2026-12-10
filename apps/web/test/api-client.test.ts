@@ -91,6 +91,16 @@ describe('apiClient', () => {
     expect(seen.map((c) => c.url)).toEqual(['/api/v1/logs', ENDPOINTS.auth.refresh, '/api/v1/logs']);
   });
 
+  it('the refresh request has a timeout, so a stalled refresh cannot hang every waiting request (KI-47)', async () => {
+    const seen = install((c) =>
+      c.url === ENDPOINTS.auth.refresh ? { status: 200, data: { data: { accessToken: 't' } } } : { status: 200, data: { data: 'ok' } },
+    );
+    await refreshAccessToken();
+    const refreshCall = seen.find((c) => c.url === ENDPOINTS.auth.refresh)!;
+    expect(refreshCall.timeout).toBeGreaterThan(0);
+    expect(refreshCall.timeout).toBe(apiClient.defaults.timeout);
+  });
+
   it('concurrent 401s share a single refresh', async () => {
     let refreshes = 0;
     install(async (c) => {

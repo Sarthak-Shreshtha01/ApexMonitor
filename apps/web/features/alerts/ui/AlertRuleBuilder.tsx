@@ -24,11 +24,13 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
 
   const create = useMutation({
     mutationFn: alertsService.createRule,
-    onSuccess: async () => {
+    onSuccess: () => {
       setName('');
       setEndpointFilter('');
       setSaved(true);
-      await queryClient.invalidateQueries({ queryKey: ['alerts', 'rules', projectId] });
+      // Not awaited: the rule is saved once the POST succeeds. Awaiting the list refetch kept
+      // the button on "Saving…" whenever that refetch was slow (KI-47).
+      void queryClient.invalidateQueries({ queryKey: ['alerts', 'rules', projectId] });
     },
   });
 

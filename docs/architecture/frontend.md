@@ -25,7 +25,7 @@ apps/web/
 │   ├── state/                Zustand stores
 │   └── ui/                   components
 ├── shared/
-│   ├── api/                  apiClient.ts (axios + interceptors), endpoints.ts
+│   ├── api/                  apiClient.ts (axios + interceptors), endpoints.ts, errors.ts (readable API errors)
 │   ├── layout/               AppShell, PublicNavbar, Footer, RouteGate
 │   ├── routes/routes.ts      route constants + PUBLIC_PATHS
 │   └── ui/                   shared widgets (GeoIP Leaflet map)
@@ -48,10 +48,12 @@ Two client-state libraries are in use; consolidating on one is in plan Phase 1.
 
 `shared/api/apiClient.ts` (axios):
 
-1. Base URL from `NEXT_PUBLIC_API_URL`.
+1. Base URL from `NEXT_PUBLIC_API_URL` (inlined at build time; `next build` warns when it is unset). Requests and the token refresh time out after 15 s.
 2. Request interceptor attaches `Authorization: Bearer <accessToken>`.
 3. On 401 (non-auth endpoints) it calls `refreshAccessToken()`: `POST /api/v1/auth/refresh` with the cookie (`withCredentials`) and `X-Requested-With: XMLHttpRequest`, no token in the body. Concurrent 401s share one refresh and are replayed with the new token.
 4. If the refresh fails, the auth state is cleared (`status: anonymous`) and the browser goes to `/login`.
+
+Error messages for forms come from `shared/api/errors.ts`: `apiFieldErrors(error)` turns the API's `details.fieldErrors` into one sentence per field (shown next to the field), and `apiErrorMessage(error, fallback)` picks the most specific message: field errors, a known error code, the server's message, or an explanation that the API is unreachable or `NEXT_PUBLIC_API_URL` is missing. The fallback is used only when none apply.
 
 Session on page load: nothing is stored in the browser, so `RouteGate` starts with `status: unknown` on dashboard pages and calls `refreshAccessToken()`; it renders the page once `authenticated` or redirects to `/login` when `anonymous`. Login, register and the OAuth callback keep only the access token. The `persist:persistroot` localStorage entry written by older versions is deleted at startup.
 

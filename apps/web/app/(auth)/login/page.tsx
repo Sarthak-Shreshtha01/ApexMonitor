@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { ROUTES } from '@/shared/routes/routes';
+import { apiErrorMessage } from '@/shared/api/errors';
 import { nextPathFromSearch } from '@/shared/routes/session-gate';
 
 export default function LoginPage() {
@@ -20,15 +21,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const getErrorMessage = (value: unknown, fallback: string) => {
-    if (typeof value === 'object' && value !== null && 'response' in value) {
-      const response = value as { response?: { data?: { message?: string; error?: string } } };
-      return response.response?.data?.message || response.response?.data?.error || fallback;
-    }
-
-    return fallback;
-  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +38,7 @@ export default function LoginPage() {
       // Back to the page that sent the user here (?next=), if it is a safe dashboard path.
       router.push(nextPathFromSearch(window.location.search));
     } catch (error: unknown) {
-      setError(getErrorMessage(error, 'Invalid email or password.'));
+      setError(apiErrorMessage(error, 'Invalid email or password.'));
     } finally {
       setIsLoading(false);
     }

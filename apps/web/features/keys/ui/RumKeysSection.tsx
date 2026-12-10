@@ -1,14 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { keysService } from '@/features/keys/api/keys.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
-
-const apiMessage = (error: unknown, fallback: string): string =>
-  isAxiosError(error) && typeof error.response?.data?.message === 'string' ? error.response.data.message : fallback;
+import { apiErrorMessage } from '@/shared/api/errors';
 
 /** The snippet a site owner pastes into their app. */
 export function browserSdkSnippet(apiUrl: string, rumKey: string): string {
@@ -52,13 +49,13 @@ export function RumKeysSection() {
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['rumKeys', projectId] });
     },
-    onError: (err) => setError(apiMessage(err, 'Could not create the key.')),
+    onError: (err) => setError(apiErrorMessage(err, 'Could not create the key.')),
   });
 
   const revokeMutation = useMutation({
     mutationFn: (keyId: number) => keysService.revokeRum(keyId, projectId!),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['rumKeys', projectId] }),
-    onError: (err) => setError(apiMessage(err, 'Could not revoke the key.')),
+    onError: (err) => setError(apiErrorMessage(err, 'Could not revoke the key.')),
   });
 
   if (!projectId) return null;

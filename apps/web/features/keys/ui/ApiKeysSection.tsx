@@ -6,6 +6,7 @@ import { AlertTriangle, Copy, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react'
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
+import { apiErrorMessage } from '@/shared/api/errors';
 import { keysService } from '../api/keys.service';
 
 export function ApiKeysSection() {
@@ -105,21 +106,21 @@ export function ApiKeysSection() {
     return Array.from(grouped.values());
   }, [keysQuery.data, projectsQuery.data]);
 
-  const onCreateProject = async (event: FormEvent) => {
+  const onCreateProject = (event: FormEvent) => {
     event.preventDefault();
     const name = projectNameInput.trim();
     if (!name) return;
-    await createProjectMutation.mutateAsync(name);
+    createProjectMutation.mutate(name);
   };
 
-  const onCreateKey = async (event: FormEvent) => {
+  const onCreateKey = (event: FormEvent) => {
     event.preventDefault();
     if (!keyDialogProjectId) return;
 
     const label = keyLabelInput.trim();
     if (!label) return;
 
-    await createKeyMutation.mutateAsync({ projectId: keyDialogProjectId, label });
+    createKeyMutation.mutate({ projectId: keyDialogProjectId, label });
   };
 
   const totalKeys = statsQuery.data?.totalKeys ?? 0;
@@ -135,7 +136,10 @@ export function ApiKeysSection() {
           </p>
         </div>
         <button
-          onClick={() => setProjectDialogOpen(true)}
+          onClick={() => {
+            createProjectMutation.reset();
+            setProjectDialogOpen(true);
+          }}
           className="bg-primary hover:bg-primary-container text-on-primary px-6 py-2.5 rounded-md font-semibold flex items-center gap-2 transition-colors"
           type="button"
         >
@@ -169,7 +173,10 @@ export function ApiKeysSection() {
                 </span>
               </div>
               <button
-                onClick={() => setKeyDialogProjectId(group.projectId)}
+                onClick={() => {
+                  createKeyMutation.reset();
+                  setKeyDialogProjectId(group.projectId);
+                }}
                 className="text-xs font-medium text-secondary hover:text-white flex items-center gap-1.5 transition-colors"
                 type="button"
               >
@@ -330,14 +337,21 @@ export function ApiKeysSection() {
         <DialogShell title="Create Project" onClose={() => setProjectDialogOpen(false)}>
           <form onSubmit={onCreateProject} className="space-y-4">
             <div>
-              <label className="block text-xs uppercase tracking-widest text-secondary mb-2">Project Name</label>
+              <label htmlFor="project-name" className="block text-xs uppercase tracking-widest text-secondary mb-2">Project Name</label>
               <input
+                id="project-name"
+                required
+                minLength={2}
+                maxLength={100}
                 value={projectNameInput}
                 onChange={(event) => setProjectNameInput(event.target.value)}
                 className="w-full bg-app border border-outline-variant rounded-md px-3 py-2 text-sm outline-none focus:border-primary"
                 placeholder="Production-Alpha"
               />
             </div>
+            {createProjectMutation.isError ? (
+              <p role="alert" className="text-xs text-error">{apiErrorMessage(createProjectMutation.error, 'Could not create the project.')}</p>
+            ) : null}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setProjectDialogOpen(false)} className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary">Cancel</button>
               <button type="submit" className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold" disabled={createProjectMutation.isPending}>
@@ -352,14 +366,20 @@ export function ApiKeysSection() {
         <DialogShell title="Generate API Key" onClose={() => setKeyDialogProjectId(null)}>
           <form onSubmit={onCreateKey} className="space-y-4">
             <div>
-              <label className="block text-xs uppercase tracking-widest text-secondary mb-2">Key Label</label>
+              <label htmlFor="key-label" className="block text-xs uppercase tracking-widest text-secondary mb-2">Key Label</label>
               <input
+                id="key-label"
+                required
+                maxLength={100}
                 value={keyLabelInput}
                 onChange={(event) => setKeyLabelInput(event.target.value)}
                 className="w-full bg-app border border-outline-variant rounded-md px-3 py-2 text-sm outline-none focus:border-primary"
                 placeholder="Main Gateway Primary"
               />
             </div>
+            {createKeyMutation.isError ? (
+              <p role="alert" className="text-xs text-error">{apiErrorMessage(createKeyMutation.error, 'Could not create the key.')}</p>
+            ) : null}
             <div className="text-[11px] text-secondary">
               Project: {projectsQuery.data?.find((project) => project.id === keyDialogProjectId)?.name ?? keyDialogProjectId}
             </div>

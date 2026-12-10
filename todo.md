@@ -20,7 +20,6 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Soon: UI/UX before inviting users (P2)
 
-7. [ ] **Show real form errors:** API `fieldErrors` on sign-up, required-field validation on key label, fail fast without `NEXT_PUBLIC_API_URL`; investigate the one-off alert-save hang. (KI-47)
 8. [ ] **Wire or remove dead controls:** header search, bell, help, landing CTAs, Enhance Security, Insights page (server already has anomaly insights). (KI-48)
 9. [ ] **Headline metrics:** requests/min instead of 24 h-average RPS, Apdex counts errors, "Unknown" region. (KI-49)
 10. [ ] **Enforce log retention** (`log_retention_days` is stored but never applied). (KI-53)
@@ -57,6 +56,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Done
 
+- [x] 2026-12-10: Forms show the real error: sign-up field errors next to each field and readable codes (e.g. email taken), required key/project names with visible API errors, clear messages when the API is unreachable or `NEXT_PUBLIC_API_URL` is missing (build warns), token refresh times out, alert Save no longer waits on the list refetch (KI-47)
 - [x] 2026-12-10: Browser (RUM) keys from the dashboard: create with an origin allow-list (key + SDK snippet shown once), list, revoke (new `GET /keys/rum`, `DELETE /keys/rum/:id`); Web Analytics empty state links to setup (KI-45)
 - [x] 2026-12-10: Overview latency distribution shows P50/P95/P99 merged server-side from histograms (`/metrics/overview` summary) instead of percentiles of hourly averages (KI-44)
 - [x] 2026-12-10: Request detail shows only the measured request span (no invented app/Postgres/network spans) and says why there's no breakdown; page renamed "Request Detail" (KI-25)
