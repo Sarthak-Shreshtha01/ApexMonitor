@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.next
+.next-e2e
+test-results
+playwright-report
+package-lock.json
+*.md
+*.sql
+*.yml
+*.yaml
+*.json
+packages/python-sdk
+apps/web/public

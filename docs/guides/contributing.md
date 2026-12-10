@@ -43,7 +43,8 @@ Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`
 - Throw known error codes (see `shared/middleware/error-handler.ts`); add new ones to the map instead of writing status codes in controllers.
 - Parameterised SQL only. UTC for every timestamp and bucket.
 - Use the pino `logger`, not `console.*`, in new code; include `requestId` / `projectId`.
-- Run `npm run lint` and `npm test` before pushing (CI runs both).
+- Run `npm run format`, `npm run lint` and `npm test` before pushing (CI runs `format:check`, lint, tests and the coverage gate). Formatting is Prettier (`.prettierrc.json`: single quotes, semicolons, 140 columns) for TS/JS/CSS; Markdown, SQL, JSON and YAML are not reformatted.
+- The repo-wide reformat commit is listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once so `git blame` skips it.
 - Outbound requests to user-supplied URLs must be SSRF-guarded and time-limited.
 
 **Frontend**

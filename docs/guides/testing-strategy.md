@@ -9,7 +9,7 @@ npm test                    # everything that needs no services: server unit, we
 npm run test:integration    # server against real Postgres/Mongo/Redis/RabbitMQ (docker compose up -d first)
 npm run test:all            # both
 npm run test:e2e            # browser tests: Chromium against the real API + dashboard (docker compose up -d first)
-npm run test:coverage       # server unit tests + coverage report in apps/server/coverage (HTML + lcov)
+npm run test:coverage       # server unit tests + coverage report in apps/server/coverage (HTML + lcov); fails below the thresholds
 
 # per package
 npm test --workspace=apps/server            # server unit tests
@@ -87,8 +87,8 @@ While the bug exists the suite stays green. **When you fix a bug, its test start
 
 `.github/workflows/ci.yml` runs five jobs on every push and PR, on the Node version in `.nvmrc` (24):
 
-1. **build-and-verify:** migration checks, `npm run lint`, server typecheck, builds (the server bundle is checked for unresolved aliases), SDK conformance
-2. **unit-tests:** `npm test`, then server coverage (uploaded as the `server-coverage` artifact; no thresholds yet)
+1. **build-and-verify:** migration checks, `npm run format:check` (Prettier), `npm run lint`, server typecheck, builds (the server bundle is checked for unresolved aliases), SDK conformance
+2. **unit-tests:** `npm test`, then server coverage (uploaded as the `server-coverage` artifact). It fails below the thresholds in `apps/server/vitest.config.ts` (statements 78 %, branches 85 %, functions 76 %, lines 78 %): a ratchet just under the 2026-12-10 baseline. Raise them when coverage grows; never lower them to make a change pass. Target: 80 % lines
 3. **integration-tests:** Postgres, Mongo, Redis and RabbitMQ service containers, then `npm run test:integration`
 4. **browser-tests:** the same service containers, Playwright's Chromium, then `npm run test:e2e`; the report and traces are uploaded when it fails
 5. **docker-image:** builds the server and web images and validates the production compose file

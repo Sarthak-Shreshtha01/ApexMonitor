@@ -24,13 +24,16 @@ export default defineConfig({
     restoreMocks: true,
     clearMocks: true,
     testTimeout: 15_000,
-    // `npm run test:coverage`: report only, no thresholds yet (see todo).
+    // `npm run test:coverage` (CI) fails below these. A ratchet set just under the 2026-12-10
+    // baseline (78.6 / 86.3 / 77.4 / 78.6 %); raise them as coverage grows, never lower them.
+    // Target: 80 % lines (todo.md).
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['src/bootstrap.ts', 'src/migrate.ts'],
       reporter: ['text-summary', 'html', 'lcov'],
       reportsDirectory: 'coverage',
+      thresholds: { statements: 78, branches: 85, functions: 76, lines: 78 },
     },
   },
 });

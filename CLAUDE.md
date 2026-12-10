@@ -38,8 +38,9 @@ npm run conformance:sdks                   # SDK wire-contract checks (mocked tr
 npm run validate:migrations                # naming/sequence/re-runnable checks on scripts/migrations
 npm run db:migrate                         # apply pending migrations (dev server also does this at boot)
 npm run db:migrate:status                  # list applied/pending (exit 2 if pending)
+npm run format                             # Prettier (TS/JS/CSS); CI runs format:check
 npm run lint                               # ESLint: server + SDKs (root eslint.config.mjs) and web
-npm run test:coverage                      # server unit tests with a coverage report (apps/server/coverage)
+npm run test:coverage                      # server unit tests + coverage; fails below the thresholds (ratchet, never lower)
 npm test                                   # all suites that need no services (server unit, web, SDKs, Python SDK)
 npm run test:integration                   # server against real infra (docker compose up -d first; uses isolated *_test DBs)
 npm run test:e2e                           # Playwright: Chromium vs real API (:3100) + dashboard build (:3101); isolated *_e2e stores

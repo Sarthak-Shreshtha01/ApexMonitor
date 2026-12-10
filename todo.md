@@ -31,7 +31,7 @@ _All done (see Done)._
 ## Later: cleanup (P3)
 
 4. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
-5. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+5. [ ] **Server unit coverage to 80 % lines** (78.6 % on 2026-12-10), then raise the thresholds in `apps/server/vitest.config.ts`.
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -51,6 +51,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: Formatting and coverage gates: Prettier for TS/JS/CSS (one repo-wide reformat, CI `format:check`, commit in `.git-blame-ignore-revs`); server coverage thresholds as a ratchet at the current baseline (78/85/76/78 %); 80 % lines remains the target
 - [x] 2026-12-10: Postgres row-level security (ADR-0002 item 6, migration 0013): authenticated requests query as `apexmonitor_tenant` with their projects in transaction-local settings; policies on every tenant table, the `hourly_apdex` view switched to `security_invoker` (it bypassed policies). Cross-tenant leak test covers every table with a `project_id` (reads, updates, deletes, inserts, explicit transactions) and fails for a table without a policy. Falls back to app-level checks, with a warning, where the role can't be created
 - [x] 2026-12-10: Transactional outbox (ADR-0006): an alert transition commits its event and its notifications (`outbox` rows) in one statement; `OutboxRelay` in every replica delivers them at least once (SKIP LOCKED claims with a lease, backoff retries for ~3 h, failed rows kept with their error). Webhooks carry `eventId` and `X-ApexMonitor-Event-Id` for dedupe. Migration 0012
 - [x] 2026-12-10: One route per operation (ADR-0007): `POST /auth/register`, `/auth/login`, `/auth/logout`, `POST /keys` and `POST /keys/rum`, members under `/projects/:id/members`. The old paths are deprecated aliases served by the same code with `Deprecation`/`Sunset`/`Link` headers until at least 2027-06-30. One login and one key-issuing implementation (the users-module login and the `proj_` key generator are gone). Dashboard, TS SDK (same method signatures) and smoke scripts use the canonical routes; the smoke scripts work again (KI-23)
