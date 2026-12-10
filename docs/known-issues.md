@@ -46,10 +46,6 @@ _None open._
 `/rum-keys` exists server-side but `apps/web` never calls it; the Keys page only issues ingest keys. Web Analytics can't be set up without curl, and the page has no setup instructions.
 **Fix:** RUM key section on the Keys page plus a copy-paste browser SDK snippet in Web Analytics' empty state.
 
-### KI-46 Billing page shows a personal UPI ID
-`/billing` renders a hard-coded personal UPI handle and QR code as "Support via QR", while the landing page advertises $0 / $49 / Enterprise plans and the PhonePe backend is unused. Exposes personal data and contradicts the pricing shown to buyers.
-**Fix:** remove the UPI block; show the real plan (Free) and either hide pricing on the landing page or wire checkout (Phase 5).
-
 ### KI-7 Billing has no subscription lifecycle
 `modules/billing/*`: one successful payment upgrades the user to PRO forever. There is no billing period, renewal, expiry or downgrade, and billing is per user, not per org. (Configuration was fixed: no sandbox fallbacks, production guard, redirect from `FRONTEND_URL`, 401 on bad signatures.)
 **Fix:** plan Phase 5 (real subscriptions).
@@ -57,6 +53,10 @@ _None open._
 ---
 
 ## P2
+
+### KI-53 Log retention is not enforced
+`projects.log_retention_days` (default 90) is stored but nothing deletes old `api_logs` or RUM data: there is no TTL index or cleanup job. Storage grows without bound, and showing a retention period to users would be untrue.
+**Fix:** Mongo TTL index on log timestamp (or a scheduled per-project cleanup honouring `log_retention_days`, run once per cluster); then show retention on Billing.
 
 ### KI-47 Forms hide the real error or fail silently
 - Sign-up shows "Failed to create account." and drops the API's `fieldErrors` (e.g. password < 8 chars, name < 2 chars). `app/(auth)/register/page.tsx`.

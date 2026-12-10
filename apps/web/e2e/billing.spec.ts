@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+import { registerViaUi } from './helpers';
+
+test('billing shows the real plan and limits, with no payment handle (KI-46)', async ({ page }) => {
+  const thirdParty: string[] = [];
+  page.on('request', (req) => {
+    if (/qrserver|upi:/i.test(req.url())) thirdParty.push(req.url());
+  });
+
+  await registerViaUi(page);
+  await page.goto('/billing');
+
+  const plan = page.getByRole('region', { name: 'Current plan' });
+  await expect(plan).toBeVisible();
+  await expect(plan.getByText('Free', { exact: true })).toBeVisible();
+  await expect(plan.getByText(/req\/min/)).toBeVisible();
+
+  await expect(page.getByText(/support via qr/i)).toHaveCount(0);
+  await expect(page.getByText(/@ibl|upi/i)).toHaveCount(0);
+  expect(thirdParty).toEqual([]);
+});
+
+test('landing pricing only offers what exists: free during beta (KI-46)', async ({ page }) => {
+  await page.goto('/');
+  const pricing = page.getByRole('region', { name: 'Pricing' });
+  await expect(pricing.getByText('Free during beta')).toBeVisible();
+  await expect(pricing.getByText(/\$49|Enterprise|Contact Sales/)).toHaveCount(0);
+  await pricing.getByRole('link', { name: 'Get started free' }).click();
+  await expect(page).toHaveURL(/\/register$/);
+});

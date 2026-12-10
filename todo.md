@@ -12,7 +12,6 @@ _Last updated: 2026-12-10_
 
 ## Now: from the 2026-12-10 UI/UX review (P1)
 
-2. [ ] **Remove the personal UPI block from Billing;** show the real plan; align landing pricing with what exists. (KI-46)
 3. [ ] **Remove or wire made-up metrics:** CPU/MEM, Compute Load, Detection Confidence, SDK-version "nodes", 100% status ring, "GOOD" vitals and health badges with no data. Proper empty states. (KI-43)
 4. [ ] **Honest request detail:** stop inventing app/DB/network spans; one real span, page called "Request detail" until OTLP. (KI-25)
 5. [ ] **Server-side latency percentiles for Overview** (p50/p90/p99 from the histogram). (KI-44)
@@ -27,6 +26,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 7. [ ] **Show real form errors:** API `fieldErrors` on sign-up, required-field validation on key label, fail fast without `NEXT_PUBLIC_API_URL`; investigate the one-off alert-save hang. (KI-47)
 8. [ ] **Wire or remove dead controls:** header search, bell, help, landing CTAs, Enhance Security, Insights page (server already has anomaly insights). (KI-48)
 9. [ ] **Headline metrics:** requests/min instead of 24 h-average RPS, Apdex counts errors, "Unknown" region. (KI-49)
+10. [ ] **Enforce log retention** (`log_retention_days` is stored but never applied). (KI-53)
 10. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
 
 ## Then: restructure (P2 phase)
@@ -60,6 +60,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Done
 
+- [x] 2026-12-10: Billing shows the project's real plan and ingest limit; removed the personal UPI/QR support card (and its third-party QR request) and four unused mock billing components. Landing pricing replaced with a single "Free during beta" card listing what exists; removed made-up social proof (KI-46)
 - [x] 2026-12-10: Refresh token only travels as the httpOnly cookie: removed from register/login/refresh/OAuth-exchange bodies (and the `token` alias); `/auth/refresh` no longer accepts a body token (KI-42)
 - [x] 2026-12-10: Merged the security / data-loss / launch-blocker branches into `main` (#2); browser-sdk and integration tests resolve `@apexmonitor/sdk` from source so CI no longer needs a prior SDK build (#3)
 - [x] 2026-11-11: Trace detail page never loaded a trace ("Trace Not Found" for every request): it read Next 16 route `params` synchronously, so the ID was `undefined` and no request was made. Found by new browser tests for logs (status filter → View Trace), the trace explorer and alert rules; seven unused mock log/trace components removed, log filters labelled
