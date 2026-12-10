@@ -1,3 +1,4 @@
+import { DAY_SECONDS, RUM_RAW_EVENT_RETENTION_DAYS } from '@shared/constants/retention';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IRumRawEvent extends Document {
@@ -48,7 +49,8 @@ const RumRawEventSchema = new Schema<IRumRawEvent>(
   }
 );
 
-RumRawEventSchema.index({ ingestedAt: 1 }, { expireAfterSeconds: 604800 });
+// Retention: raw browser events are only needed until they are aggregated.
+RumRawEventSchema.index({ ingestedAt: 1 }, { expireAfterSeconds: RUM_RAW_EVENT_RETENTION_DAYS * DAY_SECONDS });
 RumRawEventSchema.index({ projectId: 1, timestamp: -1 });
 RumRawEventSchema.index({ projectId: 1, path: 1, timestamp: -1 });
 

@@ -1,3 +1,4 @@
+import { LOG_RETENTION_DAYS } from '@shared/constants/retention';
 import { getPg } from '@infrastructure/db/postgres';
 
 interface CreateUserWithDefaultProjectInput {
@@ -19,6 +20,8 @@ export interface UserProjectRecord {
   plan: string;
   rate_limit_rpm: number;
   log_retention_days: number;
+  /** The owner's subscription tier; null when they have no subscription row (FREE). */
+  owner_plan_tier: string | null;
   role: string;
   created_at: string;
   updated_at: string;
@@ -41,8 +44,8 @@ export class UserRepository {
 
       await client.query(
         `INSERT INTO projects (id, name, owner_user_id, plan, rate_limit_rpm, log_retention_days)
-         VALUES ($1, $2, $3, 'free', 60000, 90)`,
-        [input.defaultProjectId, input.defaultProjectName, input.id]
+         VALUES ($1, $2, $3, 'free', 60000, $4)`,
+        [input.defaultProjectId, input.defaultProjectName, input.id, LOG_RETENTION_DAYS]
       );
 
       await client.query(
@@ -85,11 +88,13 @@ export class UserRepository {
          p.plan,
          p.rate_limit_rpm,
          p.log_retention_days,
+         s.plan_tier AS owner_plan_tier,
          pm.role,
          p.created_at,
          p.updated_at
        FROM project_members pm
        INNER JOIN projects p ON p.id = pm.project_id
+       LEFT JOIN subscriptions s ON s.user_id = p.owner_user_id
        WHERE pm.user_id = $1
        ORDER BY p.created_at ASC`,
       [userId]
@@ -106,8 +111,8 @@ export class UserRepository {
 
       await client.query(
         `INSERT INTO projects (id, name, owner_user_id, plan, rate_limit_rpm, log_retention_days)
-         VALUES ($1, $2, $3, 'free', 60000, 90)`,
-        [projectId, projectName, userId]
+         VALUES ($1, $2, $3, 'free', 60000, $4)`,
+        [projectId, projectName, userId, LOG_RETENTION_DAYS]
       );
 
       await client.query(

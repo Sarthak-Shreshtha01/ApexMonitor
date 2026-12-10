@@ -1,8 +1,8 @@
+import { ingestLimitForTier } from '@shared/rate-limit/ingest-limit';
 import crypto from 'crypto';
 import { getRedis } from '@infrastructure/redis';
 import { getPg } from '@infrastructure/db/postgres'; // <-- NEW IMPORT
 import { publish } from '@infrastructure/rabbitmq';
-import { config } from '@config';
 import { IngestBatch } from './dto/ingest-batch.dto';
 import { normalizeRoute } from '@shared/utils/route.utils';
 import { enforceRateLimit } from '@shared/rate-limit/sliding-window';
@@ -68,7 +68,7 @@ export class IngestService {
     }
 
     // 1b. Determine the tier (cached for 1 hour, including FREE; billing deletes the key on upgrade)
-    let limit = config.RATE_LIMIT_RPM; // FREE: events per minute
+    let limit = ingestLimitForTier('FREE'); // events per minute
     if (ownerId) {
       const tierKey = `tier:${ownerId}`;
       let tier = await redis.get(tierKey);
@@ -77,7 +77,7 @@ export class IngestService {
         tier = (rows[0]?.plan_tier as string | undefined) ?? 'FREE';
         await redis.setex(tierKey, 3600, tier);
       }
-      if (tier === 'PRO') limit = config.RATE_LIMIT_RPM * 10;
+      limit = ingestLimitForTier(tier);
     }
 
     // 1c. Sliding-window limit on EVENTS (a 500-log batch costs 500). Over the limit → 429

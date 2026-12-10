@@ -33,13 +33,13 @@ _None open._
 
 ## P2
 
-### KI-53 Log retention is not enforced
-`projects.log_retention_days` (default 90) is stored but nothing deletes old `api_logs` or RUM data: there is no TTL index or cleanup job. Storage grows without bound, and showing a retention period to users would be untrue.
-**Fix:** Mongo TTL index on log timestamp (or a scheduled per-project cleanup honouring `log_retention_days`, run once per cluster); then show retention on Billing.
-
 ---
 
 ## P3
+
+### KI-53 Aggregates are kept forever
+Raw data expires (request logs after 90 days, raw browser events after 7, via Mongo TTL), but `hourly_metrics`, `hourly_rum_metrics`, `insights` and `alert_events` in Postgres are never pruned, and retention isn't configurable per project. Fine for a beta; it grows by one row per endpoint+method per hour.
+**Fix:** a once-per-cluster pruning job (Redis lock, like the alert loop) or partitioning by month, planned with the ClickHouse rollup tiers (P3).
 
 ### KI-23 Duplicate and misplaced routes
 - `/auth/login` and `/users/login`, `/auth/logout` and `/users/logout` both exist.

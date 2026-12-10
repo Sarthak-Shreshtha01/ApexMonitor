@@ -24,7 +24,7 @@ erDiagram
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone` | v2 + v4 migrations |
-| `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `plan`, `rate_limit_rpm`, `log_retention_days` aren't read by code yet |
+| `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `log_retention_days` is written from `LOG_RETENTION_DAYS` (`shared/constants/retention.ts`) and shown on Billing. `plan` and `rate_limit_rpm` are stored defaults only: the API reports (and ingest enforces) the owner's subscription tier and `ingestLimitForTier()` (`RATE_LIMIT_RPM`, ×10 for PRO) |
 | `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
 | `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status` | Per user, not per org |
 | `billing_checkouts` | `merchant_transaction_id` PK, `user_id` → users (CASCADE), `plan_tier`, `amount_paise`, `status` (`PENDING`/`SUCCESS`/`FAILED`), `gateway_code`, `completed_at` | v5. The payment webhook finds the user here |
@@ -60,8 +60,8 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 
 | Collection | Model | Fields | Indexes / TTL |
 |---|---|---|---|
-| `api_logs` | `ApiLog` (`modules/logs/logs.schema.ts`) | reqId (unique), projectId, method, endpoint, statusCode, latencyMs, ip (hashed), userAgent, region (`XX`), timestamp, sdkVersion, tags | (projectId, timestamp), (projectId, endpoint, timestamp), (projectId, statusCode, timestamp); **TTL 90 days** on timestamp |
-| `rum_raw_events` | `RumRawEvent` (`modules/rum/rum.schema.ts`) | eventId (unique), projectId, type, path, referrerSource, sessionHash, visitorHash, ttfb/fcp/lcpMs, browserName, osName, deviceType, countryCode, regionCode, timestamp, sdkVersion, ingestedAt | (projectId, timestamp), (projectId, path, timestamp); **TTL 7 days** on ingestedAt |
+| `api_logs` | `ApiLog` (`modules/logs/logs.schema.ts`) | reqId (unique), projectId, method, endpoint, statusCode, latencyMs, ip (hashed), userAgent, region (`XX`), timestamp, sdkVersion, tags | (projectId, timestamp), (projectId, endpoint, timestamp), (projectId, statusCode, timestamp); **TTL `LOG_RETENTION_DAYS` (90 days)** on timestamp |
+| `rum_raw_events` | `RumRawEvent` (`modules/rum/rum.schema.ts`) | eventId (unique), projectId, type, path, referrerSource, sessionHash, visitorHash, ttfb/fcp/lcpMs, browserName, osName, deviceType, countryCode, regionCode, timestamp, sdkVersion, ingestedAt | (projectId, timestamp), (projectId, path, timestamp); **TTL `RUM_RAW_EVENT_RETENTION_DAYS` (7 days)** on ingestedAt. Postgres aggregates (`hourly_metrics`, `hourly_rum_metrics`), insights and alert events are kept indefinitely |
 
 ## Redis keys
 

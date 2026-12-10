@@ -76,6 +76,17 @@ Invalidates all access tokens (15 min) and, when `JWT_REFRESH_SECRET` is unset, 
 
 **Invalidates every API and RUM key.** Only do this on a confirmed pepper leak; coordinate key reissue with all customers.
 
+## Changing data retention
+
+Request logs and raw browser events are deleted by Mongo TTL indexes whose lengths come from `apps/server/src/shared/constants/retention.ts`. Mongo does not update an existing TTL index when that value changes, so after deploying a new value also run, per database:
+
+```js
+db.runCommand({ collMod: 'api_logs', index: { keyPattern: { timestamp: 1 }, expireAfterSeconds: DAYS * 86400 } })
+db.runCommand({ collMod: 'rum_raw_events', index: { keyPattern: { ingestedAt: 1 }, expireAfterSeconds: DAYS * 86400 } })
+```
+
+and `UPDATE projects SET log_retention_days = DAYS;` so Billing shows the new value. The integration test `retention.int.test.ts` fails if the index and the constant disagree.
+
 ## Restoring from backup
 
 1. Stop API/workers.

@@ -14,6 +14,9 @@ test('billing shows the real plan and limits, with no payment handle (KI-46)', a
   await expect(plan).toBeVisible();
   await expect(plan.getByText('Free', { exact: true })).toBeVisible();
   await expect(plan.getByText(/req\/min/)).toBeVisible();
+  // KI-53: the retention shown is the one the database enforces.
+  await expect(plan.getByText('Request log retention')).toBeVisible();
+  await expect(plan.getByText('90 days')).toBeVisible();
 
   await expect(page.getByText(/support via qr/i)).toHaveCount(0);
   await expect(page.getByText(/@ibl|upi/i)).toHaveCount(0);

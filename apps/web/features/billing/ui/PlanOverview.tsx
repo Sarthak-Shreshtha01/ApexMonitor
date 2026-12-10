@@ -36,7 +36,7 @@ export function PlanOverview() {
         ) : !project ? (
           <p className="text-sm text-neutral-500">Create a project to see its plan.</p>
         ) : (
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Project</dt>
               <dd className="mt-1 truncate text-sm text-white">{project.name}</dd>
@@ -48,6 +48,10 @@ export function PlanOverview() {
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Ingest rate limit</dt>
               <dd className="mt-1 text-sm text-white">{project.rateLimitRpm.toLocaleString('en-US')} req/min</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Request log retention</dt>
+              <dd className="mt-1 text-sm text-white">{project.logRetentionDays} days</dd>
             </div>
           </dl>
         )}

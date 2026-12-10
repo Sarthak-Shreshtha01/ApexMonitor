@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { DAY_SECONDS, LOG_RETENTION_DAYS } from '@shared/constants/retention';
 
 export interface IApiLog extends Document {
   reqId:       string;      
@@ -38,7 +39,7 @@ ApiLogSchema.index({ projectId: 1, timestamp: -1 });
 ApiLogSchema.index({ projectId: 1, endpoint: 1, timestamp: -1 });
 ApiLogSchema.index({ projectId: 1, statusCode: 1, timestamp: -1 });
 
-// TTL Index: Auto-delete documents older than 90 days (7,776,000 seconds)
-ApiLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 7_776_000 });
+// Retention: Mongo deletes request logs LOG_RETENTION_DAYS after their timestamp.
+ApiLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: LOG_RETENTION_DAYS * DAY_SECONDS });
 
 export const ApiLog = mongoose.model<IApiLog>('ApiLog', ApiLogSchema);

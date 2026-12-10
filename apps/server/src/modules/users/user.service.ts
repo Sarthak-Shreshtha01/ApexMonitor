@@ -1,3 +1,4 @@
+import { ingestLimitForTier, normalizeTier } from '@shared/rate-limit/ingest-limit';
 import argon2 from 'argon2';
 import crypto from 'crypto';
 import { config } from '@config';
@@ -334,8 +335,9 @@ export class UserService {
       name: record.name,
       ownerUserId: record.owner_user_id,
       role: record.role,
-      plan: record.plan,
-      rateLimitRpm: record.rate_limit_rpm,
+      // What ingest enforces (owner's tier and RATE_LIMIT_RPM), not the stored defaults (KI-53).
+      plan: normalizeTier(record.owner_plan_tier).toLowerCase(),
+      rateLimitRpm: ingestLimitForTier(record.owner_plan_tier),
       logRetentionDays: record.log_retention_days,
       createdAt: record.created_at,
       updatedAt: record.updated_at,
