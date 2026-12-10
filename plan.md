@@ -10,10 +10,10 @@ This is the working plan to take ApexMonitor from a functional prototype to a pr
 |---|---|
 | Ingest (HTTP logs, RUM) | Works end to end in dev; has a tenant-isolation hole and can drop data |
 | Aggregation | Runs, but merged percentiles and averages are mathematically wrong |
-| Dashboard | Most pages wired; alerts page has no backend |
+| Dashboard | Most pages wired, including alerts |
 | Alerts | Evaluator exists; no CRUD API, no email, no dedup/cooldown |
 | SDKs | TS SDK works; browser SDK payload does not match server schema; Python RUM header wrong |
-| Billing | PhonePe sandbox only, one-shot payment, per-user not per-org |
+| Billing | PhonePe (sandbox or production by config), one-shot payment, per-user not per-org |
 | Tests | None |
 | Deployment | Production build does not start; no deploy manifests |
 
@@ -36,18 +36,21 @@ All of the following must be true before inviting external users:
 Goal: nothing in the current code leaks data across tenants or silently corrupts numbers. Small, surgical PRs.
 
 - [x] **Repo hygiene:** add root `.gitignore` (`node_modules`, `.env*` except `.env.example`, `dist`, `.next`, `*.tsbuildinfo`, `__pycache__`, `.venv`, `coverage`). (KI-1)
-- [ ] **Tenant isolation on ingest:** use `req.project.id` from the API key in `ingest.controller.ts`; reject body `projectId` that differs (403) or drop the field from the DTO. (KI-2)
-- [ ] **Token types:** `requireAuth` and the websocket `resolveUser` must reject tokens whose `tokenType !== 'access'`. Use separate secrets for access and refresh tokens (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`). (KI-3)
-- [ ] **OAuth callback:** stop putting tokens in the redirect query string. Set an httpOnly refresh cookie and redirect with a one-time code the web app exchanges. (KI-4)
-- [ ] **Key revocation:** on revoke, delete the Redis cache entry; cache by `sha256(rawKey)` instead of raw key. Same for RUM keys. (KI-5)
-- [ ] **Webhook SSRF:** validate webhook URLs (https only, resolve DNS, block private/link-local/loopback ranges), 5 s timeout, no redirects. (KI-6)
-- [ ] **PhonePe:** remove hardcoded sandbox merchant/salt defaults; fail boot in production if billing is enabled without real credentials; build redirect URL from `FRONTEND_URL`. (KI-7)
-- [ ] **Aggregation math:** fix `avg_ms` to a weighted mean (store `latency_sum_ms`), stop `GREATEST()` for percentiles (interim: store a mergeable histogram column, see Phase 3), compute buckets in UTC. (KI-8, KI-9)
-- [ ] **Browser SDK contract:** make `@apexmonitor/browser-sdk` send the server's RUM schema (`type ∈ page_view|web_vital|heartbeat`, top-level `path`, `ttfbMs/fcpMs/lcpMs`); add a conformance test that validates SDK output against the server Zod schema. (KI-10)
-- [ ] **Dead-letter queues:** bind each `*_dlq` queue to `dlq.exchange` so rejected messages are kept instead of dropped. (KI-32)
-- [ ] **Python SDK:** `rumKey` auth must default to `x-rum-key`. Remove `metrics.rps` / `metrics.endpoints` from the TS SDK or implement them on the server. (KI-11, KI-12)
+- [x] **Tenant isolation on ingest:** use `req.project.id` from the API key in `ingest.controller.ts`; reject body `projectId` that differs (403) or drop the field from the DTO. (KI-2)
+- [x] **Token types:** `requireAuth` and the websocket `resolveUser` reject tokens whose `tokenType !== 'access'`; access, refresh and OAuth-state tokens use separate signing keys (`JWT_SECRET`, optional `JWT_REFRESH_SECRET`, derived keys). (KI-3)
+- [x] **OAuth callback:** stop putting tokens in the redirect query string. Set an httpOnly refresh cookie and redirect with a one-time code the web app exchanges. (KI-4)
+- [x] **Key revocation:** on revoke, delete the Redis cache entry; cache by `sha256(rawKey)` instead of raw key. Same for RUM keys. (KI-5)
+- [x] **Webhook SSRF:** validate webhook URLs (https only, resolve DNS, block private/link-local/loopback ranges), 5 s timeout, no redirects. (KI-6)
+- [x] **PhonePe:** remove hardcoded sandbox merchant/salt defaults; fail boot in production if billing is enabled without real credentials; build redirect URL from `FRONTEND_URL`. (KI-7)
+- [x] **Aggregation math:** fix `avg_ms` to a weighted mean (store `latency_sum_ms`), stop `GREATEST()` for percentiles (interim: store a mergeable histogram column, see Phase 3), compute buckets in UTC. (KI-8, KI-9)
+- [x] **Browser SDK contract:** make `@apexmonitor/browser-sdk` send the server's RUM schema (`type ∈ page_view|web_vital|heartbeat`, top-level `path`, `ttfbMs/fcpMs/lcpMs`); add a conformance test that validates SDK output against the server Zod schema. (KI-10)
+- [x] **Dead-letter queues:** bind each `*_dlq` queue to `dlq.exchange` so rejected messages are kept instead of dropped. (KI-32)
+- [x] **Python SDK:** `rumKey` auth must default to `x-rum-key`. Remove `metrics.rps` / `metrics.endpoints` from the TS SDK or implement them on the server. (KI-11, KI-12)
 
-**Exit criteria:** every P0 item in known-issues is closed; each fix has a regression test (can be added in Phase 2 if the harness doesn't exist yet, but track it).
+- [x] **Redact tokens from request logs.** (KI-35)
+- [x] **PhonePe upgrades never applied** (truncated user id). (KI-36)
+
+**Exit criteria:** every P0 item in known-issues is closed; each fix converts its expected-failure test into a regular test.
 
 ---
 
@@ -55,14 +58,14 @@ Goal: nothing in the current code leaks data across tenants or silently corrupts
 
 Goal: the code can be built and run as containers anywhere, configured only through the environment.
 
-- [ ] **Production build:** compile `apps/server` with `tsup` (or `tsc` + `tsc-alias`) so path aliases resolve in `dist/`. Verify `node dist/bootstrap.js` boots. (KI-13)
-- [ ] **Config:** read config from `process.env` only; `.env` loading becomes optional and dev-only. Move `PHONEPE_*` and `RUM_RATE_LIMIT_RPM` into the Zod schema. Add `.env.example` coverage check in CI. (KI-14)
-- [ ] **Dockerfiles:** one per app under `infra/docker/`, built from repo root using workspace-aware install (`npm ci --workspace=apps/server --include-workspace-root`). Non-root user, healthcheck, `NODE_ENV=production`.
-- [ ] **Compose files:** `infra/compose/docker-compose.dev.yml` (infra only, current file), `docker-compose.prod.yml` (infra + api + worker + web, with healthchecks and `depends_on: condition: service_healthy`). Remove hardcoded dev passwords from prod file.
-- [ ] **Migrations:** adopt a runner (`node-pg-migrate` recommended). Convert `init-postgres.sql` + `migrate-v2..v4*.sql` into ordered, tracked migrations. API refuses to start if migrations are pending. (KI-15)
+- [x] **Production build:** compile `apps/server` with `tsup` (or `tsc` + `tsc-alias`) so path aliases resolve in `dist/`. Verify `node dist/bootstrap.js` boots. (KI-13)
+- [ ] **Config:** read config from `process.env` only; `.env` loading becomes optional and dev-only. Move `PHONEPE_*` and `RUM_RATE_LIMIT_RPM` into the Zod schema. Add `.env.example` coverage check in CI. (KI-14: all done except the CI check)
+- [x] **Dockerfiles:** one per app, built from repo root using workspace-aware install. Non-root user, healthcheck, `NODE_ENV=production` (`apps/server/Dockerfile`, `apps/web/Dockerfile`).
+- [x] **Compose files:** `infra/compose/docker-compose.prod.yml` (infra + migrate + api + web, healthchecks, `depends_on: condition`, secrets only from the env file). The dev compose file stays at the repo root.
+- [x] **Migrations:** adopt a runner (built in: `infrastructure/db/migrations.ts`). Convert `init-postgres.sql` + `migrate-v2..v4*.sql` into ordered, tracked migrations. API refuses to start if migrations are pending. (KI-15)
 - [ ] **Graceful shutdown:** on SIGTERM/SIGINT: stop accepting HTTP, cancel consumers, wait for in-flight messages, clear intervals, close Socket.IO, close PG/Mongo/Redis/AMQP.
-- [ ] **RabbitMQ resilience:** reconnect with backoff on connection/channel close; separate publish and consume channels; use a confirm channel for publishing and await confirms before returning 202. Handle `publish()` returning `false` (backpressure → 503). (KI-16)
-- [ ] **Tooling:** root `tsconfig.base.json`, ESLint + Prettier for server and SDKs, `.nvmrc` (Node 20 LTS or 22), `engines` in root `package.json`. Either configure `turbo.json` pipelines (build/lint/test with caching) or delete it. Remove stray root deps (`axios`, `zustand`) and pick one client state lib in web.
+- [x] **RabbitMQ resilience:** reconnect with backoff on connection/channel close; separate publish and consume channels; use a confirm channel for publishing and await confirms before returning 202. Handle `publish()` returning `false` (backpressure → 503). (KI-16)
+- [ ] **Tooling:** root `tsconfig.base.json`, ESLint + Prettier for server and SDKs, `.nvmrc` (Node 20 LTS or 22), `engines` in root `package.json`. ~~`turbo.json`~~ deleted (unused); stray root deps removed; web uses Zustand only.
 - [ ] **CI:** lint → typecheck → build → (tests from Phase 2) → docker build. Cache npm. Run on PRs to `main`.
 
 **Exit criteria:** `docker compose -f infra/compose/docker-compose.prod.yml up --build` on a clean machine yields a healthy `/ready` and a working dashboard.
@@ -94,12 +97,12 @@ Goal: code layout that supports independent scaling and testing. Do this before 
 - [ ] Add API deprecation: old paths return `Deprecation` + `Link` headers for one minor version, then 410.
 
 ### 2d. Tests
-- [ ] Vitest workspace config for all TS packages; `npm test` at root.
-- [ ] Unit: `math.utils`, aggregation merge logic, anomaly z-score, alert rule evaluation, endpoint normalisation, key generation/verification, Zod DTOs.
-- [ ] Integration (Testcontainers: Postgres, Mongo, Redis, RabbitMQ): ingest → workers → query APIs; RUM ingest → aggregates; key revoke takes effect immediately.
-- [ ] Security suite: for every project-scoped route, assert a user from project A gets 403 for project B; assert API key for A cannot write to B.
-- [ ] Contract: SDK conformance runs against a real API container, not only mocks; Python SDK tests with `pytest`.
-- [ ] Web: Playwright smoke (login, overview renders, create key, logs page).
+- [x] Vitest config for all TS packages; `npm test` at root.
+- [x] Unit: `math.utils`, aggregation merge logic, anomaly z-score, alert rule evaluation, endpoint normalisation, key generation/verification, Zod DTOs.
+- [x] Integration (real Postgres, Mongo, Redis, RabbitMQ via compose / CI service containers, isolated DBs): ingest → workers → query APIs; RUM ingest → aggregates; key revoke takes effect immediately.
+- [x] Security suite: for every project-scoped route, assert a user from project A gets 403 for project B; assert API key for A cannot write to B.
+- [x] Contract: TS + browser SDK run against the live server in the integration suite; Python SDK unit tests (live-server Python tests still open).
+- [x] Web: Playwright smoke (login, overview renders, create key, live traffic). Logs page still to add.
 - [ ] Coverage gate: start at 60% for `packages/core`, raise over time.
 
 **Exit criteria:** `apps/api` and `apps/worker` deploy and scale independently; CI runs unit + integration + security + contract suites on every PR.
@@ -112,7 +115,7 @@ Goal: correct numbers at real volume, with no silent loss.
 
 - [ ] **Decide storage** (ADR-0004): move telemetry (logs, request events, spans, RUM events, metric rollups) to ClickHouse; keep Postgres for metadata only; retire MongoDB. If deferring ClickHouse, at minimum use TimescaleDB for rollups.
 - [ ] **Mergeable percentiles:** store DDSketch/t-digest (or ClickHouse `quantilesTDigestState` / `AggregatingMergeTree`) per bucket; compute p50/p95/p99 at read time.
-- [ ] **Rollup tiers:** raw (retention per plan) → 1 min → 1 h → 1 d. Populate `five_minute_metrics` or drop the table (currently unused).
+- [ ] **Rollup tiers:** raw (retention per plan) → 1 min → 1 h → 1 d. (`five_minute_metrics`, never used, was dropped in migration 0011.)
 - [ ] **Idempotent consumers:** dedupe on `batchId`/`eventId` at write (unique keys / ReplacingMergeTree), so redelivery after a crash doesn't double count.
 - [ ] **Late data policy:** accept events up to N hours late, reject beyond; document it.
 - [ ] **Backpressure:** shed load with 503 + `Retry-After` when queue depth exceeds threshold; SDKs honour `Retry-After`.
@@ -134,11 +137,11 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] Invitations by email with expiring tokens.
 - [ ] 2FA (TOTP) and session list / revoke-all.
 - [ ] Refresh-token rotation with reuse detection, stored server-side (hashed).
-- [ ] Move web auth to httpOnly cookies; stop persisting tokens in localStorage via redux-persist. (KI-17)
+- [x] Move web auth to httpOnly cookies; stop persisting tokens in localStorage via redux-persist. (KI-17)
 - [ ] Audit log viewer + export (table already exists).
 
 ### 4b. Alerting
-- [ ] CRUD API for alert rules (`/projects/:id/alerts`), wire `AlertRuleBuilder` + `TriggerHistory` UI.
+- [x] CRUD API for alert rules (`/api/v1/alerts`), wire `AlertRuleBuilder` + `TriggerHistory` UI. (KI-18)
 - [ ] Evaluate against 1-min rollups (not hourly); support `for` duration, cooldown, and resolve notifications.
 - [ ] Alert states: `ok → pending → firing → resolved`; dedupe keys; silence/mute windows.
 - [ ] Notification channels: email (SMTP/Resend/SES), Slack, Discord, Microsoft Teams, PagerDuty, generic signed webhook (HMAC header).
@@ -209,7 +212,7 @@ Goal: correct numbers at real volume, with no silent loss.
 ## Later / not before GA
 
 - AI layer (anomaly explanations, incident summaries, NL query) on top of deterministic detection. See `docs/architecture/target-architecture.md#ai-layer`.
-- Seasonality-aware baselines (replace 20-sample z-score).
+- Seasonality-aware baselines (today: rolling 30-minute baseline of per-minute p99s).
 - Session replay, profiling, mobile SDKs.
 - gRPC OTLP, Kafka/Redpanda for replayable ingest log.
 

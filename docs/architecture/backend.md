@@ -4,7 +4,7 @@
 
 `src/bootstrap.ts`:
 
-1. `config/config.ts` loads `<repo-root>/.env` and validates it with Zod. The process exits on a missing file or invalid values.
+1. `config/config.ts` loads `<repo-root>/.env` if present (not in tests) and validates the environment with Zod. The process exits on invalid or missing values.
 2. Connects MongoDB, PostgreSQL, Redis, RabbitMQ in parallel. RabbitMQ connect also asserts the exchange/queue topology (`infrastructure/rabbitmq.ts`).
 3. Starts consumers: `RawLogWorker`, `AggregationWorker`, `AnomalyWorker`, `RumWorker`; starts `AlertWorker` interval loop (not awaited).
 4. Builds the Express app (`createApp()` in `app.ts`), wraps it in `http.createServer`, attaches `WebSocketService`.
@@ -16,7 +16,7 @@ Order in `src/app.ts`:
 
 ```
 helmet → cors(CORS_ORIGINS, credentials) → compression → express.json({limit:'2mb'})
-→ pino-http → request-id (x-request-id in/out)
+→ pino-http (credentials redacted) → request-id (x-request-id in/out)
 → /health, /ready, /metrics/system           (PlatformController)
 → /api/v1/<module> routers                   (per-route auth middleware)
 → notFoundHandler → errorHandler
@@ -79,27 +79,37 @@ Full route list: [../reference/api.md](../reference/api.md).
 
 ## Workers
 
-All consumers share the single AMQP channel from `infrastructure/rabbitmq.ts`, `ack` on success, and `nack(requeue=false)` on failure, which dead-letters to `<queue>_dlq`.
+Workers register through `consume(queue, prefetch, handler)` in `infrastructure/rabbitmq.ts`; each gets its own channel and prefetch. They `ack` on success and `nack(requeue=false)` on failure, which dead-letters to `<queue>_dlq`.
+
+Publishing (`publish()`) uses a separate confirm channel and resolves only when the broker confirms the message. It rejects with `BrokerUnavailableError` (mapped to `503` + `Retry-After: 5`) when the broker is disconnected, doesn't confirm within 5 s, or the channel's write buffer is full. If the connection or any channel closes, everything is rebuilt with exponential backoff (1 s → 30 s, jittered): topology, publisher and every registered consumer.
 
 | Worker | Queue | Prefetch | Does |
 |---|---|---|---|
 | `RawLogWorker` | `raw_log_queue` | 200 | `insertMany` normalised logs into Mongo `api_logs` (unordered; duplicates acked) |
 | `AggregationWorker` | `aggregation_queue` | 100 | Groups by project/endpoint/method/hour, computes stats, upserts `hourly_metrics`, emits `aggregation.completed` |
-| `AnomalyWorker` | `anomaly_queue` | 50 | Per endpoint: batch p99 vs Redis baseline (last 20 values); z > 3 → `insights` row + `anomaly.detected` |
+| `AnomalyWorker` | `anomaly_queue` | 50 | Counts each request into a per-minute latency histogram for its method + endpoint (by the request's timestamp, so batching doesn't matter). For recent minutes: p99 vs the p99s of up to 30 earlier minutes (≥5 minutes with ≥3 requests each); a spike (z > 3, ≥1.5× and ≥50 ms above normal) → `insights` row + `anomaly.detected`, then a 5-minute cooldown per endpoint. Tuning: `ANOMALY` in `shared/utils/anomaly.utils.ts` |
 | `RumWorker` | `rum_queue` | 150 | Writes `rum_raw_events` (Mongo, 7-day TTL), aggregates into `hourly_rum_metrics`, HyperLogLog for uniques |
-| `AlertWorker` | n/a (interval 60 s) | n/a | Loads active `alert_rules`, reads `hourly_metrics`, logs `alert_events`, emits `alert.triggered`, POSTs webhook |
+| `AlertWorker` | n/a (interval 60 s) | n/a | One replica per minute (Redis lock `alerts:evaluation-pass`); evaluates active `alert_rules` over raw logs, records triggered/resolved events, emits `alert.triggered`, POSTs webhooks |
 
 ## Event bus
 
-`src/events/event-bus.ts`: typed `EventEmitter` singleton.
+`src/events/event-bus.ts`: typed `EventEmitter` singleton. Listeners in the emitting process run synchronously; with the bridge (started in `bootstrap.ts`) every emit is also published on the Redis channel `apexmonitor:events` and re-emitted by every other replica. A replica ignores its own messages, and relayed events are never published again.
 
 | Event | Emitted by | Consumed by |
 |---|---|---|
-| `aggregation.completed` | AggregationWorker | (nothing yet) |
+| `aggregation.completed` | AggregationWorker | MetricsService (clears cached overview data) |
 | `anomaly.detected` | AnomalyWorker | WebSocketService (`latestInsights`) |
 | `alert.triggered` | AlertWorker | (nothing yet) |
 
-In-process only: this breaks as soon as workers run in a different process (KI-20).
+## Running several replicas
+
+Several API processes can run against the same Postgres, Mongo, Redis and RabbitMQ:
+
+- Queue consumers compete: each message goes to one replica.
+- Alert evaluation runs on one replica per minute (`SET alerts:evaluation-pass NX PX 55000`); a crashed replica's lock just expires. Rule transitions are conditional SQL updates, so even overlapping passes can't notify twice.
+- Events cross replicas through the Redis bridge above, so websocket clients on any replica see every insight.
+- Socket.IO runs **without** a Redis adapter on purpose. Each replica broadcasts the live counters (shared in Redis) to its own clients every 2 s; an adapter would deliver every broadcast N times. Clients connect with `transports: ['websocket']`, so no sticky sessions are needed.
+- Migrations take a Postgres advisory lock, rate limits, idempotency keys and the key cache live in Redis.
 
 ## Realtime (Socket.IO)
 
@@ -121,8 +131,20 @@ In-process only: this breaks as soon as workers run in a different process (KI-2
 
 ## Path aliases
 
-Defined in `apps/server/tsconfig.json`: `@modules/*`, `@shared/*`, `@infrastructure/*`, `@workers/*`, `@events/*`, `@config`. Resolved by `tsx` in dev only (see KI-13).
+Defined in `apps/server/tsconfig.json`: `@modules/*`, `@shared/*`, `@infrastructure/*`, `@workers/*`, `@events/*`, `@config`. Resolved by `tsx` in development and by esbuild in the production build (`apps/server/build.mjs` bundles `src/bootstrap.ts` into `dist/bootstrap.js`, leaving `node_modules` external).
 
 ## Testing seams (current limits)
 
 Infrastructure clients are module-level singletons (`getPg()`, `getRedis()`, `getChannel()`), and services are created with `new` inside controllers and middleware. Unit-testing a service means mocking modules. Plan Phase 2 introduces composition roots and constructor injection.
+
+## Shutdown
+
+On SIGTERM or SIGINT (`bootstrap.ts`, steps in `shared/lifecycle.ts`), within `SHUTDOWN_TIMEOUT_MS`:
+
+1. `/ready` starts answering 503 and every response carries `Connection: close`, so load balancers and keep-alive clients move to other instances.
+2. WebSocket clients are disconnected; the HTTP server stops accepting connections and waits for in-flight requests (stragglers are cut off after 10 s).
+3. The alert loop stops and its current pass finishes.
+4. Queue consumers are cancelled and messages already being handled are allowed to finish (`stopConsuming`). Prefetched but unhandled messages return to the queue.
+5. RabbitMQ, MongoDB, PostgreSQL and Redis connections are closed.
+
+Exit code 0 if every step finished in time, 1 otherwise. Batches that got a 202 stay in their durable queue and are processed after the next start.

@@ -5,15 +5,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Activity, Mail, Unlock } from 'lucide-react';
 import { authService } from '@/features/auth/api/auth.service';
-import { useAppDispatch } from '@/lib/redux/hooks';
-import { setTokens } from '@/features/auth/state/auth.slice';
+import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { ROUTES } from '@/shared/routes/routes';
+import { nextPathFromSearch } from '@/shared/routes/session-gate';
 
 export default function LoginPage() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
+  const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const setProjects = useProjectStore((s) => s.setProjects);
   
   const [email, setEmail] = useState('');
@@ -36,13 +36,15 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const { accessToken, refreshToken } = await authService.login({ email, password });
-      dispatch(setTokens({ accessToken, refreshToken }));
+      // The API sets the refresh token as an httpOnly cookie; only the access token is kept, in memory.
+      const { accessToken } = await authService.login({ email, password });
+      setAccessToken(accessToken);
 
       const projects = await projectsService.listMine();
       setProjects(projects);
       
-      router.push(ROUTES.dashboard.overview);
+      // Back to the page that sent the user here (?next=), if it is a safe dashboard path.
+      router.push(nextPathFromSearch(window.location.search));
     } catch (error: unknown) {
       setError(getErrorMessage(error, 'Invalid email or password.'));
     } finally {

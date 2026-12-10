@@ -14,8 +14,7 @@ import { useDashboardStore, type DashboardTimeframe } from '@/features/dashboard
 import { userService } from '@/features/settings/api/user.service';
 import { apiClient } from '@/shared/api/apiClient';
 import { ENDPOINTS } from '@/shared/api/endpoints';
-import { useAppDispatch } from '@/lib/redux/hooks';
-import { clearAuth } from '@/features/auth/state/auth.slice';
+import { useAuthStore } from '@/features/auth/state/auth.store';
 import { ROUTES } from '@/shared/routes/routes';
 
 const NAV_LINKS = [
@@ -25,7 +24,7 @@ const NAV_LINKS = [
   { name: 'Logs', href: ROUTES.dashboard.logs, icon: ScrollText },
   { name: 'Traces', href: ROUTES.dashboard.traces, icon: GitBranch },
   { name: 'Keys', href: ROUTES.dashboard.keys, icon: Key },
-  // { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
+  { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
   { name: 'Insights', href: ROUTES.dashboard.insights, icon: LineChart },
   { name: 'Billing', href: ROUTES.dashboard.billing, icon: CreditCard },
   { name: 'Settings', href: ROUTES.dashboard.settings, icon: Settings },
@@ -34,9 +33,17 @@ const NAV_LINKS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const dispatch = useAppDispatch();
+  const clearAuth = useAuthStore((state) => state.clearAuth);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  // The mobile nav is open only on the page where it was opened, so navigating closes it
+  // without an effect (derived state instead of setState-in-effect).
+  const [mobileNavPath, setMobileNavPath] = useState<string | null>(null);
+  const isMobileNavOpen = mobileNavPath === pathname;
+  const setIsMobileNavOpen = (next: boolean | ((open: boolean) => boolean)) =>
+    setMobileNavPath((current) => {
+      const value = typeof next === 'function' ? next(current === pathname) : next;
+      return value ? pathname : null;
+    });
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const projects = useProjectStore((state) => state.projects);
@@ -57,12 +64,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       await apiClient.post(ENDPOINTS.auth.logout, {});
     },
     onSuccess: () => {
-      dispatch(clearAuth());
+      clearAuth();
       clearProjects();
       router.push(ROUTES.auth.login);
     },
     onError: () => {
-      dispatch(clearAuth());
+      clearAuth();
       clearProjects();
       router.push(ROUTES.auth.login);
     },
@@ -77,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setIsMobileNavOpen(false);
+        setMobileNavPath(null);
         setIsDropdownOpen(false);
       }
     }
@@ -89,10 +96,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener('keydown', handleEscape);
     };
   }, []);
-
-  useEffect(() => {
-    setIsMobileNavOpen(false);
-  }, [pathname]);
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
   const userInitial = profileQuery.data?.name?.charAt(0).toUpperCase() ?? '?';
@@ -233,6 +236,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                aria-label="Account menu"
+                aria-expanded={isDropdownOpen}
                 className="w-8 h-8 rounded-full bg-linear-to-br from-primary to-[#ff8a6b] flex items-center justify-center text-xs font-bold text-white hover:ring-2 hover:ring-primary/50 transition-all"
               >
                 {userInitial}

@@ -6,6 +6,7 @@ export const ENDPOINTS = {
     logout: '/api/v1/users/logout',
     oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') =>
       `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
+    oauthExchange: '/api/v1/auth/oauth/exchange',
   },
   user: {
     profile: '/api/v1/users/me',
@@ -14,8 +15,6 @@ export const ENDPOINTS = {
     overview: '/api/v1/metrics/overview',
     latency: '/api/v1/metrics/latency',
     operations: '/api/v1/metrics/operations',
-    rps: '/api/v1/metrics/rps',
-    endpoints: '/api/v1/metrics/endpoints',
   },
   projects: {
     listMine: '/api/v1/projects',
@@ -49,5 +48,10 @@ export const ENDPOINTS = {
     stats: '/api/v1/keys/stats',
     create: '/api/v1/keys',
     revoke: (keyId: number) => `/api/v1/keys/${keyId}`,
-  }
+  },
+  alerts: {
+    rules: '/api/v1/alerts/rules',
+    rule: (ruleId: number) => `/api/v1/alerts/rules/${ruleId}`,
+    events: '/api/v1/alerts/events',
+  },
 } as const;

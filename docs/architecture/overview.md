@@ -96,17 +96,17 @@ Key facts:
 | Queue | RabbitMQ 3.13 via amqplib |
 | Stores | PostgreSQL 16 (`pg`), MongoDB 7 (mongoose), Redis 7 (ioredis) |
 | Realtime | Socket.IO 4 |
-| Web | Next.js 16 (App Router), React 19, Tailwind 4, Redux Toolkit + redux-persist, TanStack Query, Recharts, React-Leaflet |
+| Web | Next.js 16 (App Router), React 19, Tailwind 4, Zustand (client state), TanStack Query (server state), Recharts, React-Leaflet |
 | CI | GitHub Actions: build, migration validation, SDK conformance, SDK release |
 
 ## Quality attributes (current)
 
 | Attribute | Status |
 |---|---|
-| Tenant isolation | Enforced on dashboard reads; **not** on log ingest (KI-2) |
-| Durability | Queues and messages durable; publisher confirms missing (KI-16) |
-| Correctness | Hourly percentiles/averages wrong when merged (KI-8) |
-| Scalability | Single process; in-process event bus; interval-based alert loop (KI-20) |
+| Tenant isolation | Enforced on dashboard reads and ingest (project from credential) |
+| Durability | Queues and messages durable; publisher confirms before 202; automatic reconnect |
+| Correctness | Hourly averages exact; percentiles from mergeable histograms (~5%); UTC buckets |
+| Scalability | Several replicas: competing queue consumers, Redis-bridged event bus, one alert pass per minute cluster-wide |
 | Observability of itself | `/health`, `/ready`, `/metrics/system`, pino request logs |
 | Testability | No tests; module-level singletons (KI-28) |
 

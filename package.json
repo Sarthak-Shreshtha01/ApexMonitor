@@ -15,14 +15,28 @@
     "build:sdks": "npm run build:sdk && npm run build:browser-sdk",
     "conformance:sdks": "node scripts/sdk-conformance.mjs",
     "validate:migrations": "node scripts/validate-migrations.mjs",
-    "check:release-version": "node scripts/check-release-version.mjs"
+    "check:release-version": "node scripts/check-release-version.mjs",
+    "test": "npm run test --workspaces --if-present && npm run test:python-sdk",
+    "test:integration": "npm run test:integration --workspace=apps/server",
+    "test:e2e": "npm run test:e2e --workspace=apps/web",
+    "test:python-sdk": "cd packages/python-sdk && python3 -m unittest discover -s tests",
+    "test:all": "npm test && npm run test:integration",
+    "db:migrate": "npm run db:migrate --workspace=apps/server",
+    "db:migrate:status": "npm run db:migrate --workspace=apps/server -- status",
+    "lint": "eslint apps/server packages/sdk packages/browser-sdk scripts --max-warnings 0 && npm run lint --workspace=apps/web",
+    "test:coverage": "npm run test:coverage --workspace=apps/server"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
-  "dependencies": {
-    "axios": "^1.14.0",
-    "zustand": "^5.0.12"
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "eslint": "9.39.4",
+    "globals": "14.0.0",
+    "typescript-eslint": "8.58.0"
   }
 }

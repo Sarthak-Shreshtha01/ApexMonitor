@@ -16,20 +16,33 @@ import { insightsRouter } from '@modules/insights/insights.router';
 import { keysRouter } from '@modules/keys/keys.router';
 import { tracesRouter } from '@modules/traces/traces.router';
 import { rumRouter } from '@modules/rum';
+import { alertsRouter } from '@modules/alerts/alerts.router';
 import { API_PREFIX, HEALTH_ENDPOINT, SERVER_ENDPOINTS } from '@shared/constants/endpoints';
 import { errorHandler, notFoundHandler } from '@shared/middleware/error-handler';
-import { logger } from '@shared/utils/logger';
+import { httpLoggerOptions } from '@shared/utils/logger';
 import { PlatformController } from '@shared/http/platform-controller';
+import { isShuttingDown } from '@shared/lifecycle';
 
 export function createApp(): Application {
   const app = express();
   const platformController = new PlatformController();
 
+  // While shutting down, close each keep-alive connection after its current response so
+  // server.close() can finish and clients reconnect to another instance.
+  app.use((_req, res, next) => {
+    if (isShuttingDown()) res.setHeader('Connection', 'close');
+    next();
+  });
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(compression());
   app.use(express.json({ limit: '2mb' })); // Max batch size protection
-  app.use(pinoHttp({ logger }));
+  // Express 5 leaves req.body undefined when no body is sent; handlers and DTOs expect an object.
+  app.use((req, _res, next) => {
+    if (req.body === undefined) req.body = {};
+    next();
+  });
+  app.use(pinoHttp(httpLoggerOptions())); // redacts tokens, keys and cookies
 
   app.use((req, res, next) => {
     const requestId = String(req.headers['x-request-id'] || crypto.randomUUID());
@@ -57,6 +70,7 @@ export function createApp(): Application {
   v1.use(SERVER_ENDPOINTS.modules.insights, insightsRouter);
   v1.use(SERVER_ENDPOINTS.modules.keys, keysRouter);
   v1.use(SERVER_ENDPOINTS.modules.traces, tracesRouter);
+  v1.use(SERVER_ENDPOINTS.modules.alerts, alertsRouter);
   
   app.use(API_PREFIX, v1);
 

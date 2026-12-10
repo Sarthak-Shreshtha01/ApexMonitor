@@ -29,15 +29,14 @@ docker compose ps        # all four services should be "running"
 
 ## 3. Database schema
 
-`scripts/init-postgres.sql` runs automatically **only the first time** the Postgres volume is created. Apply the migrations manually, in order:
+Migrations live in `scripts/migrations/` (`0001_initial_schema.sql`, `0002_…`) and are tracked in the `schema_migrations` table. `npm run dev:server` applies pending ones at startup; to run them yourself:
 
 ```bash
-for f in migrate-v2.sql migrate-v3.sql migrate-v4.sql migrate-v4-rum.sql; do
-  docker exec -i apexmonitor-postgres psql -U pulse -d apexmonitor < scripts/$f
-done
+npm run db:migrate          # apply pending migrations
+npm run db:migrate:status   # applied / pending (exits 2 if anything is pending)
 ```
 
-`migrate-v2.sql` adds a FK constraint without `IF NOT EXISTS`; re-running it errors harmlessly on that statement. To reset everything: `docker compose down -v && docker compose up -d`, then re-apply.
+A database set up by hand with the old `init-postgres.sql` + `migrate-v*.sql` files is adopted automatically: every file is safe to re-apply, so the first run re-applies them and records them. To reset everything: `docker compose down -v && docker compose up -d`, then start the server.
 
 ## 4. Configure
 
@@ -78,22 +77,30 @@ curl -X POST localhost:3000/api/v1/ingest \
 
 ```bash
 npm run validate:migrations
-npm run build --workspace=apps/server
+npm run build --workspace=apps/server   # type check + bundle to apps/server/dist/bootstrap.js
+npm start --workspace=apps/server       # run the production bundle (same env vars as dev)
+docker build -f apps/server/Dockerfile -t apexmonitor-server .   # server image, from the repo root
 npm run build --workspace=apps/web
 npm run build:sdks
 npm run conformance:sdks
 ```
 
-There is no `npm test` yet; see [testing-strategy.md](testing-strategy.md).
+To run the image against the local stack, pass configuration as environment variables (the image never contains a `.env`):
+
+```bash
+docker run --rm --network host --env-file .env apexmonitor-server
+```
+
+The image runs as the non-root `node` user, has a `HEALTHCHECK` on `/health`, and does not run database migrations.
+
+Tests: `npm test`, `npm run test:integration` and `npm run test:e2e` (browser); see [testing-strategy.md](testing-strategy.md).
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| `CRITICAL: .env file missing` | `.env` must be at the repo root |
+| `Invalid environment variables` listing every var | No `.env` at the repo root and nothing exported |
 | `Invalid environment variables` | Check names (`MONGO_URI`, `PG_URI`) and 32-char secrets |
 | CORS errors in browser | Add the web origin to `CORS_ORIGINS` |
 | `relation "users" does not exist` | Migrations not applied (step 3) |
 | Ingest returns 202 but no data | Check RabbitMQ UI for consumers on `*_queue`; server logs for worker errors |
-| `node dist/bootstrap.js` fails with module not found | Known (KI-13); use `npm run dev:server` |
-| Browser SDK gets 400 | Known (KI-10) |

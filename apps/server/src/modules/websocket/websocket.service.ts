@@ -3,7 +3,7 @@ import { Server, Socket } from 'socket.io';
 import { getRedis } from '@infrastructure/redis';
 import { config } from '@config';
 import { eventBus } from '@events/event-bus';
-import jwt from 'jsonwebtoken';
+import { verifyAccessToken } from '@shared/auth/tokens';
 import { UserService } from '@modules/users/user.service';
 
 export class WebSocketService {
@@ -86,12 +86,8 @@ export class WebSocketService {
     }
 
     try {
-      const decoded = jwt.verify(token, config.JWT_SECRET) as { sub?: string; email?: string };
-      if (!decoded.sub || !decoded.email) {
-        return null;
-      }
-
-      return { id: decoded.sub, email: decoded.email };
+      // Only access tokens may join live rooms; refresh/OAuth-state tokens are rejected.
+      return verifyAccessToken(token);
     } catch {
       return null;
     }
@@ -106,6 +102,13 @@ export class WebSocketService {
    * Runs every 2 seconds. Iterates over active rooms, 
    * pulls live stats from Redis, and broadcasts them. (cite: 731-750)
    */
+  /** Shutdown: stop the broadcast loop and disconnect every client (they reconnect elsewhere). */
+  close(): void {
+    if (this.broadcastInterval) clearInterval(this.broadcastInterval);
+    this.broadcastInterval = null;
+    this.io.disconnectSockets(true);
+  }
+
   private startBroadcastLoop() {
     this.broadcastInterval = setInterval(async () => {
       const redis = getRedis();

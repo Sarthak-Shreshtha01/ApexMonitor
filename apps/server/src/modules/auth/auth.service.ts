@@ -1,10 +1,16 @@
-import argon2 from 'argon2';
 import { config } from '@config';
 import { getRedis } from '@infrastructure/redis';
 import { AuthRepository } from './auth.repository';
 import crypto from 'crypto';
 import { UserService } from '@modules/users/user.service';
-import jwt from 'jsonwebtoken';
+import { signToken, verifyToken } from '@shared/auth/tokens';
+import { cacheValidatedKey, digestKey, readCachedKey } from './key-cache';
+import { displayPrefix, keyLookupHash, prepareKeyForStorage, verifyKeyHash } from './key-material';
+
+/** How long the web app has to exchange an OAuth login code for tokens. */
+export const OAUTH_LOGIN_CODE_TTL_SECONDS = 60;
+
+type SessionTokens = { accessToken: string; refreshToken: string };
 
 type OAuthProvider = 'google' | 'github';
 type OAuthMode = 'login' | 'register';
@@ -15,89 +21,88 @@ export class AuthService {
 
   async validateApiKey(rawKey: string): Promise<string> {
     const redis = getRedis();
-    const prefix = rawKey.substring(0, 10);
-    
-    // 1. Check Redis Cache first (cite: 1054)
-    const cachedProjectId = await redis.get(`api_key_cache:${rawKey}`);
-    if (cachedProjectId) return cachedProjectId;
 
-    // 2. DB Lookup by prefix
-    const keyRecord = await this.repo.findKeyByPrefix(prefix);
+    // 1. Cache (named by sha256 of the key; evicted on revoke, see key-cache.ts)
+    const cached = await readCachedKey<{ projectId: string }>(redis, 'api', rawKey);
+    if (cached?.projectId) return cached.projectId;
+
+    // 2. Find the row by lookup hash (or legacy prefix) and verify it with argon2
+    const keyRecord = await this.findVerifiedKey('api_keys', rawKey);
     if (!keyRecord) throw new Error('UNAUTHORIZED');
 
-    // 3. Verify Argon2id Hash (cite: 1043-1048)
-    const isValid = await argon2.verify(keyRecord.key_hash, rawKey + config.ARGON2_PEPPER);
-    if (!isValid) throw new Error('UNAUTHORIZED');
-
-    // 4. Cache & Background Update
-    await redis.setex(`api_key_cache:${rawKey}`, 300, keyRecord.project_id);
+    // 3. Cache, unless the key was revoked while we were verifying it
+    const cachedOk = await cacheValidatedKey(redis, 'api', rawKey, keyRecord.id, { projectId: keyRecord.project_id });
+    if (!cachedOk) throw new Error('UNAUTHORIZED');
     this.repo.updateLastUsed(keyRecord.id); // Fire and forget
 
     return keyRecord.project_id;
   }
 
   async generateApiKey(projectId: string, label?: string): Promise<string> {
-    const raw = crypto.randomBytes(32).toString('base64url');
-    const key = `proj_${raw}`;
-    const prefix = key.substring(0, 10);
-
-    const hash = await argon2.hash(key + config.ARGON2_PEPPER, {
-      type: argon2.argon2id,
-      memoryCost: 65536,  // 64 MB
-      timeCost: 3,
-      parallelism: 4,
-    });
-
-    // We need to add this insert method to our repo
-    await this.repo.insertKey({ projectId, keyPrefix: prefix, keyHash: hash, label });
-    
+    const key = `proj_${crypto.randomBytes(32).toString('base64url')}`;
+    await this.repo.insertKey({ projectId, ...(await prepareKeyForStorage(key)), label });
     return key;  // Shown to user exactly once
   }
 
   async generateRumWriteKey(projectId: string, label?: string, allowedOrigins?: string[]): Promise<string> {
-    const raw = crypto.randomBytes(32).toString('base64url');
-    const key = `rum_${raw}`;
-    const prefix = key.substring(0, 10);
-
-    const hash = await argon2.hash(key + config.ARGON2_PEPPER, {
-      type: argon2.argon2id,
-      memoryCost: 65536,
-      timeCost: 3,
-      parallelism: 4,
-    });
-
-    await this.repo.insertRumKey({ projectId, keyPrefix: prefix, keyHash: hash, label, allowedOrigins });
+    const key = `rum_${crypto.randomBytes(32).toString('base64url')}`;
+    await this.repo.insertRumKey({ projectId, ...(await prepareKeyForStorage(key)), label, allowedOrigins });
     return key;
   }
 
   async validateRumWriteKey(rawKey: string, origin: string): Promise<string> {
     const redis = getRedis();
-    const cacheKey = `rum_key_cache:${rawKey}`;
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      return cached;
+
+    // The origin allow-list is cached with the key and checked on every request,
+    // so a cache hit from one site doesn't open the key to every other site.
+    const cached = await readCachedKey<{ projectId: string; allowedOrigins: string[] }>(redis, 'rum', rawKey);
+    if (cached?.projectId) {
+      this.assertOriginAllowed(cached.allowedOrigins ?? [], origin);
+      return cached.projectId;
     }
 
-    const prefix = rawKey.substring(0, 10);
-    const keyRecord = await this.repo.findRumKeyByPrefix(prefix);
+    const keyRecord = await this.findVerifiedKey('rum_public_keys', rawKey);
     if (!keyRecord) throw new Error('UNAUTHORIZED');
 
-    const isValid = await argon2.verify(keyRecord.key_hash, rawKey + config.ARGON2_PEPPER);
-    if (!isValid) throw new Error('UNAUTHORIZED');
+    const allowedOrigins: string[] = Array.isArray(keyRecord.allowed_origins) ? keyRecord.allowed_origins : [];
+    this.assertOriginAllowed(allowedOrigins, origin);
 
-    const allowedOrigins = Array.isArray(keyRecord.allowed_origins) ? keyRecord.allowed_origins : [];
-    if (allowedOrigins.length > 0 && origin) {
-      const normalizedOrigin = origin.toLowerCase();
-      const isAllowed = allowedOrigins.some((value: string) => value.toLowerCase() === normalizedOrigin);
-      if (!isAllowed) {
-        throw new Error('ORIGIN_NOT_ALLOWED');
-      }
-    }
-
-    await redis.setex(cacheKey, 300, keyRecord.project_id);
+    const cachedOk = await cacheValidatedKey(redis, 'rum', rawKey, keyRecord.id, { projectId: keyRecord.project_id, allowedOrigins });
+    if (!cachedOk) throw new Error('UNAUTHORIZED');
     this.repo.updateRumLastUsed(keyRecord.id);
 
     return keyRecord.project_id;
+  }
+
+  /**
+   * Returns the active row this raw key belongs to, or undefined. Candidates are the row
+   * with the key's lookup hash plus legacy rows sharing its display prefix; each is checked
+   * with argon2. Several keys can share a prefix, so we never assume the first row is ours.
+   */
+  private async findVerifiedKey(table: 'api_keys' | 'rum_public_keys', rawKey: string) {
+    const lookup = keyLookupHash(rawKey);
+    const prefix = displayPrefix(rawKey);
+    const candidates = table === 'api_keys'
+      ? await this.repo.findKeyCandidates(lookup, prefix)
+      : await this.repo.findRumKeyCandidates(lookup, prefix);
+
+    for (const row of candidates) {
+      if (!(await verifyKeyHash(row.key_hash, rawKey))) continue;
+      if (!row.key_lookup) {
+        // Legacy key: remember its lookup hash so the next miss is a direct hit.
+        this.repo.backfillKeyLookup(table, row.id, lookup).catch(() => undefined);
+      }
+      return row;
+    }
+    return undefined;
+  }
+
+  private assertOriginAllowed(allowedOrigins: string[], origin: string): void {
+    if (allowedOrigins.length === 0 || !origin) return;
+    const normalizedOrigin = origin.toLowerCase();
+    if (!allowedOrigins.some((value) => value.toLowerCase() === normalizedOrigin)) {
+      throw new Error('ORIGIN_NOT_ALLOWED');
+    }
   }
 
   async login(email: string, password: string) {
@@ -152,6 +157,29 @@ export class AuthService {
     }
 
     throw new Error('UNSUPPORTED_PROVIDER');
+  }
+
+  /**
+   * Stores freshly issued tokens under a random single-use code. The OAuth callback
+   * redirects the browser with this code instead of the tokens themselves, so tokens
+   * never appear in URLs, browser history, proxy logs or Referer headers.
+   */
+  async createOAuthLoginCode(tokens: SessionTokens): Promise<string> {
+    const code = crypto.randomBytes(32).toString('base64url');
+    await getRedis().set(
+      `oauth:login_code:${digestKey(code)}`,
+      JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
+      'EX',
+      OAUTH_LOGIN_CODE_TTL_SECONDS,
+    );
+    return code;
+  }
+
+  /** Returns the tokens for a login code exactly once (GETDEL), or throws INVALID_OAUTH_CODE. */
+  async exchangeOAuthLoginCode(code: string): Promise<SessionTokens> {
+    const stored = await getRedis().getdel(`oauth:login_code:${digestKey(code)}`);
+    if (!stored) throw new Error('INVALID_OAUTH_CODE');
+    return JSON.parse(stored) as SessionTokens;
   }
 
   async handleOAuthCallback(provider: OAuthProvider, code: string, state: string) {
@@ -266,22 +294,17 @@ export class AuthService {
   }
 
   private signOAuthState(provider: OAuthProvider, mode: OAuthMode): string {
-    return jwt.sign(
-      {
-        provider,
-        mode,
-        tokenType: 'oauth_state',
-        nonce: crypto.randomBytes(8).toString('hex'),
-      },
-      config.JWT_SECRET,
-      { expiresIn: '10m' }
-    );
+    return signToken('oauth_state', {
+      provider,
+      mode,
+      nonce: crypto.randomBytes(8).toString('hex'),
+    });
   }
 
   private verifyOAuthState(provider: OAuthProvider, state: string): void {
     try {
-      const payload = jwt.verify(state, config.JWT_SECRET) as { provider?: string; tokenType?: string };
-      if (payload.tokenType !== 'oauth_state' || payload.provider !== provider) {
+      const payload = verifyToken('oauth_state', state) as { provider?: string };
+      if (payload.provider !== provider) {
         throw new Error('INVALID_OAUTH_STATE');
       }
     } catch {
