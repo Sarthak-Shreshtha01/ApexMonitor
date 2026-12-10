@@ -25,10 +25,6 @@ _None open._
 
 ## P1
 
-### KI-44 Overview "Latency Distribution" percentiles are wrong
-`OverviewExplorer.tsx` computes P50/P90/P99 by sorting the hourly *average* latencies of the series. With one or two buckets all three equal the same average (203 ms shown next to a 2148 ms P99 card). Same class of error as KI-8, reintroduced client-side.
-**Fix:** return p50/p90/p99 from the API using `sqlLatencyPercentile()` over the histogram; the client only renders.
-
 ### KI-45 No way to create a RUM key in the dashboard
 `/rum-keys` exists server-side but `apps/web` never calls it; the Keys page only issues ingest keys. Web Analytics can't be set up without curl, and the page has no setup instructions.
 **Fix:** RUM key section on the Keys page plus a copy-paste browser SDK snippet in Web Analytics' empty state.

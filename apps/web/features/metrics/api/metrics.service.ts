@@ -6,6 +6,9 @@ export interface OverviewMetricsResponse {
     totalRequests: number;
     totalErrors: number;
     errorRate: number;
+    /** Merged across all requests in the timeframe (server-side histograms). */
+    p50Latency: number;
+    p95Latency: number;
     p99Latency: number;
     avgLatency: number;
     rps: number;

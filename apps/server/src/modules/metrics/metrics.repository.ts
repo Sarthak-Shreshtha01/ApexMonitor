@@ -24,6 +24,8 @@ export class MetricsRepository {
         SELECT
           COALESCE(SUM(request_count), 0)::int AS total_requests,
           COALESCE(SUM(error_count), 0)::int AS total_errors,
+          ${sqlLatencyPercentile(0.5, 'p50_ms')}::float AS p50_latency,
+          ${sqlLatencyPercentile(0.95, 'p95_ms')}::float AS p95_latency,
           ${sqlLatencyPercentile(0.99, 'p99_ms')}::float AS p99_latency,
           ${SQL_AVG_LATENCY_MS}::float AS avg_latency,
           COALESCE(SUM(satisfied_count), 0)::int AS satisfied_count,
@@ -65,6 +67,8 @@ export class MetricsRepository {
     const summary = summaryResult.rows[0] ?? {
       total_requests: 0,
       total_errors: 0,
+      p50_latency: 0,
+      p95_latency: 0,
       p99_latency: 0,
       avg_latency: 0,
       satisfied_count: 0,
@@ -83,6 +87,8 @@ export class MetricsRepository {
         totalRequests,
         totalErrors,
         errorRate: totalRequests > 0 ? Number(((totalErrors / totalRequests) * 100).toFixed(2)) : 0,
+        p50Latency: Number(Number(summary.p50_latency ?? 0).toFixed(2)),
+        p95Latency: Number(Number(summary.p95_latency ?? 0).toFixed(2)),
         p99Latency: Number(Number(summary.p99_latency ?? 0).toFixed(2)),
         avgLatency: Number(Number(summary.avg_latency ?? 0).toFixed(2)),
         rps: timeframeHours > 0 ? Number((totalRequests / (timeframeHours * 3600)).toFixed(2)) : 0,

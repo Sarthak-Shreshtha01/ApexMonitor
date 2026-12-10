@@ -12,7 +12,6 @@ _Last updated: 2026-12-10_
 
 ## Now: from the 2026-12-10 UI/UX review (P1)
 
-5. [ ] **Server-side latency percentiles for Overview** (p50/p90/p99 from the histogram). (KI-44)
 6. [ ] **RUM key UI + browser SDK snippet** on Keys and the Web Analytics empty state. (KI-45)
 
 ## Next: launch blockers (P1)
@@ -58,6 +57,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Done
 
+- [x] 2026-12-10: Overview latency distribution shows P50/P95/P99 merged server-side from histograms (`/metrics/overview` summary) instead of percentiles of hourly averages (KI-44)
 - [x] 2026-12-10: Request detail shows only the measured request span (no invented app/Postgres/network spans) and says why there's no breakdown; page renamed "Request Detail" (KI-25)
 - [x] 2026-12-10: No made-up numbers: removed Overview CPU/MEM, Live Traffic Compute Load and Detection Confidence, Web Analytics "current visitors", fake bounce rate, static sparkline and health badge, and Keys "network health"/`KEY_GOVERNANCE`. `/metrics/operations` returns `sdkVersions` instead of SDK versions disguised as cluster `nodes`; status ring and web vitals have real empty states (KI-43)
 - [x] 2026-12-10: Billing shows the project's real plan and ingest limit; removed the personal UPI/QR support card (and its third-party QR request) and four unused mock billing components. Landing pricing replaced with a single "Free during beta" card listing what exists; removed made-up social proof (KI-46)

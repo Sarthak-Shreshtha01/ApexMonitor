@@ -55,6 +55,17 @@ describe('ingest → workers → query APIs (real stack)', () => {
     expect(res.body.data.topEndpoints.length).toBeGreaterThan(0);
   });
 
+  it('GET /metrics/overview returns merged p50/p95/p99 so the client never derives them (KI-44)', async () => {
+    const res = await api('GET', `/api/v1/metrics/overview?projectId=${t.projectId}&timeframe=24h`, { token: t.accessToken });
+    const { p50Latency, p95Latency, p99Latency } = res.body.data.summary;
+    // Latencies: 40, 100, 300, 700, 2500 ms. Histogram buckets are approximate.
+    expect(p50Latency).toBeGreaterThan(100);
+    expect(p50Latency).toBeLessThan(700);
+    expect(p95Latency).toBeGreaterThanOrEqual(p50Latency);
+    expect(p99Latency).toBeGreaterThanOrEqual(p95Latency);
+    expect(p99Latency).toBeGreaterThan(1500);
+  });
+
   it('GET /metrics/latency and /metrics/operations respond for members', async () => {
     expect((await api('GET', `/api/v1/metrics/latency?projectId=${t.projectId}`, { token: t.accessToken })).status).toBe(200);
     const ops = await api('GET', `/api/v1/metrics/operations?projectId=${t.projectId}`, { token: t.accessToken });

@@ -58,23 +58,12 @@ export function OverviewExplorer() {
   const displayedXPercent = displayedPoint ? (displayedPoint.x / 1000) * 100 : 0;
   const overviewTooltipLeftPercent = Math.min(86, Math.max(8, displayedXPercent));
 
-  const latencyDistribution = useMemo(() => {
-    const values = [...series.map((point) => point.avgLatency)].sort((a, b) => a - b);
-    if (values.length === 0) {
-      return { p50: 0, p90: 0, p99: 0 };
-    }
-
-    const percentile = (p: number) => {
-      const idx = Math.min(values.length - 1, Math.floor((p / 100) * values.length));
-      return Number(values[idx].toFixed(0));
-    };
-
-    return {
-      p50: percentile(50),
-      p90: percentile(90),
-      p99: percentile(99),
-    };
-  }, [series]);
+  // Percentiles come from the API, merged over all requests. Never derive them from bucket averages (KI-44).
+  const latencyDistribution = {
+    p50: summary?.p50Latency ?? 0,
+    p95: summary?.p95Latency ?? 0,
+    p99: summary?.p99Latency ?? 0,
+  };
 
   const statusModel = useMemo(() => {
     const breakdown = operationsQuery.data?.statusBreakdown;
@@ -239,20 +228,20 @@ export function OverviewExplorer() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <div className="bg-surface-container p-5 border border-outline-variant rounded-lg">
+            <section aria-labelledby="latency-distribution-heading" className="bg-surface-container p-5 border border-outline-variant rounded-lg">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Latency Distribution</h3>
+                <h3 id="latency-distribution-heading" className="text-[11px] font-bold uppercase tracking-widest text-white">Latency Distribution</h3>
                 <Gauge className="text-secondary w-4 h-4" />
               </div>
               <div className="space-y-4">
-                <LatencyBar label="P50 Mean" value={latencyDistribution.p50} pct={Math.min(100, (latencyDistribution.p50 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-surface-container-highest" />
-                <LatencyBar label="P90 Target" value={latencyDistribution.p90} pct={Math.min(100, (latencyDistribution.p90 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-tertiary" />
-                <LatencyBar label="P99 Tail" value={latencyDistribution.p99} pct={100} tone="bg-primary" />
+                <LatencyBar label="P50" value={latencyDistribution.p50} pct={Math.min(100, (latencyDistribution.p50 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-surface-container-highest" />
+                <LatencyBar label="P95" value={latencyDistribution.p95} pct={Math.min(100, (latencyDistribution.p95 / Math.max(latencyDistribution.p99, 1)) * 100)} tone="bg-tertiary" />
+                <LatencyBar label="P99" value={latencyDistribution.p99} pct={latencyDistribution.p99 > 0 ? 100 : 0} tone="bg-primary" />
               </div>
               <div className="mt-6 pt-4 border-t border-outline-variant text-[10px] font-mono text-muted italic">
                 Computed from {formatCount(summary.totalRequests)} requests in {timeframe}
               </div>
-            </div>
+            </section>
 
             <div className="bg-surface-container p-5 border border-outline-variant rounded-lg overflow-hidden">
               <div className="flex justify-between items-center mb-4">

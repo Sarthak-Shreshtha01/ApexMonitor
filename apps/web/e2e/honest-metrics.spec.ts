@@ -47,4 +47,10 @@ test('with traffic, the overview shows request share per SDK version', async ({ 
   }).toPass({ timeout: 45_000 });
   await expect(versions.getByText('2 req · 50.00% err')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Status Breakdown' }).getByText('No requests in this timeframe.')).toHaveCount(0);
+
+  // KI-44: the distribution uses the server's merged percentiles, so its P99 matches the P99 card.
+  const latency = page.getByRole('region', { name: 'Latency Distribution' });
+  await expect(latency.getByText('P95')).toBeVisible();
+  const p99Card = await page.getByText(/^\d+(\.\d+)?ms$/).nth(0).textContent();
+  await expect(latency.getByText(p99Card!.trim(), { exact: true }).last()).toBeVisible(); // the P99 row
 });
