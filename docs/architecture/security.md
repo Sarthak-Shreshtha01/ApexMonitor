@@ -32,8 +32,11 @@
 
 ## Privacy
 
-- Client IPs in request logs: `sha256(ip:projectId:YYYY-MM-DD)`. Not reversible, but not linkable across days or projects.
-- RUM visitor/session IDs: HMAC of IP + UA (+ session id) with a daily salt.
+- Client IPs in request logs: `HMAC-SHA256(JWT_SECRET, ip:projectId:YYYY-MM-DD)`. Keyed, because an unkeyed hash of an IPv4 address can be reversed by trying all 2³² addresses; not linkable across days or projects. Anyone with `JWT_SECRET` and the data can still test a guessed address, so treat both as personal data.
+- RUM visitor/session IDs: HMAC of IP + UA (+ session id) with a daily salt, keyed the same way.
+- Client IPs come from `X-Forwarded-For` only behind proxies named in `TRUST_PROXY`, and browser-analytics country/region from CDN headers likewise.
+- Audit log entries keep the actor's IP and user agent as sent (security record, kept indefinitely).
+- The dashboard's [privacy policy](../../apps/web/app/(legal)/privacy/page.tsx) and terms are templates for the operator to review.
 - Raw logs auto-expire after 90 days, raw RUM after 7 days. Aggregates are kept indefinitely.
 - No PII fields are expected in telemetry, but `tags`, `userAgent`, and RUM `metadata` are free-form.
 

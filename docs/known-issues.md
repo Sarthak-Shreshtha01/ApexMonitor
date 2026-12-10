@@ -33,9 +33,6 @@ _None open._
 
 ## P2
 
-### KI-54 Browser analytics trusts client-supplied IP and country headers
-`POST /rum` takes the visitor's IP from `X-Forwarded-For` and the country from `CF-IPCountry` / `X-Region-Code` whoever sends them (`modules/rum/rum.controller.ts`). Anyone with a site's public browser key can already send made-up events, so this doesn't open a new hole, but visitor counts and countries are only as honest as the client, and behind no proxy a visitor can pick their own country.
-**Fix:** a `TRUSTED_PROXY_HOPS` / trusted-header setting (off by default) and Express `trust proxy`; use `req.ip` otherwise.
 
 ---
 
@@ -45,5 +42,3 @@ _None open._
 Raw data expires (request logs after 90 days, raw browser events after 7, via Mongo TTL), but `hourly_metrics`, `hourly_rum_metrics`, `insights` and `alert_events` in Postgres are never pruned, and retention isn't configurable per project. Fine for a beta; it grows by one row per endpoint+method per hour.
 **Fix:** a once-per-cluster pruning job (Redis lock, like the alert loop) or partitioning by month, planned with the ClickHouse rollup tiers (P3).
 
-### KI-51 Legal pages
-There are no Terms of Service or Privacy Policy pages; they need your own text before a public launch. (Map tiles are settled: a country list by default, a map with an operator-chosen provider via `NEXT_PUBLIC_MAP_TILE_URL`.)

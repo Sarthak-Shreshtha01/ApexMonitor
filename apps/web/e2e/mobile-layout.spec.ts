@@ -8,7 +8,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 const pageWidth = (page: import('@playwright/test').Page) =>
   page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }));
 
-for (const path of ['/', '/login', '/register']) {
+for (const path of ['/', '/login', '/register', '/privacy', '/terms']) {
   test(`public page ${path} fits a phone screen`, async ({ page }) => {
     await page.goto(path);
     const { scroll, view } = await pageWidth(page);

@@ -240,6 +240,17 @@ export default function RegisterPage() {
             </div>
 
             <OAuthButtons mode="register" />
+            <p className="text-center text-xs text-on-surface-variant">
+              By creating an account you accept the{' '}
+              <Link href={ROUTES.legal.terms} className="text-primary hover:underline">
+                terms of service
+              </Link>{' '}
+              and{' '}
+              <Link href={ROUTES.legal.privacy} className="text-primary hover:underline">
+                privacy policy
+              </Link>
+              .
+            </p>
           </form>
         </div>
 

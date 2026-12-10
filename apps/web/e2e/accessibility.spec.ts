@@ -17,7 +17,7 @@ async function violations(page: Page, include?: string) {
   }));
 }
 
-for (const path of ['/', '/about', '/login', '/register']) {
+for (const path of ['/', '/about', '/login', '/register', '/privacy', '/terms']) {
   test(`public page ${path} has no WCAG violations`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('load');

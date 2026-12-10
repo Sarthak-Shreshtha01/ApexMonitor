@@ -20,12 +20,12 @@ export function Footer() {
             <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Product</h2>
             <ul className="space-y-4">
               <li>
-                <Link href="#features" className={linkClass}>
+                <Link href="/#features" className={linkClass}>
                   Features
                 </Link>
               </li>
               <li>
-                <Link href="#pricing" className={linkClass}>
+                <Link href="/#pricing" className={linkClass}>
                   Pricing
                 </Link>
               </li>
@@ -69,8 +69,16 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-outline-variant/10">
+      <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-outline-variant/10 flex flex-wrap items-center justify-between gap-4">
         <p className="text-on-surface-variant text-xs">© {new Date().getFullYear()} ApexMonitor · Built by Sarthak Shreshtha</p>
+        <nav aria-label="Legal" className="flex gap-6">
+          <Link href={ROUTES.legal.privacy} className="text-on-surface-variant text-xs hover:text-primary transition-colors">
+            Privacy policy
+          </Link>
+          <Link href={ROUTES.legal.terms} className="text-on-surface-variant text-xs hover:text-primary transition-colors">
+            Terms of service
+          </Link>
+        </nav>
       </div>
     </footer>
   );

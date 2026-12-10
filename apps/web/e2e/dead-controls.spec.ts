@@ -16,7 +16,7 @@ async function deadLinks(page: Page): Promise<string[]> {
 }
 
 test.describe('public pages', () => {
-  for (const path of ['/', '/about']) {
+  for (const path of ['/', '/about', '/privacy', '/terms']) {
     test(`${path}: no links to nowhere and no made-up product claims`, async ({ page }) => {
       await page.goto(path);
       expect(await deadLinks(page)).toEqual([]);
@@ -25,6 +25,16 @@ test.describe('public pages', () => {
       await expect(page.getByText(/All Systems Operational|Yearly \(-20%\)/)).toHaveCount(0);
     });
   }
+
+  test('legal pages are linked from the footer and from sign-up (KI-51)', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Legal' }).getByRole('link', { name: 'Privacy policy' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeVisible();
+    await expect(page.getByText(/never stored as such/)).toBeVisible();
+    await page.goto('/register');
+    await page.getByRole('link', { name: 'terms of service' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Terms of service' })).toBeVisible();
+  });
 
   test('/about shows the real pricing', async ({ page }) => {
     await page.goto('/about');

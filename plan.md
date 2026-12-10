@@ -193,7 +193,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] Secrets via the platform's secret manager; rotation procedure documented.
 - [ ] Security: dependency scanning (Dependabot/Renovate), `npm audit` + `pip-audit` in CI, container scanning, CodeQL. Pen-test before GA.
 - [ ] GDPR: data export, account deletion (cascade to telemetry), DPA template, sub-processor list, data region option.
-- [ ] Legal: Terms of Service, Privacy Policy (web routes `/terms`, `/privacy` already reserved), cookie notice.
+- [x] Legal: Terms of Service and Privacy Policy at `/terms` and `/privacy`, written from what the code collects; operator name/contact from `NEXT_PUBLIC_OPERATOR_*`. No cookie banner needed: the only cookie is the strictly necessary sign-in cookie. Review the text before launch.
 
 ---
 

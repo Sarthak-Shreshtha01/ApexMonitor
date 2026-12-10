@@ -30,10 +30,7 @@ _All done (see Done)._
 
 ## Later: cleanup (P3)
 
-4. [ ] **Trust client IP/country headers only behind a configured proxy** for browser analytics. (KI-54)
-5. [ ] **Rename a project** (owners): there is no API for it; Settings shows the name read-only.
-6. [ ] **Terms/Privacy pages:** need your text. (KI-51)
-7. [ ] **Server unit coverage to 80 % lines** (78.6 % on 2026-12-10), then raise the thresholds in `apps/server/vitest.config.ts`.
+_All done (see Done)._
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -53,6 +50,11 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-11: Terms of service and privacy policy (KI-51) at `/terms` and `/privacy`, written from what the code actually collects and keeps; linked from the footer and sign-up; operator name and contact from `NEXT_PUBLIC_OPERATOR_NAME`/`_CONTACT`, with a visible note when unset. A starting point to review before launch, not legal advice. Footer section links now work from every page
+- [x] 2026-12-11: Request-log client IPs are hashed with a server-keyed HMAC; the previous unkeyed `sha256(ip:project:date)` could be reversed by trying every IPv4 address
+- [x] 2026-12-11: Server unit coverage 80.5 % lines (outbox store, RUM key routes, project rename); thresholds raised to 80/86/79/80 %
+- [x] 2026-12-11: Rename a project: `PATCH /projects/:projectId` (owners; audited with old and new name), TS and Python SDK methods, editable name in Settings for owners (the header switcher follows without a reload)
+- [x] 2026-12-11: `TRUST_PROXY` (KI-54): forwarded IPs and CDN country/region headers are used only behind configured proxies; `true` is refused. Fixes client-chosen visitor identity and country in browser analytics, and per-proxy rather than per-client IPs for rate limits and the audit log behind a load balancer
 - [x] 2026-12-11: Dashboard review with a seeded demo (`npm run dev:seed`), every page at desktop and phone width. Fixed: Live Traffic showed a 0.00% error rate next to "60 errors" (last-minute rate under a timeframe label) and an empty error stream (it filtered the newest 40 requests in the browser; the logs API now takes `statusClass=error`); the same anomaly listed twice; Overview's 24-hour chart labelled with its first five buckets; Web Analytics counting web vitals as sessions and summing per-page unique counts (sessions outnumbered page views; now merged HyperLogLogs per window, from page views only) and averaging vitals without weighting; anomaly detection missing a spike whose batch crossed a minute boundary; copying a key copied the masked text; Carto tiles showing "API KEY REQUIRED" (country list by default, optional tile provider); Insights widening the page on phones. Also: one latency/percent format everywhere, project names instead of raw IDs, made-up status chrome removed (login footer, "Ops OS v3.8.1", fake Live badges), neutral HTTP method colours, read-only settings no longer look editable, clearer key page copy. New e2e checks for the error stream and phone layouts
 - [x] 2026-12-10: Formatting and coverage gates: Prettier for TS/JS/CSS (one repo-wide reformat, CI `format:check`, commit in `.git-blame-ignore-revs`); server coverage thresholds as a ratchet at the current baseline (78/85/76/78 %); 80 % lines remains the target
 - [x] 2026-12-10: Postgres row-level security (ADR-0002 item 6, migration 0013): authenticated requests query as `apexmonitor_tenant` with their projects in transaction-local settings; policies on every tenant table, the `hourly_apdex` view switched to `security_invoker` (it bypassed policies). Cross-tenant leak test covers every table with a `project_id` (reads, updates, deletes, inserts, explicit transactions) and fails for a table without a policy. Falls back to app-level checks, with a warning, where the role can't be created
