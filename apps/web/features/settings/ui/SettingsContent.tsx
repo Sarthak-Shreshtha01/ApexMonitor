@@ -163,7 +163,7 @@ export function SettingsContent({
           {/* Page Header */}
           <header className="mb-8 sm:mb-12">
             <h1 className="text-4xl font-bold tracking-tighter text-on-background mb-2">Workspace Settings</h1>
-            <p className="text-zinc-500 text-sm">Manage your global ApexMonitor configuration, team access, and identity.</p>
+            <p className="text-zinc-400 text-sm">Manage your global ApexMonitor configuration, team access, and identity.</p>
           </header>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -189,37 +189,38 @@ export function SettingsContent({
                     </div>
                     <div className="space-y-4">
                       <div>
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest block mb-1">
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
                           Display Name
                         </label>
                         <p className="text-lg font-medium">{profileQuery.data.name}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest block mb-1">
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
                           Email Address
                         </label>
                         <p className="text-sm font-mono text-zinc-300">{profileQuery.data.email}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest block mb-1">
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
                           Company
                         </label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.company || 'Not set'}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest block mb-1">
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
                           Job Title
                         </label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.jobTitle || 'Not set'}</p>
                       </div>
                       <div>
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest block mb-1">
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest block mb-1">
                           Timezone
                         </label>
                         <p className="text-sm text-zinc-300">{profileQuery.data.timezone || 'Not set'}</p>
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={handleEditProfileOpen}
                       className="mt-8 w-full py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold uppercase tracking-widest transition-all rounded border border-zinc-700 hover:border-zinc-600 active:scale-95"
                     >
@@ -231,7 +232,7 @@ export function SettingsContent({
 
               {/* Project Configuration Section */}
               <section className="bg-[#131313] p-6 rounded-lg border border-zinc-700">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-4 flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4 flex items-center gap-2">
                   <Settings2 className="w-4 h-4" />
                   Project Config
                 </h3>
@@ -243,20 +244,22 @@ export function SettingsContent({
                   <>
                     <div className="space-y-6">
                       <div className="space-y-1">
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest">Project Name</label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</label>
                         <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">
                           {currentProject.name}
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest">Project ID</label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project ID</label>
                         <div className="bg-black border border-dashed border-zinc-700 p-3 rounded flex items-center justify-between">
                           <code className="font-mono text-xs text-[#FF8C6B] break-all">{currentProject.id}</code>
                           <button
+                            type="button"
+                            aria-label={copiedStates['projectId'] ? 'Project ID copied' : 'Copy project ID'}
                             onClick={() => {
                               if (currentProject) copyToClipboard(currentProject.id, 'projectId');
                             }}
-                            className="text-zinc-600 hover:text-white transition-colors ml-2 shrink-0"
+                            className="text-zinc-400 hover:text-white transition-colors ml-2 shrink-0"
                           >
                             {copiedStates['projectId'] ? (
                               <Check className="w-3.5 h-3.5 text-green-400" />
@@ -267,13 +270,13 @@ export function SettingsContent({
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest">Plan</label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Plan</label>
                         <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white capitalize">
                           {currentProject.plan}
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest">Rate Limit</label>
+                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Rate Limit</label>
                         <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">
                           {currentProject.rateLimitRpm.toLocaleString()} req/min
                         </div>
@@ -290,12 +293,12 @@ export function SettingsContent({
                 <div className="p-6 border-b border-zinc-700 flex justify-between items-center bg-[#1a1919]/50">
                   <div>
                     <h3 className="text-lg font-bold tracking-tight">Team Management</h3>
-                    <p className="text-zinc-500 text-xs mt-1">{currentProject ? `Control access for ${currentProject.name}` : 'Loading...'}</p>
+                    <p className="text-zinc-400 text-xs mt-1">{currentProject ? `Control access for ${currentProject.name}` : 'Loading...'}</p>
                   </div>
                   <button
                     onClick={() => setIsAddMemberOpen(true)}
                     disabled={membersQuery.isLoading}
-                    className="flex items-center gap-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-white px-4 py-2 rounded font-bold text-xs uppercase tracking-widest transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+                    className="flex items-center gap-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-black px-4 py-2 rounded font-bold text-xs uppercase tracking-widest transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
                   >
                     {membersQuery.isLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -317,9 +320,9 @@ export function SettingsContent({
                       <table className="w-full text-left">
                         <thead>
                           <tr className="border-b border-zinc-700 bg-[#0A0A0A]">
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-600">Member</th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-600">Role</th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-600">Joined</th>
+                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Member</th>
+                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Role</th>
+                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Joined</th>
                             <th className="px-6 py-4 text-right"></th>
                           </tr>
                         </thead>
@@ -333,12 +336,13 @@ export function SettingsContent({
                                   </div>
                                   <div>
                                     <p className="text-sm font-medium text-white">{member.name}</p>
-                                    <p className="text-[11px] text-zinc-500 font-mono">{member.email}</p>
+                                    <p className="text-[11px] text-zinc-400 font-mono">{member.email}</p>
                                   </div>
                                 </div>
                               </td>
                               <td className="px-6 py-4">
                                 <select
+                                  aria-label={`Role for ${member.name}`}
                                   value={member.role}
                                   onChange={(e) =>
                                     updateRoleMutation.mutate({
@@ -366,7 +370,7 @@ export function SettingsContent({
                                 <button
                                   onClick={() => removeMemberMutation.mutate(member.userId)}
                                   disabled={removeMemberMutation.isPending}
-                                  className="text-zinc-600 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-50"
+                                  className="text-zinc-400 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-50"
                                   title="Remove member"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -377,13 +381,13 @@ export function SettingsContent({
                         </tbody>
                       </table>
                     </div>
-                    <div className="p-4 border-t border-zinc-700 text-center bg-[#0A0A0A]/50 text-[11px] text-zinc-500">
+                    <div className="p-4 border-t border-zinc-700 text-center bg-[#0A0A0A]/50 text-[11px] text-zinc-400">
                       {membersQuery.data.length} member{membersQuery.data.length !== 1 ? 's' : ''}
                     </div>
                   </>
                 ) : (
                   <div className="flex items-center justify-center h-64">
-                    <p className="text-zinc-500">No members yet. Add your first team member!</p>
+                    <p className="text-zinc-400">No members yet. Add your first team member!</p>
                   </div>
                 )}
               </section>
@@ -395,15 +399,16 @@ export function SettingsContent({
       {/* Edit Profile Modal */}
       {isEditProfileOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div className="bg-[#131313] border border-zinc-700 p-5 sm:p-8 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <h3 className="text-xl font-bold mb-2">Edit Identity</h3>
-            <p className="text-sm text-zinc-500 mb-6">Update your display name and email.</p>
+          <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="bg-[#131313] border border-zinc-700 p-5 sm:p-8 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <h3 id="edit-profile-title" className="text-xl font-bold mb-2">Edit Identity</h3>
+            <p className="text-sm text-zinc-400 mb-6">Update your display name and email.</p>
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="profile-name" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Display Name
                 </label>
                 <input
+                  id="profile-name"
                   type="text"
                   value={editFormData.name}
                   onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
@@ -412,10 +417,11 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="profile-email" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Email Address
                 </label>
                 <input
+                  id="profile-email"
                   type="email"
                   value={editFormData.email}
                   onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
@@ -424,10 +430,11 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="profile-company" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Company
                 </label>
                 <input
+                  id="profile-company"
                   type="text"
                   value={editFormData.company}
                   onChange={(e) => setEditFormData({ ...editFormData, company: e.target.value })}
@@ -435,10 +442,11 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="profile-job-title" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Job Title
                 </label>
                 <input
+                  id="profile-job-title"
                   type="text"
                   value={editFormData.jobTitle}
                   onChange={(e) => setEditFormData({ ...editFormData, jobTitle: e.target.value })}
@@ -446,10 +454,11 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="profile-timezone" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Timezone
                 </label>
                 <input
+                  id="profile-timezone"
                   type="text"
                   value={editFormData.timezone}
                   onChange={(e) => setEditFormData({ ...editFormData, timezone: e.target.value })}
@@ -467,7 +476,7 @@ export function SettingsContent({
                 <button
                   type="submit"
                   disabled={updateProfileMutation.isPending}
-                  className="px-4 py-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-white text-xs font-bold uppercase tracking-widest rounded disabled:opacity-50"
+                  className="px-4 py-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-black text-xs font-bold uppercase tracking-widest rounded disabled:opacity-50"
                 >
                   {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -480,15 +489,16 @@ export function SettingsContent({
       {/* Add Member Modal */}
       {isAddMemberOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-          <div className="bg-[#131313] border border-zinc-700 p-8 rounded-lg w-full max-w-md">
-            <h3 className="text-xl font-bold mb-2">Invite Team Member</h3>
-            <p className="text-sm text-zinc-500 mb-6">Add a new member to your team.</p>
+          <div role="dialog" aria-modal="true" aria-labelledby="add-member-title" className="bg-[#131313] border border-zinc-700 p-8 rounded-lg w-full max-w-md">
+            <h3 id="add-member-title" className="text-xl font-bold mb-2">Invite Team Member</h3>
+            <p className="text-sm text-zinc-400 mb-6">Add a new member to your team.</p>
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
+                <label htmlFor="add-member-email" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">
                   Email Address
                 </label>
                 <input
+                  id="add-member-email"
                   type="email"
                   placeholder="member@example.com"
                   value={addMemberFormData.email}
@@ -498,8 +508,9 @@ export function SettingsContent({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Role</label>
+                <label htmlFor="add-member-role" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Role</label>
                 <select
+                  id="add-member-role"
                   value={addMemberFormData.role}
                   onChange={(e) => {
                     const role = e.target.value as ProjectRole;
@@ -522,7 +533,7 @@ export function SettingsContent({
                 <button
                   type="submit"
                   disabled={addMemberMutation.isPending}
-                  className="px-4 py-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-white text-xs font-bold uppercase tracking-widest rounded disabled:opacity-50"
+                  className="px-4 py-2 bg-[#FF4500] hover:bg-[#ff6a1a] text-black text-xs font-bold uppercase tracking-widest rounded disabled:opacity-50"
                 >
                   {addMemberMutation.isPending ? 'Adding...' : 'Send Invite'}
                 </button>

@@ -140,7 +140,7 @@ export function ApiKeysSection() {
             createProjectMutation.reset();
             setProjectDialogOpen(true);
           }}
-          className="bg-primary hover:bg-primary-container text-on-primary px-6 py-2.5 rounded-md font-semibold flex items-center gap-2 transition-colors"
+          className="bg-primary hover:bg-[#ff6a1a] text-on-primary px-6 py-2.5 rounded-md font-semibold flex items-center gap-2 transition-colors"
           type="button"
         >
           <Plus className="w-4 h-4" />
@@ -407,9 +407,15 @@ function DialogShell({
 }) {
   return (
     <div className="fixed inset-0 bg-black/70 z-50 grid place-items-center p-4" onClick={onClose}>
-      <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-lg p-5" onClick={(event) => event.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        className="w-full max-w-md bg-surface-container border border-outline-variant rounded-lg p-5"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-white">{title}</h3>
+          <h3 id="dialog-title" className="text-lg font-bold text-white">{title}</h3>
           <button onClick={onClose} className="text-secondary hover:text-white" type="button" aria-label="Close dialog">
             <X className="w-4 h-4" />
           </button>

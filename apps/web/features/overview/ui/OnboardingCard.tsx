@@ -66,7 +66,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
                 {createKey.isPending ? 'Creating…' : 'Create an ingest key'}
               </button>
               <span className="text-xs text-secondary">
-                or use an existing one from <Link href={ROUTES.dashboard.keys} className="text-primary hover:underline">Keys</Link>.
+                or use an existing one from <Link href={ROUTES.dashboard.keys} className="text-primary underline">Keys</Link>.
               </span>
             </div>
           )}
@@ -90,7 +90,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
               </button>
             ))}
           </div>
-          <pre className="overflow-x-auto rounded bg-app border border-outline-variant p-3 text-xs text-primary-foreground">
+          <pre tabIndex={0} className="overflow-x-auto rounded bg-app border border-outline-variant p-3 text-xs text-primary-foreground">
             {ingestSnippet(snippet, apiUrl, key ?? 'YOUR_INGEST_KEY')}
           </pre>
           <div className="flex flex-wrap gap-4 text-xs">

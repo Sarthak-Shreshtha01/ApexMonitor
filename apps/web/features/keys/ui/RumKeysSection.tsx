@@ -108,7 +108,7 @@ export function RumKeysSection() {
         <button
           type="submit"
           disabled={createMutation.isPending}
-          className="md:mb-5 px-4 py-2 rounded bg-primary text-white text-xs font-bold uppercase tracking-widest disabled:opacity-60"
+          className="md:mb-5 px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-60"
         >
           {createMutation.isPending ? 'Generating…' : 'Generate browser key'}
         </button>
@@ -121,7 +121,7 @@ export function RumKeysSection() {
           <p className="text-sm text-white">
             Copy this key now. It won&apos;t be shown again: <code className="font-mono break-all">{createdKey}</code>
           </p>
-          <pre className="overflow-x-auto rounded bg-app border border-outline-variant p-3 text-xs text-primary-foreground">
+          <pre tabIndex={0} className="overflow-x-auto rounded bg-app border border-outline-variant p-3 text-xs text-primary-foreground">
             {browserSdkSnippet(apiUrl, createdKey)}
           </pre>
           <button

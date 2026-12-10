@@ -51,14 +51,14 @@ export function ReferrersMap({ referrers, geo }: ReferrersMapProps) {
                 </div>
                 <div>
                   <p className="text-xs font-bold text-white">{ref.referrer_source}</p>
-                  <p className="text-[10px] text-zinc-500 font-mono">{typeFor(ref.referrer_source)}</p>
+                  <p className="text-[10px] text-zinc-400 font-mono">{typeFor(ref.referrer_source)}</p>
                 </div>
               </div>
               <span className="text-xs font-mono text-orange-500">{format(ref.page_views)}</span>
             </div>
           );
         })}
-        {referrers.length === 0 ? <p className="text-xs text-zinc-500">No referrer data.</p> : null}
+        {referrers.length === 0 ? <p className="text-xs text-zinc-400">No referrer data.</p> : null}
       </div>
 
       <div className="mt-10 p-4 border border-[#242424] bg-[#0A0A0A] rounded-lg">

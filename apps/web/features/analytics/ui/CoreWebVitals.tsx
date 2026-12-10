@@ -25,7 +25,7 @@ const quality = (metric: 'ttfb' | 'fcp' | 'lcp', value: number): 'GOOD' | 'NEEDS
 };
 
 const toneClass = (state: 'GOOD' | 'NEEDS IMPROVEMENT' | 'POOR' | 'NO DATA') => {
-  if (state === 'NO DATA') return 'text-zinc-500';
+  if (state === 'NO DATA') return 'text-zinc-400';
   if (state === 'GOOD') return 'text-emerald-500';
   if (state === 'NEEDS IMPROVEMENT') return 'text-amber-500';
   return 'text-error';
@@ -42,7 +42,7 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
       
       <div className="flex-1 p-6 border-b md:border-b-0 md:border-r border-[#242424]">
         <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-500">TTFB (Time to First Byte)</h3>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">TTFB (Time to First Byte)</h3>
           <span className={`${toneClass(ttfbState)} text-[10px] font-mono font-bold`}>{ttfbState === 'NO DATA' ? 'No data' : ttfbState}</span>
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${Math.round(ttfbMs)}ms` : '—'}</p>
@@ -53,7 +53,7 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
 
       <div className="flex-1 p-6 border-b md:border-b-0 md:border-r border-[#242424]">
         <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-500">FCP (First Contentful Paint)</h3>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">FCP (First Contentful Paint)</h3>
           <span className={`${toneClass(fcpState)} text-[10px] font-mono font-bold`}>{fcpState === 'NO DATA' ? 'No data' : fcpState}</span>
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(fcpMs / 1000).toFixed(2)}s` : '—'}</p>
@@ -64,7 +64,7 @@ export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsPr
 
       <div className="flex-1 p-6">
         <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-500">LCP (Largest Contentful Paint)</h3>
+          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">LCP (Largest Contentful Paint)</h3>
           <span className={`${toneClass(lcpState)} text-[10px] font-mono font-bold`}>{lcpState === 'NO DATA' ? 'No data' : lcpState}</span>
         </div>
         <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(lcpMs / 1000).toFixed(2)}s` : '—'}</p>

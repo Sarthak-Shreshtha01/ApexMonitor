@@ -77,6 +77,7 @@ export function TracesExplorer() {
 
       <form onSubmit={onApply} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_1fr_auto] gap-3 bg-surface-container p-3 rounded-xl border border-outline-variant/20">
         <select
+          aria-label="Status"
           value={statusClass}
           onChange={(e) => {
             setStatusClass(e.target.value as '' | '2xx' | '3xx' | '4xx' | '5xx');

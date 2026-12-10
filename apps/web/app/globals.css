@@ -23,7 +23,7 @@
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
-  --color-muted: #737373;
+  --color-muted: #8c8c8c; /* ≥ 4.5:1 on the dark surfaces (WCAG AA) */
 
   --color-on-surface: #ffffff;
   --color-on-surface-variant: #a3a3a3;

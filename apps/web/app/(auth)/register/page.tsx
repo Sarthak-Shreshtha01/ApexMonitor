@@ -86,6 +86,7 @@ export default function RegisterPage() {
               <input 
                 type="text"
                 id="register-name"
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -104,6 +105,7 @@ export default function RegisterPage() {
               <input 
                 type="email"
                 id="register-email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -121,6 +123,7 @@ export default function RegisterPage() {
                 <input 
                   type={showPassword ? "text" : "password"}
                   id="register-password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -199,7 +202,7 @@ export default function RegisterPage() {
               <button 
                 type="submit" 
                 disabled={isLoading}
-                className="w-full bg-linear-to-r from-primary-container to-primary hover:from-primary hover:to-primary-fixed text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] shadow-[0_0_20px_-5px_rgba(255,69,0,0.4)] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
+                className="w-full bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] shadow-[0_0_20px_-5px_rgba(255,69,0,0.4)] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
               >
                 <span>{isLoading ? 'Creating...' : 'Create Account'}</span>
                 <ArrowRight className="w-5 h-5" />
@@ -209,20 +212,12 @@ export default function RegisterPage() {
             <OAuthButtons mode="register" />
           </form>
 
-          <div className="mt-8 text-center">
-            <p className="text-[12px] text-on-surface-variant leading-relaxed">
-              By signing up, you agree to our{' '}
-              <Link href={ROUTES.legal.terms} className="text-primary hover:underline font-medium transition-all">Terms of Service</Link>{' '}
-              and{' '}
-              <Link href={ROUTES.legal.privacy} className="text-primary hover:underline font-medium transition-all">Privacy Policy</Link>.
-            </p>
-          </div>
         </div>
 
         <div className="mt-8 text-center">
           <p className="text-sm text-on-surface-variant">
             Already have an account?{' '}
-            <Link href={ROUTES.auth.login} className="text-primary font-semibold hover:text-primary-container transition-colors ml-1">
+            <Link href={ROUTES.auth.login} className="text-primary font-semibold hover:underline transition-colors ml-1">
               Log in
             </Link>
           </p>

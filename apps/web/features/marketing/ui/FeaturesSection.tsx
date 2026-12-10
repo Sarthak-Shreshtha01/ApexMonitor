@@ -88,14 +88,14 @@ export function FeaturesSection() {
               <div className="absolute left-0 top-0 h-full w-full bg-primary/30 rounded-lg border-l-4 border-primary"></div>
               <div className="relative px-4 flex items-center h-full justify-between z-10">
                 <span className="flex items-center gap-2 font-bold"><span className="w-2 h-2 rounded-full bg-primary"></span> gateway-srv</span>
-                <span className="text-primary">842ms</span>
+                <span className="text-orange-200">842ms</span>
               </div>
             </div>
             <div className="relative h-8 bg-primary/10 rounded-lg ml-6">
               <div className="absolute left-[5%] top-0 h-full w-[15%] bg-primary/30 rounded-lg border-l-4 border-primary"></div>
               <div className="relative px-4 flex items-center h-full justify-between z-10">
                 <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-primary"></span> auth-verify</span>
-                <span className="text-primary">120ms</span>
+                <span className="text-orange-200">120ms</span>
               </div>
             </div>
             <div className="relative h-8 bg-amber-500/10 rounded-lg ml-12">

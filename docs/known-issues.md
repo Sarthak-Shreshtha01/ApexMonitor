@@ -46,11 +46,8 @@ Raw data expires (request logs after 90 days, raw browser events after 7, via Mo
 - Ingest-key issuance exists at both `POST /auth/keys` and `POST /keys`.
 - Member management lives at `/users/:projectId/members` instead of `/projects/:projectId/members`.
 
-### KI-50 Accessibility gaps
-Sidebar links (collapsed state) and the bell/help buttons have no accessible name; sign-up inputs are named by placeholder, not their visible labels; password-visibility toggle is unnamed; time-range buttons don't expose `aria-pressed`; placeholders are styled like values (Endpoint filter, key label). Timeframe picker is hidden below `md`, so phones can't change range.
-
 ### KI-51 Copy, branding and polish
-Landing still claims multi-cluster, gRPC/message-queue propagation and 1 s resolution in its hero/features copy, and has no header nav or log-in link; page title is "Observability Platform". Sign-up and the `/about` layout link to `/terms` and `/privacy`, which have no pages yet (404). Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
+Landing still claims multi-cluster, gRPC/message-queue propagation and 1 s resolution in its hero/features copy, and has no header nav or log-in link; page title is "Observability Platform". There are no Terms of Service or Privacy Policy pages (sign-up no longer links to them; add them, with your own text, before public launch). Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
 
 ### KI-52 Inconsistent response shapes
 `POST /users/register` returns a bare object and `EMAIL_IN_USE` / `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` return `{error}` without the standard envelope and `requestId` (`modules/users/user.controller.ts`). Settings offers the sole owner "change role" / "remove" controls that the API then rejects.

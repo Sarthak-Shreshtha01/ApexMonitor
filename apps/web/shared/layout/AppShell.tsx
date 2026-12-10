@@ -17,6 +17,8 @@ import { ENDPOINTS } from '@/shared/api/endpoints';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { EXTERNAL_LINKS, logsSearchUrl, ROUTES } from '@/shared/routes/routes';
 
+const TIMEFRAMES: DashboardTimeframe[] = ['1h', '6h', '24h', '7d'];
+
 const NAV_LINKS = [
   { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
   { name: 'Web Analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
@@ -134,13 +136,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={link.name}
                 href={link.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
                   isActive 
                     ? 'bg-surface-container-high text-on-surface border-l-2 border-primary' 
                     : 'text-secondary hover:text-on-surface hover:bg-surface-variant'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4" aria-hidden="true" />
                 <span className="tracking-tight">{link.name}</span>
               </Link>
             );
@@ -173,9 +176,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <div className="text-xs font-medium uppercase tracking-widest text-secondary">Project:</div>
+            <label htmlFor="project-switcher" className="text-xs font-medium uppercase tracking-widest text-secondary">Project:</label>
             <div className="flex items-center gap-2 min-w-0">
               <select
+                id="project-switcher"
                 value={activeProject?.id ?? ''}
                 onChange={(event) => setActiveProjectId(event.target.value)}
                 disabled={projects.length === 0}
@@ -221,10 +225,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         
         <div className="flex items-center gap-2 sm:gap-4">
-          <nav className="hidden md:flex items-center gap-1 bg-surface-variant border border-outline-variant rounded-md p-1">
-            {(['1h', '6h', '24h', '7d'] as DashboardTimeframe[]).map((time) => (
+          {/* Phones get a compact select; wider screens the button group (KI-50). */}
+          <select
+            aria-label="Timeframe"
+            value={timeframe}
+            onChange={(event) => setTimeframe(event.target.value as DashboardTimeframe)}
+            className="md:hidden bg-surface-variant border border-outline-variant text-xs font-semibold text-white rounded-md px-2 py-1"
+          >
+            {TIMEFRAMES.map((time) => (
+              <option key={time} value={time}>{time}</option>
+            ))}
+          </select>
+          <div role="group" aria-label="Timeframe" className="hidden md:flex items-center gap-1 bg-surface-variant border border-outline-variant rounded-md p-1">
+            {TIMEFRAMES.map((time) => (
               <button 
                 key={time} 
+                type="button"
+                aria-pressed={time === timeframe}
                 onClick={() => setTimeframe(time)}
                 className={`px-3 py-1 text-xs font-medium uppercase tracking-widest transition-colors ${
                   time === timeframe 
@@ -235,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {time}
               </button>
             ))}
-          </nav>
+          </div>
           <div className="flex items-center gap-1 sm:gap-2 ml-1">
             <Link
               href={ROUTES.dashboard.alerts}

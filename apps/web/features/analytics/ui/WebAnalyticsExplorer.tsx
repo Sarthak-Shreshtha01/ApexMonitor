@@ -42,7 +42,7 @@ export function WebAnalyticsExplorer() {
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-white mb-1">Web Analytics (RUM)</h1>
-            <p className="text-zinc-500 text-sm font-mono uppercase tracking-widest">Real-time user monitoring & experience metrics</p>
+            <p className="text-zinc-400 text-sm font-mono uppercase tracking-widest">Real-time user monitoring & experience metrics</p>
           </div>
           <button
             type="button"

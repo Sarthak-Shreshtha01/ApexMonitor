@@ -148,7 +148,7 @@ export function GeoIpLeafletMapClient({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400">{title}</p>
-        <span className="text-[9px] font-mono font-medium text-zinc-500">{loading ? 'SYNCING...' : `${points.length} ORIGINS`}</span>
+        <span className="text-[9px] font-mono font-medium text-zinc-400">{loading ? 'SYNCING...' : `${points.length} ORIGINS`}</span>
       </div>
 
       <div className={`relative rounded border border-white/10 bg-[#0A0A0A] overflow-hidden ${compact ? 'h-40' : 'h-44 sm:h-52'}`}>
@@ -239,7 +239,7 @@ export function GeoIpLeafletMapClient({
       </div>
 
       {!compact ? (
-        <p className="text-[10px] text-zinc-500">
+        <p className="text-[10px] text-zinc-400">
           Location is inferred from incoming request IP geolocation headers and aggregated by country/region.
         </p>
       ) : null}

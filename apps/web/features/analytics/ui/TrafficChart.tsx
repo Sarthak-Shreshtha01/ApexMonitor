@@ -118,7 +118,7 @@ export function TrafficChart({ points, timeframe }: TrafficChartProps) {
         </div>
 
         {/* X-Axis Labels */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-4 text-[10px] font-mono text-zinc-600">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-4 text-[10px] font-mono text-zinc-400">
           {timeLabels.map((label, idx) => (
             <span key={`${label}-${idx}`} className={`${idx === 0 ? 'text-left' : idx === timeLabels.length - 1 ? 'text-right' : 'text-center'} truncate`}>
               {label}

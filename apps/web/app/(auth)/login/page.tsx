@@ -71,12 +71,14 @@ export default function LoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold px-1">Email Address</label>
+            <label htmlFor="login-email" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold px-1">Email Address</label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Mail className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
               </div>
               <input 
+                id="login-email"
+                autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -89,16 +91,15 @@ export default function LoginPage() {
 
           <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
-              <label className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">Password</label>
-              <Link href={ROUTES.auth.forgotPassword} className="text-[10px] uppercase tracking-wider text-primary hover:text-secondary transition-colors font-bold">
-                Forgot password?
-              </Link>
+              <label htmlFor="login-password" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">Password</label>
             </div>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <Unlock className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
               </div>
               <input 
+                id="login-password"
+                autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -112,7 +113,7 @@ export default function LoginPage() {
           <button 
             type="submit" 
             disabled={isLoading}
-            className="w-full py-4 bg-primary-container hover:bg-primary text-on-primary font-bold rounded-lg shadow-[0_0_30px_-5px_rgba(255,69,0,0.15)] hover:shadow-[0_0_40px_-5px_rgba(255,69,0,0.25)] hover:scale-[0.98] transition-all duration-200 text-sm uppercase tracking-widest disabled:opacity-70 disabled:hover:scale-100"
+            className="w-full py-4 bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold rounded-lg shadow-[0_0_30px_-5px_rgba(255,69,0,0.15)] hover:shadow-[0_0_40px_-5px_rgba(255,69,0,0.25)] hover:scale-[0.98] transition-all duration-200 text-sm uppercase tracking-widest disabled:opacity-70 disabled:hover:scale-100"
           >
             {isLoading ? 'Authenticating...' : 'Sign In'}
           </button>

@@ -19,7 +19,7 @@ export function TopPagesTable({ rows }: TopPagesTableProps) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs font-mono min-w-105 sm:min-w-0">
           <thead>
-            <tr className="text-zinc-500 border-b border-[#242424]">
+            <tr className="text-zinc-400 border-b border-[#242424]">
               <th className="p-3 sm:p-4 font-normal">PATH</th>
               <th className="p-3 sm:p-4 font-normal text-right">VIEWS</th>
               <th className="p-3 sm:p-4 font-normal text-right">LCP</th>
@@ -37,7 +37,7 @@ export function TopPagesTable({ rows }: TopPagesTableProps) {
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td className="p-3 sm:p-4 text-zinc-500" colSpan={3}>No page analytics for selected range.</td>
+                <td className="p-3 sm:p-4 text-zinc-400" colSpan={3}>No page analytics for selected range.</td>
               </tr>
             ) : null}
           </tbody>

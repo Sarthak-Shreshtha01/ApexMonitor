@@ -34,7 +34,7 @@ export function PricingAndCta() {
             </ul>
             <Link
               href={ROUTES.auth.register}
-              className="w-full py-4 rounded-xl bg-primary text-center font-bold text-white hover:bg-primary/90 transition-all"
+              className="w-full py-4 rounded-xl bg-primary text-center font-bold text-on-primary hover:bg-primary/90 transition-all"
             >
               Get started free
             </Link>
@@ -47,7 +47,7 @@ export function PricingAndCta() {
         <h2 className="text-6xl font-black mb-8 tracking-tighter text-white">The command center you&apos;ve been waiting for.</h2>
         <p className="text-xl text-secondary mb-12 max-w-2xl mx-auto">Create a project, add an SDK and see your first requests in minutes.</p>
         <div className="flex justify-center gap-6">
-          <Link href={ROUTES.auth.register} className="bg-primary text-white px-12 py-6 rounded-2xl text-2xl font-black transition-all hover:scale-[1.05] shadow-[0_0_50px_-10px_rgba(255,69,0,0.2)]">
+          <Link href={ROUTES.auth.register} className="bg-primary text-on-primary px-12 py-6 rounded-2xl text-2xl font-black transition-all hover:scale-[1.05] shadow-[0_0_50px_-10px_rgba(255,69,0,0.2)]">
             Deploy ApexMonitor Now
           </Link>
         </div>

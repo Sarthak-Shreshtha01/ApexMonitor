@@ -40,7 +40,7 @@ export function DeviceStats({ rows }: DeviceStatsProps) {
             const percent = Math.round((views / totalViews) * 100);
             return (
               <div key={label}>
-                <div className="flex justify-between text-[10px] font-mono text-zinc-500 mb-1">
+                <div className="flex justify-between text-[10px] font-mono text-zinc-400 mb-1">
                   <span>{label}</span><span>{percent}%</span>
                 </div>
                 <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden">
@@ -49,7 +49,7 @@ export function DeviceStats({ rows }: DeviceStatsProps) {
               </div>
             );
           })}
-          {deviceRows.length === 0 ? <p className="text-xs text-zinc-500">No device data.</p> : null}
+          {deviceRows.length === 0 ? <p className="text-xs text-zinc-400">No device data.</p> : null}
         </div>
       </div>
 
@@ -68,7 +68,7 @@ export function DeviceStats({ rows }: DeviceStatsProps) {
               </div>
             );
           })}
-          {browserRows.length === 0 ? <p className="text-xs text-zinc-500">No browser data.</p> : null}
+          {browserRows.length === 0 ? <p className="text-xs text-zinc-400">No browser data.</p> : null}
         </div>
       </div>
     </div>

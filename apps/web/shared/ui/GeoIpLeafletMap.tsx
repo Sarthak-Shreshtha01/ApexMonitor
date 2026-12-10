@@ -19,7 +19,7 @@ const GeoIpLeafletMapClient = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-44 sm:h-52 w-full rounded border border-white/10 bg-[#0A0A0A] grid place-items-center text-[10px] font-mono text-zinc-500">
+      <div className="h-44 sm:h-52 w-full rounded border border-white/10 bg-[#0A0A0A] grid place-items-center text-[10px] font-mono text-zinc-400">
         Loading IP map...
       </div>
     ),
