@@ -65,12 +65,12 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 
 | Method | Path | Auth | Body / Query | Notes |
 |---|---|---|---|---|
-| POST | `/login` | none | `{email, password}` | Returns `{accessToken, refreshToken, user}`; sets `refresh_token` cookie |
-| POST | `/refresh` | cookie or body | `{refreshToken?}` | Rotates the pair and the cookie. A body token wins; using only the cookie requires the `X-Requested-With` header (`403` otherwise) |
+| POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie |
+| POST | `/refresh` | cookie | none | Returns `{accessToken}` and rotates the cookie. Reads the `refresh_token` cookie only (a body token is ignored); requires the `X-Requested-With` header (`403` otherwise) |
 | POST | `/logout` | none | n/a | Clears cookie |
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
-| POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken, refreshToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
+| POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
 | POST | `/keys` | JWT+O [body] | `{projectId, label?}` | Legacy ingest key issuance (prefer `POST /keys`) |
 | POST | `/rum-keys` | JWT+O [body] | `{projectId, label?, allowedOrigins?}` | RUM key issuance |
 
@@ -78,7 +78,7 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns tokens |
+| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{user, accessToken}` and sets the `refresh_token` cookie |
 | POST | `/login` | none | `{email, password}` | Duplicate of `/auth/login` |
 | POST | `/logout` | none | n/a | Duplicate of `/auth/logout` |
 | GET | `/me` | JWT | n/a | Profile |

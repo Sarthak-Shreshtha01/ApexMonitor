@@ -33,6 +33,17 @@ export function setSessionCookies(res: Response, accessToken: string, refreshTok
   res.setHeader('X-Access-Token', accessToken);
 }
 
+/**
+ * The JSON body for a new session: everything except the refresh token (and the legacy
+ * `token` alias). The refresh token is only ever sent as the httpOnly cookie (KI-42).
+ */
+export function sessionBody<T extends { accessToken: string }>(
+  result: T,
+): Omit<T, 'refreshToken' | 'token'> {
+  const { refreshToken: _refreshToken, token: _token, ...body } = result as T & { refreshToken?: unknown; token?: unknown };
+  return body;
+}
+
 export function clearSessionCookies(res: Response): void {
   res.setHeader('Set-Cookie', [cookie('', 0)]);
 }

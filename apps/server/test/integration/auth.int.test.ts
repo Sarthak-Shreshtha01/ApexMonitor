@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, registerTenant, Tenant } from './harness';
+import { api, refreshCookieValue, registerTenant, Tenant } from './harness';
 
 describe('authentication (real stack)', () => {
   let t: Tenant;
@@ -39,15 +39,27 @@ describe('authentication (real stack)', () => {
     expect((await api('GET', '/api/v1/users/me', { token: t.refreshToken })).status).toBe(401);
   });
 
-  it('refresh: cookie or body refresh token → new working pair; access token or garbage → 401', async () => {
-    const viaBody = await api('POST', '/api/v1/auth/refresh', { body: { refreshToken: t.refreshToken } });
-    expect(viaBody.status).toBe(200);
-    expect((await api('GET', '/api/v1/users/me', { token: viaBody.body.data.accessToken })).status).toBe(200);
-    const viaCookie = await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${t.refreshToken}`, 'x-requested-with': 'XMLHttpRequest' } });
+  it('refresh: cookie refresh token → new working pair; access token, garbage or body token → 401 (KI-42)', async () => {
+    const csrf = { 'x-requested-with': 'XMLHttpRequest' };
+    const viaCookie = await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${t.refreshToken}`, ...csrf } });
     expect(viaCookie.status).toBe(200);
-    expect((await api('POST', '/api/v1/auth/refresh', { body: { refreshToken: t.accessToken } })).status).toBe(401);
-    expect((await api('POST', '/api/v1/auth/refresh', { body: { refreshToken: 'garbage' } })).status).toBe(401);
+    expect(viaCookie.body.data).not.toHaveProperty('refreshToken');
+    expect((await api('GET', '/api/v1/users/me', { token: viaCookie.body.data.accessToken })).status).toBe(200);
+    expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${t.accessToken}`, ...csrf } })).status).toBe(401);
+    expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: 'refresh_token=garbage', ...csrf } })).status).toBe(401);
+    expect((await api('POST', '/api/v1/auth/refresh', { body: { refreshToken: t.refreshToken }, headers: csrf })).status).toBe(401);
     expect((await api('POST', '/api/v1/auth/refresh', {})).status).toBe(401);
+  });
+
+  it('register and login bodies never contain the refresh token (KI-42)', async () => {
+    const login = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
+    const usersLogin = await api('POST', '/api/v1/users/login', { body: { email: t.email, password: t.password } });
+    const reg = await api('POST', '/api/v1/users/register', { body: { email: `ki42-${crypto.randomUUID()}@example.test`, password: 'correct-horse-battery', name: 'Ki Fortytwo' } });
+    for (const res of [login, usersLogin, reg]) {
+      expect(res.status).toBeLessThan(300);
+      expect(JSON.stringify(res.body)).not.toMatch(/refreshToken|"token"/);
+      expect(res.headers.get('set-cookie')).toMatch(/refresh_token=[^;]+;.*HttpOnly/);
+    }
   });
 
   it('profile update persists and rejects taken emails', async () => {
@@ -85,12 +97,12 @@ describe('authentication (real stack)', () => {
   it('OAuth login codes: exchanged once for working tokens, then refused (KI-4)', async () => {
     const { AuthService } = await import('@modules/auth/auth.service');
     const fresh = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
-    const issued = { accessToken: fresh.body.data.accessToken, refreshToken: fresh.body.data.refreshToken };
+    const issued = { accessToken: fresh.body.data.accessToken, refreshToken: refreshCookieValue(fresh.headers) };
     const code = await new AuthService().createOAuthLoginCode(issued);
 
     const first = await api('POST', '/api/v1/auth/oauth/exchange', { body: { code } });
     expect(first.status).toBe(200);
-    expect(first.body.data).toEqual(issued);
+    expect(first.body.data).toEqual({ accessToken: issued.accessToken });
     expect(first.headers.get('set-cookie')).toContain('refresh_token=');
     expect((await api('GET', '/api/v1/users/me', { token: first.body.data.accessToken })).status).toBe(200);
 

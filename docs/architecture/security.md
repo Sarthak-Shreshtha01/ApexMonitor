@@ -5,7 +5,7 @@
 | Principal | Credential | Header | Verified in | Grants |
 |---|---|---|---|---|
 | Dashboard user | Access JWT (HS256, 15 min, `tokenType: access`) | `Authorization: Bearer` | `shared/middleware/require-auth.ts` → `shared/auth/tokens.ts#verifyAccessToken` | User APIs; project APIs after membership check |
-| Dashboard user | Refresh JWT (30 days) | httpOnly cookie `refresh_token` (browsers; requires `X-Requested-With`) or `{refreshToken}` body (SDKs) | `modules/auth/auth.controller.ts#refresh`, `shared/auth/session-cookie.ts` | New token pair |
+| Dashboard user | Refresh JWT (30 days) | httpOnly cookie `refresh_token` only (requires `X-Requested-With`); never sent or accepted in a body | `modules/auth/auth.controller.ts#refresh`, `shared/auth/session-cookie.ts` | New token pair |
 | Backend service | Ingest API key `proj_…` | `x-api-key` | `modules/auth/middleware/auth.middleware.ts#validateApiKey` | Write to `/ingest` for the key's project |
 | Browser | RUM write key | `x-rum-key` + `Origin` | `#validateRumWriteKey` | Write to `/rum` from allowed origins |
 | Payment provider | `X-VERIFY` signature | header | `shared/utils/phonepe.utils.ts` | Upgrade subscription |

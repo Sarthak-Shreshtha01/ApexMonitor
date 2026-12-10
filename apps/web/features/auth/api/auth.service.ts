@@ -15,9 +15,9 @@ export interface RegisterDto {
   timezone?: string;
 }
 
+/** Session responses carry only the access token; the refresh token is an httpOnly cookie. */
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   user?: {
     id: string;
     email: string;
@@ -27,7 +27,6 @@ export interface AuthResponse {
 
 export interface RefreshResponse {
   accessToken: string;
-  refreshToken: string;
 }
 
 export const authService = {

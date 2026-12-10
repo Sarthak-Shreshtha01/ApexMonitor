@@ -78,7 +78,7 @@ describe('apiClient', () => {
 
   it('on 401 refreshes with the cookie (no token in the body, CSRF header set) and replays the request', async () => {
     const seen = install((c) => {
-      if (c.url === ENDPOINTS.auth.refresh) return { status: 200, data: { data: { accessToken: 'new-access', refreshToken: 'ignored' } } };
+      if (c.url === ENDPOINTS.auth.refresh) return { status: 200, data: { data: { accessToken: 'new-access' } } };
       return auth(c) === 'Bearer new-access' ? { status: 200, data: { data: 'ok' } } : { status: 401, data: { error: 'UNAUTHORIZED' } };
     });
     const res = await apiClient.get('/api/v1/logs');
@@ -166,8 +166,8 @@ describe('authService.exchangeOAuthCode (KI-4)', () => {
   });
 
   it('POSTs the one-time code and returns the tokens', async () => {
-    const seen = install(() => ({ status: 200, data: { data: { accessToken: 'a1', refreshToken: 'r1' } } }));
-    await expect(authService.exchangeOAuthCode('code-123')).resolves.toEqual({ accessToken: 'a1', refreshToken: 'r1' });
+    const seen = install(() => ({ status: 200, data: { data: { accessToken: 'a1' } } }));
+    await expect(authService.exchangeOAuthCode('code-123')).resolves.toEqual({ accessToken: 'a1' });
     expect(seen[0].url).toBe(ENDPOINTS.auth.oauthExchange);
     expect(seen[0].method).toBe('post');
     expect(JSON.parse(String(seen[0].data))).toEqual({ code: 'code-123' });

@@ -5,7 +5,7 @@ import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 import { OAuthExchangeDto } from './dto/oauth.dto';
 import { LoginDto } from '@modules/users/dto/user.dto';
-import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, setSessionCookies } from '@shared/auth/session-cookie';
+import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 
 
 export class AuthController {
@@ -76,7 +76,7 @@ export class AuthController {
 
       const tokens = await this.service.exchangeOAuthLoginCode(parsed.data.code);
       setSessionCookies(res, tokens.accessToken, tokens.refreshToken);
-      res.status(200).json(successBody(res, tokens));
+      res.status(200).json(successBody(res, sessionBody(tokens)));
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_OAUTH_CODE') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Login code is invalid, expired or already used'));
@@ -101,7 +101,7 @@ export class AuthController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json(successBody(res, result));
+      res.status(200).json(successBody(res, sessionBody(result)));
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_CREDENTIALS') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid email or password'));
@@ -114,24 +114,22 @@ export class AuthController {
 
   public refresh = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const cookieToken = parseCookieHeader(req.headers.cookie)[REFRESH_COOKIE];
-      const bodyRefreshToken = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : undefined;
-      // A token in the body (SDKs, scripts) wins. The cookie is sent by browsers automatically,
-      // so using it requires a custom header that other sites can't add without passing CORS.
-      const refreshToken = bodyRefreshToken || cookieToken;
+      // The refresh token comes only from the httpOnly cookie (KI-42). Browsers send the cookie
+      // automatically, so using it requires a custom header that other sites can't add without CORS.
+      const refreshToken = parseCookieHeader(req.headers.cookie)[REFRESH_COOKIE];
 
       if (!refreshToken) {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing refresh token'));
         return;
       }
-      if (!bodyRefreshToken && !req.get(CSRF_HEADER)) {
+      if (!req.get(CSRF_HEADER)) {
         res.status(403).json(errorBody(res, 'FORBIDDEN', `Refreshing with the session cookie requires the ${CSRF_HEADER} header`));
         return;
       }
 
       const result = await this.service.refreshSession(refreshToken);
       setSessionCookies(res, result.accessToken, result.refreshToken);
-      res.status(200).json(successBody(res, { accessToken: result.accessToken, refreshToken: result.refreshToken }));
+      res.status(200).json(successBody(res, { accessToken: result.accessToken }));
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_REFRESH_TOKEN') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid refresh token'));

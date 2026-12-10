@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { UserService } from './user.service';
 import { AddMemberDto, RegisterDto, LoginDto, UpdateMemberRoleDto, UpdateProfileDto } from './dto/user.dto';
 import { auditLogService } from '@shared/services/audit-log.service';
-import { clearSessionCookies, setSessionCookies } from '@shared/auth/session-cookie';
+import { clearSessionCookies, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 
 
 export class UserController {
@@ -22,7 +22,7 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(201).json(result);
+      res.status(201).json(sessionBody(result));
     } catch (error: any) {
       if (error.message === 'EMAIL_IN_USE') return res.status(409).json({ error: error.message });
       next(error);
@@ -43,7 +43,7 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json(result);
+      res.status(200).json(sessionBody(result));
     } catch (error: any) {
       if (error.message === 'INVALID_CREDENTIALS') return res.status(401).json({ error: error.message });
       next(error);

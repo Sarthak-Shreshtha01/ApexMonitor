@@ -79,12 +79,20 @@ export interface Tenant {
   projectId: string;
 }
 
+/** The refresh token from a response's Set-Cookie header (it is never in the body, KI-42). */
+export function refreshCookieValue(headers: Headers): string {
+  const match = /refresh_token=([^;]+)/.exec(headers.get('set-cookie') ?? '');
+  if (!match) throw new Error('response did not set the refresh_token cookie');
+  return match[1];
+}
+
 export async function registerTenant(tag = 'user'): Promise<Tenant> {
   const email = `${tag}-${crypto.randomUUID()}@example.test`;
   const password = 'correct-horse-battery';
   const reg = await api('POST', '/api/v1/users/register', { body: { email, password, name: `Test ${tag}` } });
   if (reg.status !== 201) throw new Error(`register failed: ${reg.status} ${JSON.stringify(reg.body)}`);
-  const { accessToken, refreshToken, user } = reg.body;
+  const { accessToken, user } = reg.body;
+  const refreshToken = refreshCookieValue(reg.headers);
   const projects = await api('GET', '/api/v1/projects', { token: accessToken });
   return { email, password, userId: user.id, accessToken, refreshToken, projectId: projects.body.data.projects[0].id };
 }

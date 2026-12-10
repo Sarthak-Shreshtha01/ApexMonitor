@@ -12,7 +12,6 @@ _Last updated: 2026-12-10_
 
 ## Now: from the 2026-12-10 UI/UX review (P1)
 
-1. [ ] **Refresh token out of JSON bodies:** cookie only for register/login/refresh; refresh ignores body tokens. `modules/users/user.controller.ts`, `modules/auth/auth.controller.ts` (KI-42)
 2. [ ] **Remove the personal UPI block from Billing;** show the real plan; align landing pricing with what exists. (KI-46)
 3. [ ] **Remove or wire made-up metrics:** CPU/MEM, Compute Load, Detection Confidence, SDK-version "nodes", 100% status ring, "GOOD" vitals and health badges with no data. Proper empty states. (KI-43)
 4. [ ] **Honest request detail:** stop inventing app/DB/network spans; one real span, page called "Request detail" until OTLP. (KI-25)
@@ -61,6 +60,7 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 
 ## Done
 
+- [x] 2026-12-10: Refresh token only travels as the httpOnly cookie: removed from register/login/refresh/OAuth-exchange bodies (and the `token` alias); `/auth/refresh` no longer accepts a body token (KI-42)
 - [x] 2026-12-10: Merged the security / data-loss / launch-blocker branches into `main` (#2); browser-sdk and integration tests resolve `@apexmonitor/sdk` from source so CI no longer needs a prior SDK build (#3)
 - [x] 2026-11-11: Trace detail page never loaded a trace ("Trace Not Found" for every request): it read Next 16 route `params` synchronously, so the ID was `undefined` and no request was made. Found by new browser tests for logs (status filter → View Trace), the trace explorer and alert rules; seven unused mock log/trace components removed, log filters labelled
 - [x] 2026-11-11: API/RUM key errors use the standard envelope with `requestId`; a key check that fails because the database or Redis is down is now a retryable `503` + `Retry-After` instead of a `401` that made SDKs drop the batch (KI-23, part)

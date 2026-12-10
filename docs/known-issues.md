@@ -25,10 +25,6 @@ _None open._
 
 ## P1
 
-### KI-42 Refresh token is returned in JSON bodies
-`POST /users/register` (`modules/users/user.controller.ts`), `POST /auth/login` and `POST /auth/refresh` (`modules/auth/auth.controller.ts`) send `refreshToken` in the response body as well as the httpOnly cookie, and `/auth/refresh` accepts it from the body. Any script on the dashboard origin can read a 30-day credential, which undoes the cookie-only session (KI-17 fix).
-**Fix:** drop `refreshToken` (and the duplicate `token`) from browser-facing bodies; read the refresh token from the cookie only. If SDK/CLI clients need body tokens, give them a separate, explicitly opted-in flow.
-
 ### KI-43 Dashboard shows made-up numbers
 - Overview › Cluster Health › Resource Utilization: CPU = `apdex*70+20`, MEM = `errorRate*4+58` (`features/overview/ui/OverviewExplorer.tsx`). Shows "CPU 90% / MEM 58%" with zero data.
 - Overview › Cluster Health "nodes" are Mongo logs grouped by `sdkVersion` and renamed `edge-<version>-n` (`metrics.repository.ts` `nodesAgg`).

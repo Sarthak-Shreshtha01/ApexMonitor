@@ -54,15 +54,41 @@ describe('auth routes', () => {
     expect(res.body.error).toBe('UNAUTHORIZED');
   });
 
-  it('POST /auth/refresh uses a body token if given, otherwise the cookie; 401 when missing/invalid', async () => {
+  it('POST /auth/refresh uses only the cookie; 401 when missing/invalid', async () => {
     authSvc.refreshSession.mockResolvedValue(tokens);
-    await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=from-cookie').send({ refreshToken: 'from-body' });
-    expect(authSvc.refreshSession).toHaveBeenLastCalledWith('from-body');
-    await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=from-cookie').set('x-requested-with', 'XMLHttpRequest').send({});
+    const csrf = { 'x-requested-with': 'XMLHttpRequest' };
+    await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=from-cookie').set(csrf).send({ refreshToken: 'from-body' });
     expect(authSvc.refreshSession).toHaveBeenLastCalledWith('from-cookie');
-    expect((await request(await app).post('/auth/refresh').send({})).status).toBe(401);
+    expect((await request(await app).post('/auth/refresh').set(csrf).send({})).status).toBe(401);
     authSvc.refreshSession.mockRejectedValueOnce(new Error('INVALID_REFRESH_TOKEN'));
-    expect((await request(await app).post('/auth/refresh').send({ refreshToken: 'x' })).status).toBe(401);
+    expect((await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=x').set(csrf).send({})).status).toBe(401);
+  });
+
+  it('refresh tokens never appear in response bodies and are not accepted from the body (KI-42)', async () => {
+    authSvc.login.mockResolvedValueOnce(tokens);
+    authSvc.refreshSession.mockResolvedValueOnce(tokens);
+    authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ accessToken: 'acc', refreshToken: 'ref' });
+    userSvc.register.mockResolvedValueOnce(tokens);
+    userSvc.login.mockResolvedValueOnce(tokens);
+    const csrf = { 'x-requested-with': 'XMLHttpRequest' };
+    const responses = [
+      await request(await app).post('/auth/login').send({ email: 'u@x.test', password: 'p' }),
+      await request(await app).post('/auth/refresh').set('cookie', 'refresh_token=c').set(csrf).send({}),
+      await request(await app).post('/auth/oauth/exchange').send({ code: 'x'.repeat(43) }),
+      await request(await app).post('/users/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' }),
+      await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'password1' }),
+    ];
+    for (const res of responses) {
+      expect(res.status).toBeLessThan(300);
+      expect(JSON.stringify(res.body)).not.toContain('ref');
+      expect(JSON.stringify(res.body)).toContain('acc');
+      expect(res.headers['set-cookie'][0]).toContain('refresh_token=ref');
+    }
+
+    authSvc.refreshSession.mockClear();
+    const bodyOnly = await request(await app).post('/auth/refresh').set(csrf).send({ refreshToken: 'from-body' });
+    expect(bodyOnly.status).toBe(401);
+    expect(authSvc.refreshSession).not.toHaveBeenCalled();
   });
 
   it('refreshing with only the cookie requires x-requested-with, so other sites cannot trigger it (KI-17)', async () => {
@@ -120,7 +146,7 @@ describe('auth routes', () => {
     authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ accessToken: 'acc', refreshToken: 'ref' });
     const res = await request(await app).post('/auth/oauth/exchange').send({ code: 'x'.repeat(43) });
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ accessToken: 'acc', refreshToken: 'ref' });
+    expect(res.body.data).toEqual({ accessToken: 'acc' });
     expect(res.headers['set-cookie'][0]).toContain('refresh_token=ref');
     expect(authSvc.exchangeOAuthLoginCode).toHaveBeenCalledWith('x'.repeat(43));
   });
