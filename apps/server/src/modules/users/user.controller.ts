@@ -3,6 +3,29 @@ import { UserService } from './user.service';
 import { AddMemberDto, RegisterDto, LoginDto, UpdateMemberRoleDto, UpdateProfileDto } from './dto/user.dto';
 import { auditLogService } from '@shared/services/audit-log.service';
 import { clearSessionCookies, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
+import { errorBody, successBody } from '@shared/http/api-contract';
+
+/**
+ * Domain errors of this module. They keep their specific code (clients match on it) and get the
+ * standard error envelope with a readable message and the request id (KI-52).
+ */
+const USER_ERRORS: Record<string, { status: number; message: string }> = {
+  EMAIL_IN_USE: { status: 409, message: 'An account with this email already exists.' },
+  INVALID_CREDENTIALS: { status: 401, message: 'Invalid email or password.' },
+  USER_NOT_FOUND: { status: 404, message: 'No user with that email or id exists.' },
+  PROJECT_ACCESS_DENIED: { status: 403, message: 'You do not have access to this project.' },
+  CANNOT_DEMOTE_LAST_OWNER: { status: 400, message: 'A project needs at least one owner. Make someone else an owner first.' },
+  CANNOT_REMOVE_LAST_OWNER: { status: 400, message: 'A project needs at least one owner. Add another owner first.' },
+};
+
+/** Sends a known domain error; returns false for anything else (left to the error handler). */
+function sendUserError(res: Response, error: unknown): boolean {
+  const known = error instanceof Error ? USER_ERRORS[error.message] : undefined;
+  if (!known) return false;
+  res.status(known.status).json(errorBody(res, (error as Error).message, known.message));
+  return true;
+}
+
 
 
 export class UserController {
@@ -22,9 +45,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(201).json(sessionBody(result));
-    } catch (error: any) {
-      if (error.message === 'EMAIL_IN_USE') return res.status(409).json({ error: error.message });
+      res.status(201).json(successBody(res, sessionBody(result)));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -43,9 +66,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json(sessionBody(result));
-    } catch (error: any) {
-      if (error.message === 'INVALID_CREDENTIALS') return res.status(401).json({ error: error.message });
+      res.status(200).json(successBody(res, sessionBody(result)));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -67,14 +90,14 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
       const profile = await this.service.getProfile(userId);
-      res.status(200).json({ profile });
-    } catch (error: any) {
-      if (error.message === 'USER_NOT_FOUND') return res.status(404).json({ error: error.message });
+      res.status(200).json(successBody(res, { profile }));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -83,7 +106,7 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
@@ -105,10 +128,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json({ profile });
-    } catch (error: any) {
-      if (error.message === 'EMAIL_IN_USE') return res.status(409).json({ error: error.message });
-      if (error.message === 'USER_NOT_FOUND') return res.status(404).json({ error: error.message });
+      res.status(200).json(successBody(res, { profile }));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -117,7 +139,7 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
@@ -132,9 +154,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json({ members });
-    } catch (error: any) {
-      if (error.message === 'PROJECT_ACCESS_DENIED') return res.status(403).json({ error: error.message });
+      res.status(200).json(successBody(res, { members }));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -143,7 +165,7 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
@@ -161,10 +183,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(201).json({ member });
-    } catch (error: any) {
-      if (error.message === 'PROJECT_ACCESS_DENIED') return res.status(403).json({ error: error.message });
-      if (error.message === 'USER_NOT_FOUND') return res.status(404).json({ error: error.message });
+      res.status(201).json(successBody(res, { member }));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -173,7 +194,7 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
@@ -192,10 +213,9 @@ export class UserController {
         ipAddress: req.ip,
         userAgent: req.get('user-agent') ?? null,
       });
-      res.status(200).json({ member });
-    } catch (error: any) {
-      if (error.message === 'PROJECT_ACCESS_DENIED') return res.status(403).json({ error: error.message });
-      if (error.message === 'CANNOT_DEMOTE_LAST_OWNER') return res.status(400).json({ error: error.message });
+      res.status(200).json(successBody(res, { member }));
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };
@@ -204,7 +224,7 @@ export class UserController {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
+        res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Missing or invalid access token'));
         return;
       }
 
@@ -222,9 +242,8 @@ export class UserController {
         userAgent: req.get('user-agent') ?? null,
       });
       res.status(204).send();
-    } catch (error: any) {
-      if (error.message === 'PROJECT_ACCESS_DENIED') return res.status(403).json({ error: error.message });
-      if (error.message === 'CANNOT_REMOVE_LAST_OWNER') return res.status(400).json({ error: error.message });
+    } catch (error: unknown) {
+      if (sendUserError(res, error)) return;
       next(error);
     }
   };

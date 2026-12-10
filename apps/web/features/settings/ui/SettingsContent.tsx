@@ -7,6 +7,7 @@ import { teamService } from '@/features/settings/api/team.service';
 import { projectsService, ProjectSummary } from '@/features/projects/api/projects.service';
 import { Check, ClipboardCopy, Loader2, Settings2, Trash2, Users } from 'lucide-react';
 import type { ProjectRole } from '@/features/settings/api/team.service';
+import { apiErrorMessage } from '@/shared/api/errors';
 
 interface SettingsContentProps {
   projectId: string;
@@ -53,6 +54,14 @@ export function SettingsContent({
   });
 
   const currentProject = projectsQuery.data?.find((p: ProjectSummary) => p.id === projectId);
+  // Mirror the API's rules so the UI never offers a change it will reject (KI-52).
+  const canManageMembers = currentProject?.role === 'owner';
+  const ownerCount = membersQuery.data?.filter((m) => m.role === 'owner').length ?? 0;
+  const lockReason = (member: { role: string }): string | null => {
+    if (!canManageMembers) return 'Only project owners can change members.';
+    if (member.role === 'owner' && ownerCount <= 1) return 'A project needs at least one owner. Make someone else an owner first.';
+    return null;
+  };
 
   // Mutations
   const updateProfileMutation = useMutation({
@@ -63,8 +72,7 @@ export function SettingsContent({
       showToast('Profile updated successfully');
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to update profile';
-      showToast(message);
+      showToast(apiErrorMessage(error, 'Failed to update profile.'));
     },
   });
 
@@ -78,8 +86,7 @@ export function SettingsContent({
       showToast('Member added successfully');
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to add member';
-      showToast(message);
+      showToast(apiErrorMessage(error, 'Failed to add member.'));
     },
   });
 
@@ -91,8 +98,7 @@ export function SettingsContent({
       showToast('Role updated successfully');
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to update role';
-      showToast(message);
+      showToast(apiErrorMessage(error, 'Failed to update role.'));
     },
   });
 
@@ -103,8 +109,7 @@ export function SettingsContent({
       showToast('Member removed successfully');
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to remove member';
-      showToast(message);
+      showToast(apiErrorMessage(error, 'Failed to remove member.'));
     },
   });
 
@@ -343,6 +348,7 @@ export function SettingsContent({
                               <td className="px-6 py-4">
                                 <select
                                   aria-label={`Role for ${member.name}`}
+                                  aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
                                   value={member.role}
                                   onChange={(e) =>
                                     updateRoleMutation.mutate({
@@ -350,12 +356,17 @@ export function SettingsContent({
                                       role: e.target.value as ProjectRole,
                                     })
                                   }
-                                  disabled={updateRoleMutation.isPending}
-                                  className="bg-black border border-zinc-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[#FF4500] capitalize cursor-pointer disabled:opacity-50"
+                                  disabled={updateRoleMutation.isPending || !!lockReason(member)}
+                                  className="bg-black border border-zinc-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[#FF4500] capitalize cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <option value="owner">Owner</option>
                                   <option value="developer">Developer (read-only)</option>
                                 </select>
+                                {lockReason(member) ? (
+                                  <p id={`member-lock-${member.userId}`} className="mt-1 text-[11px] text-zinc-400 max-w-56">
+                                    {lockReason(member)}
+                                  </p>
+                                ) : null}
                               </td>
                               <td className="px-6 py-4">
                                 <span className="text-xs text-zinc-400">
@@ -368,12 +379,19 @@ export function SettingsContent({
                               </td>
                               <td className="px-6 py-4 text-right">
                                 <button
-                                  onClick={() => removeMemberMutation.mutate(member.userId)}
-                                  disabled={removeMemberMutation.isPending}
-                                  className="text-zinc-400 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-50"
-                                  title="Remove member"
+                                  type="button"
+                                  aria-label={`Remove ${member.name}`}
+                                  aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
+                                  onClick={() => {
+                                    if (window.confirm(`Remove ${member.name} from this project? They lose access immediately.`)) {
+                                      removeMemberMutation.mutate(member.userId);
+                                    }
+                                  }}
+                                  disabled={removeMemberMutation.isPending || !!lockReason(member)}
+                                  className="text-zinc-400 hover:text-red-400 transition-colors p-1 rounded hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-zinc-400 disabled:hover:bg-transparent"
+                                  title={lockReason(member) ?? 'Remove member'}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </td>
                             </tr>

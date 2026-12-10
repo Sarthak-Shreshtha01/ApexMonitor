@@ -191,6 +191,34 @@ describe('users routes', () => {
     expect((await request(await app).post('/users/register').send({ email: 'bad' })).status).toBe(400);
   });
 
+  it('users routes answer in the standard envelopes, keeping their specific error codes (KI-52)', async () => {
+    const expectError = (res: request.Response, status: number, code: string) => {
+      expect(res.status).toBe(status);
+      expect(res.body).toMatchObject({ error: code, message: expect.any(String), requestId: expect.any(String) });
+      expect(res.body.message.length).toBeGreaterThan(10);
+    };
+
+    userSvc.register.mockResolvedValueOnce(tokens);
+    const ok = await request(await app).post('/users/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' });
+    expect(ok.body).toMatchObject({ data: { accessToken: 'acc', user: { id: 'usr_1' } }, meta: { requestId: expect.any(String) } });
+
+    userSvc.register.mockRejectedValueOnce(new Error('EMAIL_IN_USE'));
+    expectError(await request(await app).post('/users/register').send({ email: 'a@b.co', password: 'password1', name: 'Al' }), 409, 'EMAIL_IN_USE');
+    userSvc.login.mockRejectedValueOnce(new Error('INVALID_CREDENTIALS'));
+    expectError(await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' }), 401, 'INVALID_CREDENTIALS');
+    expectError(await request(await app).get('/users/me'), 401, 'UNAUTHORIZED');
+    userSvc.getProfile.mockRejectedValueOnce(new Error('USER_NOT_FOUND'));
+    expectError(await request(await app).get('/users/me').set(bearer), 404, 'USER_NOT_FOUND');
+
+    userSvc.listProjectMembers.mockResolvedValueOnce([{ userId: 'usr_1', role: 'owner' }]);
+    const members = await request(await app).get(`/users/${PROJECT_A}/members`).set(bearer);
+    expect(members.body.data).toEqual({ members: [{ userId: 'usr_1', role: 'owner' }] });
+    userSvc.updateMemberRole.mockRejectedValueOnce(new Error('CANNOT_DEMOTE_LAST_OWNER'));
+    expectError(await request(await app).patch(`/users/${PROJECT_A}/members/usr_1`).set(bearer).send({ role: 'developer' }), 400, 'CANNOT_DEMOTE_LAST_OWNER');
+    userSvc.removeMember.mockRejectedValueOnce(new Error('CANNOT_REMOVE_LAST_OWNER'));
+    expectError(await request(await app).delete(`/users/${PROJECT_A}/members/usr_1`).set(bearer), 400, 'CANNOT_REMOVE_LAST_OWNER');
+  });
+
   it('POST /users/login → 200 / 401 / 400', async () => {
     userSvc.login.mockResolvedValueOnce(tokens);
     expect((await request(await app).post('/users/login').send({ email: 'a@b.co', password: 'p' })).status).toBe(200);
@@ -202,7 +230,7 @@ describe('users routes', () => {
   it('GET/PATCH /users/me', async () => {
     expect((await request(await app).get('/users/me')).status).toBe(401);
     userSvc.getProfile.mockResolvedValueOnce({ id: 'usr_1' });
-    expect((await request(await app).get('/users/me').set(bearer)).body).toEqual({ profile: { id: 'usr_1' } });
+    expect((await request(await app).get('/users/me').set(bearer)).body.data).toEqual({ profile: { id: 'usr_1' } });
     userSvc.getProfile.mockRejectedValueOnce(new Error('USER_NOT_FOUND'));
     expect((await request(await app).get('/users/me').set(bearer)).status).toBe(404);
     userSvc.updateProfile.mockResolvedValueOnce({ id: 'usr_1', email: 'n@x.test' });
@@ -215,7 +243,7 @@ describe('users routes', () => {
   it('members: list, add (400 missing fields / 404 unknown), update, remove (400 last owner)', async () => {
     const base = `/users/${PROJECT_A}/members`;
     userSvc.listProjectMembers.mockResolvedValueOnce([{ userId: 'u' }]);
-    expect((await request(await app).get(base).set(bearer)).body).toEqual({ members: [{ userId: 'u' }] });
+    expect((await request(await app).get(base).set(bearer)).body.data).toEqual({ members: [{ userId: 'u' }] });
     expect((await request(await app).post(base).set(bearer).send({ email: 'm@x' })).status).toBe(400);
     userSvc.addProjectMember.mockRejectedValueOnce(new Error('USER_NOT_FOUND'));
     expect((await request(await app).post(base).set(bearer).send({ email: 'm@x.test', role: 'developer' })).status).toBe(404);

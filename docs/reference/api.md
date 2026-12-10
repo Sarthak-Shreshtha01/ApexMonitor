@@ -77,17 +77,19 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 
 ## Users: `/api/v1/users`
 
+All responses use the standard envelopes (`{data, meta}` / `{error, message, requestId}`). Errors keep their specific codes: `EMAIL_IN_USE` (409), `INVALID_CREDENTIALS` (401), `USER_NOT_FOUND` (404), `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` (400). Before 2026-12-10 these routes answered with bare objects and `{error}` only.
+
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{user, accessToken}` and sets the `refresh_token` cookie |
+| POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{data: {user, accessToken}}` and sets the `refresh_token` cookie |
 | POST | `/login` | none | `{email, password}` | Duplicate of `/auth/login` |
 | POST | `/logout` | none | n/a | Duplicate of `/auth/logout` |
-| GET | `/me` | JWT | n/a | Profile |
+| GET | `/me` | JWT | n/a | `{data: {profile}}` |
 | PATCH | `/me` | JWT | `{name, email, company?, jobTitle?, timezone?}` | |
-| GET | `/:projectId/members` | JWT+P [params] | n/a | |
+| GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
 | POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email |
 | PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
-| DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | |
+| DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner |
 
 ## Projects: `/api/v1/projects`
 

@@ -42,7 +42,7 @@ else
 fi
 
 echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify(r, null, 2));'
-ACCESS_TOKEN=$(echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.accessToken || "");')
+ACCESS_TOKEN=$(echo "$AUTH_RESP" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
 if [ -z "$ACCESS_TOKEN" ]; then
   echo "Failed to get accessToken"
   exit 1

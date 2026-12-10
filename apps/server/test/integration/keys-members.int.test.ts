@@ -134,7 +134,7 @@ describe('project members and roles (real stack)', () => {
     expect((await api('POST', members(), { token: owner.accessToken, body: { email: dev.email } })).status).toBe(400);
     const added = await api('POST', members(), { token: owner.accessToken, body: { email: dev.email, role: 'developer' } });
     expect(added.status).toBe(201);
-    expect(added.body.member).toMatchObject({ userId: dev.userId, role: 'developer' });
+    expect(added.body.data.member).toMatchObject({ userId: dev.userId, role: 'developer' });
   });
 
   it('developer can read project data but cannot manage keys or members', async () => {
@@ -156,7 +156,7 @@ describe('project members and roles (real stack)', () => {
 
   it('owner promotes, then removes the member; access is revoked', async () => {
     const promoted = await api('PATCH', `${members()}/${dev.userId}`, { token: owner.accessToken, body: { role: 'owner' } });
-    expect(promoted.body.member.role).toBe('owner');
+    expect(promoted.body.data.member.role).toBe('owner');
     await api('PATCH', `${members()}/${dev.userId}`, { token: owner.accessToken, body: { role: 'developer' } });
     expect((await api('DELETE', `${members()}/${dev.userId}`, { token: owner.accessToken })).status).toBe(204);
     expect((await api('GET', `/api/v1/logs?projectId=${owner.projectId}`, { token: dev.accessToken })).status).toBe(403);

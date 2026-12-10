@@ -35,7 +35,7 @@ describe('authentication (real stack)', () => {
   it('access token reads /users/me; refresh token is rejected (KI-3)', async () => {
     const me = await api('GET', '/api/v1/users/me', { token: t.accessToken });
     expect(me.status).toBe(200);
-    expect(me.body.profile).toMatchObject({ id: t.userId, email: t.email });
+    expect(me.body.data.profile).toMatchObject({ id: t.userId, email: t.email });
     expect((await api('GET', '/api/v1/users/me', { token: t.refreshToken })).status).toBe(401);
   });
 
@@ -66,7 +66,7 @@ describe('authentication (real stack)', () => {
     const other = await registerTenant('other');
     const ok = await api('PATCH', '/api/v1/users/me', { token: t.accessToken, body: { name: 'Renamed', email: t.email, company: 'Acme', timezone: 'Asia/Kolkata' } });
     expect(ok.status).toBe(200);
-    expect(ok.body.profile).toMatchObject({ name: 'Renamed', company: 'Acme', timezone: 'Asia/Kolkata' });
+    expect(ok.body.data.profile).toMatchObject({ name: 'Renamed', company: 'Acme', timezone: 'Asia/Kolkata' });
     expect((await api('PATCH', '/api/v1/users/me', { token: t.accessToken, body: { name: 'X Y', email: other.email } })).status).toBe(409);
   });
 

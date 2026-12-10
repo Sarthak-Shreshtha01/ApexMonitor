@@ -34,7 +34,7 @@ _All done (see Done)._
 
 ## Later: cleanup (P3)
 
-15. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
+15. [ ] **Copy and branding cleanup:** landing overclaims and nav, sign-up subtitle, default project name, ambiguous dates, `pk_live_` in dev, map tiles, in-product credit; Terms/Privacy pages need your text. (KI-51)
 16. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
@@ -55,6 +55,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-10: Users routes (`/users/register`, `/login`, `/me`, members) answer in the standard envelopes with their specific error codes, a readable message and `requestId`; Settings disables role/remove for the only owner and for non-owners (with the reason), confirms removal, and shows the API's error message (KI-52)
 - [x] 2026-12-10: Accessibility: every public and dashboard page and the dashboard dialogs pass axe-core WCAG 2.1 A/AA in the browser tests. Fixed contrast (dark text on brand orange, lighter greys), labels for every select and modal input, linked login labels, named icon buttons, real dialogs (`role=dialog`, `aria-modal`), `aria-pressed` timeframe buttons, `aria-current` nav, a timeframe picker on phones. Removed links to pages that don't exist (Forgot password, Terms, Privacy) and four unused mock components (KI-50)
 - [x] 2026-12-10: Onboarding on Overview: an empty project shows a first-request guide (create an ingest key in place, curl / Express / Python snippets filled with the API URL and key, waits for the first request and disappears when it arrives). All three snippets were run against the real API; the browser test runs the curl one (P4d, part)
 - [x] 2026-12-10: Retention and limits shown are the ones enforced: one `LOG_RETENTION_DAYS` constant drives the `api_logs` TTL index and `projects.log_retention_days` (Billing now shows it), raw RUM TTL from `RUM_RAW_EVENT_RETENTION_DAYS`, and the project list reports the plan and ingest limit ingest really applies (owner tier, `RATE_LIMIT_RPM`) instead of stored defaults; runbook for changing retention. KI-53 narrowed to Postgres aggregates being kept forever (P3)

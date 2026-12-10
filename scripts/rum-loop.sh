@@ -46,7 +46,7 @@ login() {
   auth_resp=$(curl -sS -X POST "$BASE_URL/api/v1/users/login" \
     -H "Content-Type: application/json" \
     -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
-  ACCESS_TOKEN=$(echo "$auth_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.accessToken || "");')
+  ACCESS_TOKEN=$(echo "$auth_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
   if [ -z "$ACCESS_TOKEN" ]; then
     echo "Failed to login as $EMAIL"
     exit 1
@@ -61,7 +61,7 @@ ensure_user_and_project() {
     -d "{\"name\":\"Admin Loop\",\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" || true)
 
   if echo "$register_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.exit(r.error ? 1 : 0);'; then
-    ACCESS_TOKEN=$(echo "$register_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(r.accessToken || "");')
+    ACCESS_TOKEN=$(echo "$register_resp" | node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write((r.data && r.data.accessToken) || r.accessToken || "");')
   else
     login
   fi
