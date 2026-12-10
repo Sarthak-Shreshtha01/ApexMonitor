@@ -181,7 +181,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <label htmlFor="project-switcher" className="text-xs font-medium uppercase tracking-widest text-secondary">
+            <label
+              htmlFor="project-switcher"
+              className="sr-only sm:not-sr-only text-xs font-medium uppercase tracking-widest text-secondary"
+            >
               Project:
             </label>
             <div className="flex items-center gap-2 min-w-0">
@@ -203,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </select>
               {activeProject ? (
-                <span className="text-[10px] uppercase tracking-widest text-muted">
+                <span className="hidden md:inline text-[10px] uppercase tracking-widest text-muted whitespace-nowrap">
                   {activeProject.plan} / {activeProject.role}
                 </span>
               ) : null}

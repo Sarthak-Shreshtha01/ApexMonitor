@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatLatency } from '@/shared/format/metrics';
 import { useQuery } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { tracesService } from '@/features/traces/api/traces.service';
@@ -57,7 +58,7 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
           </p>
         </div>
         <div className="text-left sm:text-right">
-          <p className="text-3xl sm:text-4xl font-black text-primary font-mono">{trace.latencyMs}ms</p>
+          <p className="text-3xl sm:text-4xl font-black text-primary font-mono">{formatLatency(trace.latencyMs)}</p>
           <p className="text-[10px] uppercase tracking-widest text-secondary">Total Duration</p>
         </div>
       </header>
@@ -65,7 +66,7 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6">
         <section className="xl:col-span-8 bg-surface-container-lowest border border-outline-variant/15 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-outline-variant/10 text-xs text-secondary">
-            Captured {formatDateTime(trace.timestamp)} • {regionLabel(trace.region)} • {trace.ip}
+            Captured {formatDateTime(trace.timestamp)} • Region {regionLabel(trace.region)}
           </div>
           <div className="divide-y divide-outline-variant/10">
             {trace.spans.map((span) => {
@@ -87,7 +88,7 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
                       className="absolute top-0 text-[10px] font-mono text-secondary"
                       style={{ left: `calc(${Math.min(left, 70)}% + 0.75rem)` }}
                     >
-                      {span.durationMs}ms
+                      {formatLatency(span.durationMs)}
                     </span>
                   </div>
                 </div>
@@ -105,7 +106,12 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
             <h2 className="text-xs uppercase tracking-widest text-secondary mb-2">Metadata</h2>
             <div className="space-y-2 text-xs">
               <p>
-                <span className="text-secondary">Status:</span> <span className="text-white font-semibold">{trace.statusCode}</span>
+                <span className="text-secondary">Status:</span>{' '}
+                <span
+                  className={`font-semibold ${trace.statusCode >= 500 ? 'text-error' : trace.statusCode >= 400 ? 'text-tertiary' : 'text-white'}`}
+                >
+                  {trace.statusCode}
+                </span>
               </p>
               <p>
                 <span className="text-secondary">SDK:</span> <span className="text-white font-semibold">{trace.sdkVersion}</span>

@@ -8,7 +8,7 @@ import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview } from '@/features/metrics/hooks/useMetrics';
 import { logsService } from '@/features/logs/api/logs.service';
 import { analyticsService } from '@/features/analytics/api/analytics.service';
-import { insightsService, InsightItem } from '../api/insights.service';
+import { insightsService, mergeLiveInsight } from '../api/insights.service';
 
 interface LivePulsePayload {
   rps: number;
@@ -34,8 +34,9 @@ export function useLiveTraffic() {
     queryFn: () =>
       logsService.list({
         projectId: projectId!,
+        statusClass: 'error',
         page: 1,
-        limit: 40,
+        limit: 30,
         from: range.from,
         to: range.to,
       }),
@@ -75,26 +76,11 @@ export function useLiveTraffic() {
     };
   }, [projectId]);
 
-  const criticalLogs = (logsQuery.data?.logs ?? []).filter((log) => log.statusCode >= 400).slice(0, 24);
+  // The server filters to 4xx/5xx: filtering the newest N requests here missed older errors.
+  const criticalLogs = logsQuery.data?.logs ?? [];
+  const criticalTotal = logsQuery.data?.total ?? 0;
 
-  const serverInsights = insightsQuery.data ?? [];
-  const mergedInsights = (() => {
-    if (!pulse?.latestInsight) return serverInsights;
-
-    const liveInsight: InsightItem = {
-      id: -1,
-      projectId: projectId ?? 'unknown',
-      endpoint: pulse.latestInsight.endpoint,
-      severity: pulse.latestInsight.type === 'error_surge' ? 'critical' : 'warning',
-      type: pulse.latestInsight.type,
-      message: pulse.latestInsight.message,
-      metadata: {},
-      isRead: false,
-      createdAt: new Date(pulse.latestInsight.timestamp).toISOString(),
-    };
-
-    return [liveInsight, ...serverInsights].slice(0, 8);
-  })();
+  const mergedInsights = mergeLiveInsight(insightsQuery.data ?? [], pulse?.latestInsight ?? null, projectId ?? 'unknown');
 
   return {
     projectId,
@@ -106,6 +92,7 @@ export function useLiveTraffic() {
     pulse,
     isSocketConnected,
     criticalLogs,
+    criticalTotal,
     mergedInsights,
     geo: geoQuery.data ?? [],
   };

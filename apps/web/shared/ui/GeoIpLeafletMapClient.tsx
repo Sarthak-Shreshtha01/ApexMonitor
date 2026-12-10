@@ -13,6 +13,8 @@ type GeoIpLeafletMapClientProps = {
   loading?: boolean;
   compact?: boolean;
   title?: string;
+  tileUrl: string;
+  tileAttribution?: string;
 };
 
 const format = (value: number) => Intl.NumberFormat('en').format(value);
@@ -86,7 +88,9 @@ export function GeoIpLeafletMapClient({
   data,
   loading = false,
   compact = false,
-  title = 'Live IP Origin Map',
+  title = 'Page views by country',
+  tileUrl,
+  tileAttribution,
 }: GeoIpLeafletMapClientProps) {
   const byIso = useMemo(() => {
     return worldCountries.reduce<Record<string, { lat: number; lng: number }>>((acc, country) => {
@@ -165,16 +169,10 @@ export function GeoIpLeafletMapClient({
           boxZoom={false}
           keyboard={false}
           zoomControl={false}
-          attributionControl={false}
+          attributionControl={Boolean(tileAttribution)}
           className="h-full w-full geo-ip-map"
         >
-          <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png" subdomains={['a', 'b', 'c', 'd']} />
-
-          <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png"
-            subdomains={['a', 'b', 'c', 'd']}
-            opacity={0.22}
-          />
+          <TileLayer url={tileUrl} attribution={tileAttribution} />
 
           <MapViewport points={points} />
           <HeatOverlay points={points} maxViews={maxViews} />

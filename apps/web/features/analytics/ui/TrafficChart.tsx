@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatAxisTime } from '@/shared/format/metrics';
 import { formatDateTime } from '@/shared/format/dates';
 
 type TrafficPoint = {
@@ -46,7 +47,7 @@ export function TrafficChart({ points, timeframe }: TrafficChartProps) {
   const timeLabels = [0, 0.2, 0.4, 0.6, 0.8, 1].map((ratio) => {
     const idx = Math.min(points.length - 1, Math.max(0, Math.floor((points.length - 1) * ratio)));
     const point = points[idx];
-    return point ? new Date(point.bucket).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+    return point ? formatAxisTime(point.bucket, timeframe) : '';
   });
 
   return (

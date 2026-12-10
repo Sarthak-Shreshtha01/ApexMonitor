@@ -64,7 +64,7 @@ export function ReferrersMap({ referrers, geo }: ReferrersMapProps) {
       </div>
 
       <div className="mt-10 p-4 border border-[#242424] bg-[#0A0A0A] rounded-lg">
-        <GeoIpLeafletMap data={geo} title="Live Map Projection" />
+        <GeoIpLeafletMap data={geo} title="Page views by country" />
       </div>
     </div>
   );

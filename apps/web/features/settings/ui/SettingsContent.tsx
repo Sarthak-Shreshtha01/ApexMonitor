@@ -235,13 +235,13 @@ export function SettingsContent({
                   </div>
                 ) : currentProject ? (
                   <>
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                       <div className="space-y-1">
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</label>
-                        <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">{currentProject.name}</div>
+                        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</p>
+                        <p className="text-sm text-white">{currentProject.name}</p>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project ID</label>
+                        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project ID</p>
                         <div className="bg-black border border-dashed border-zinc-700 p-3 rounded flex items-center justify-between">
                           <code className="font-mono text-xs text-[#FF8C6B] break-all">{currentProject.id}</code>
                           <button
@@ -261,16 +261,14 @@ export function SettingsContent({
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Plan</label>
-                        <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white capitalize">
-                          {currentProject.plan}
-                        </div>
+                        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Plan</p>
+                        <p className="text-sm text-white capitalize">{currentProject.plan}</p>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Rate Limit</label>
-                        <div className="w-full bg-black border border-zinc-700 rounded p-3 text-sm text-white">
-                          {currentProject.rateLimitRpm.toLocaleString()} req/min
-                        </div>
+                        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Rate Limit</p>
+                        <p className="text-sm text-white">
+                          {currentProject.rateLimitRpm.toLocaleString('en-US')} requests/min ingest limit
+                        </p>
                       </div>
                     </div>
                   </>

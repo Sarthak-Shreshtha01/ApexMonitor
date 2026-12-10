@@ -14,3 +14,40 @@ export function formatRequestRate(perMinute: number): string {
 export function regionLabel(code: string | null | undefined): string {
   return !code || code === 'XX' ? 'Unknown' : code;
 }
+
+/**
+ * A latency in one consistent style: `0.4ms`, `76ms`, `352ms`, `1.00s`, `12.4s`.
+ * Whole milliseconds below a second (sub-ms precision is noise), seconds above.
+ */
+export function formatLatency(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 10) return `${Number(ms.toFixed(1))}ms`;
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 10_000) return `${(ms / 1000).toFixed(2)}s`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+/** A percentage with at most one decimal and no trailing zeros: `2.6%`, `0%`, `100%`. */
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  return `${oneDecimal(value)}%`;
+}
+
+/**
+ * `count` indexes spread evenly over a series of `length` points, always including the first
+ * and the last: axis labels for the whole chart, not just its start.
+ */
+export function axisLabelIndexes(length: number, count: number): number[] {
+  if (length <= 0 || count <= 0) return [];
+  if (length <= count) return Array.from({ length }, (_, i) => i);
+  if (count === 1) return [length - 1];
+  return Array.from({ length: count }, (_, i) => Math.round((i * (length - 1)) / (count - 1)));
+}
+
+/** Time of day for short ranges, day and time for a week. */
+export function formatAxisTime(value: string | number | Date, timeframe: string, locale?: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  if (timeframe === '7d') return d.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+}

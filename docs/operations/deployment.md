@@ -38,6 +38,9 @@ Optional server-side redirect for signed-out visitors: set `COOKIE_DOMAIN` to a 
 
 ### Optional settings
 
+Visitors-by-country map: by default the dashboard shows a ranked country list. To draw a map instead, set `MAP_TILE_URL` (a Leaflet URL template from a tile provider you have the rights to use, with its key if it needs one) and `MAP_TILE_ATTRIBUTION`, then rebuild `web`.
+
+
 OAuth (`GOOGLE_*`, `GITHUB_*`), billing (`PHONEPE_*`) and other optional variables from [configuration.md](../reference/configuration.md) are not in the compose file, because empty values would fail validation. Add the ones you use in a `docker-compose.override.yml` next to it:
 
 ```yaml

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { formatLatency } from '@/shared/format/metrics';
+import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { connectProjectSocket } from '@/shared/realtime/projectSocket';
@@ -13,6 +15,7 @@ import { formatDateTime } from '@/shared/format/dates';
 const PAGE_SIZE = 20;
 
 export function TracesExplorer() {
+  const activeProject = useActiveProject();
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const timeframe = useDashboardStore((state) => state.timeframe);
   const [page, setPage] = useState(1);
@@ -67,7 +70,7 @@ export function TracesExplorer() {
         <div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">Trace Explorer</h1>
           <p className="text-sm text-secondary mt-1">
-            {activeProjectId ? `Trace timeline for ${activeProjectId}` : 'Select a project to view traces.'}
+            {activeProject ? `Requests in ${activeProject.name}, with their timing.` : 'Select a project to view traces.'}
           </p>
         </div>
         <div className="bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-3 w-fit">
@@ -78,7 +81,7 @@ export function TracesExplorer() {
 
       <form
         onSubmit={onApply}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_1fr_auto] gap-3 bg-surface-container p-3 rounded-xl border border-outline-variant/20"
+        className="grid grid-cols-1 sm:grid-cols-[auto_1fr_auto] gap-3 bg-surface-container p-3 rounded-xl border border-outline-variant/20"
       >
         <select
           aria-label="Status"
@@ -98,8 +101,9 @@ export function TracesExplorer() {
         <input
           value={searchDraft}
           onChange={(e) => setSearchDraft(e.target.value)}
-          placeholder="Search trace id, endpoint, IP"
-          className="min-w-0 bg-surface-container-high border border-outline-variant/20 rounded-lg px-3 py-2 text-xs text-white sm:col-span-2 xl:col-span-1"
+          placeholder="Search by request ID or endpoint"
+          aria-label="Search requests"
+          className="min-w-0 bg-surface-container-high border border-outline-variant/20 rounded-lg px-3 py-2 text-xs text-white"
         />
         <button type="submit" className="bg-primary text-on-primary px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider">
           Search
@@ -137,7 +141,7 @@ export function TracesExplorer() {
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-secondary mb-1">Status / Latency</p>
                     <p className="text-secondary">
-                      {trace.statusCode} • {trace.latencyMs}ms
+                      {trace.statusCode} • {formatLatency(trace.latencyMs)}
                     </p>
                   </div>
                   <div>
@@ -193,7 +197,7 @@ export function TracesExplorer() {
                   <td className="px-5 py-4 text-xs text-white">{trace.endpoint}</td>
                   <td className="px-5 py-4 text-xs text-secondary">{trace.method}</td>
                   <td className="px-5 py-4 text-xs text-secondary">{trace.statusCode}</td>
-                  <td className="px-5 py-4 text-xs text-secondary">{trace.latencyMs}ms</td>
+                  <td className="px-5 py-4 text-xs text-secondary">{formatLatency(trace.latencyMs)}</td>
                   <td className="px-5 py-4 text-xs text-secondary">{formatDateTime(trace.timestamp)}</td>
                   <td className="px-5 py-4 text-right">
                     <Link href={ROUTES.dashboard.traceDetail(trace.traceId)} className="text-xs font-bold text-primary hover:underline">

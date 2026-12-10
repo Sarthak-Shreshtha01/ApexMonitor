@@ -82,7 +82,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
-                placeholder="dev@apexMonitor.tech"
+                placeholder="you@company.com"
               />
             </div>
           </div>
@@ -132,18 +132,6 @@ export default function LoginPage() {
             </Link>
           </p>
         </footer>
-      </div>
-
-      {/* Terminal-style meta info */}
-      <div className="mt-10 sm:mt-12 hidden sm:flex justify-between items-center opacity-40 px-2">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <div className="w-1.5 h-1.5 rounded-full bg-secondary"></div>
-            <span className="text-[10px] uppercase tracking-tighter text-on-surface">System Online</span>
-          </div>
-          <span className="text-[10px] uppercase tracking-tighter text-on-surface">V2.4.0-Stable</span>
-        </div>
-        <div className="text-[10px] uppercase tracking-tighter text-on-surface">SSL Secured: 256-bit</div>
       </div>
     </main>
   );

@@ -6,7 +6,7 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ---
 
@@ -30,8 +30,10 @@ _All done (see Done)._
 
 ## Later: cleanup (P3)
 
-4. [ ] **Terms/Privacy pages and map tiles:** needs your text and a tile-provider choice. (KI-51)
-5. [ ] **Server unit coverage to 80 % lines** (78.6 % on 2026-12-10), then raise the thresholds in `apps/server/vitest.config.ts`.
+4. [ ] **Trust client IP/country headers only behind a configured proxy** for browser analytics. (KI-54)
+5. [ ] **Rename a project** (owners): there is no API for it; Settings shows the name read-only.
+6. [ ] **Terms/Privacy pages:** need your text. (KI-51)
+7. [ ] **Server unit coverage to 80 % lines** (78.6 % on 2026-12-10), then raise the thresholds in `apps/server/vitest.config.ts`.
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -51,6 +53,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-11: Dashboard review with a seeded demo (`npm run dev:seed`), every page at desktop and phone width. Fixed: Live Traffic showed a 0.00% error rate next to "60 errors" (last-minute rate under a timeframe label) and an empty error stream (it filtered the newest 40 requests in the browser; the logs API now takes `statusClass=error`); the same anomaly listed twice; Overview's 24-hour chart labelled with its first five buckets; Web Analytics counting web vitals as sessions and summing per-page unique counts (sessions outnumbered page views; now merged HyperLogLogs per window, from page views only) and averaging vitals without weighting; anomaly detection missing a spike whose batch crossed a minute boundary; copying a key copied the masked text; Carto tiles showing "API KEY REQUIRED" (country list by default, optional tile provider); Insights widening the page on phones. Also: one latency/percent format everywhere, project names instead of raw IDs, made-up status chrome removed (login footer, "Ops OS v3.8.1", fake Live badges), neutral HTTP method colours, read-only settings no longer look editable, clearer key page copy. New e2e checks for the error stream and phone layouts
 - [x] 2026-12-10: Formatting and coverage gates: Prettier for TS/JS/CSS (one repo-wide reformat, CI `format:check`, commit in `.git-blame-ignore-revs`); server coverage thresholds as a ratchet at the current baseline (78/85/76/78 %); 80 % lines remains the target
 - [x] 2026-12-10: Postgres row-level security (ADR-0002 item 6, migration 0013): authenticated requests query as `apexmonitor_tenant` with their projects in transaction-local settings; policies on every tenant table, the `hourly_apdex` view switched to `security_invoker` (it bypassed policies). Cross-tenant leak test covers every table with a `project_id` (reads, updates, deletes, inserts, explicit transactions) and fails for a table without a policy. Falls back to app-level checks, with a warning, where the role can't be created
 - [x] 2026-12-10: Transactional outbox (ADR-0006): an alert transition commits its event and its notifications (`outbox` rows) in one statement; `OutboxRelay` in every replica delivers them at least once (SKIP LOCKED claims with a lease, backoff retries for ~3 h, failed rows kept with their error). Webhooks carry `eventId` and `X-ApexMonitor-Event-Id` for dedupe. Migration 0012

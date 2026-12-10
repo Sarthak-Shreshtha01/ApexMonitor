@@ -3,16 +3,16 @@
 import { useMemo, useState } from 'react';
 import type { OverviewMetricsResponse } from '@/features/metrics/api/metrics.service';
 import { formatDateTime } from '@/shared/format/dates';
+import { formatLatency, formatPercent } from '@/shared/format/metrics';
 
 interface LiveThroughputCardProps {
   summary: OverviewMetricsResponse['summary'] | undefined;
   series: OverviewMetricsResponse['series'];
   liveRps?: number;
-  liveErrorRate?: number;
-  isSocketConnected: boolean;
+  timeframe: string;
 }
 
-export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, isSocketConnected }: LiveThroughputCardProps) {
+export function LiveThroughputCard({ summary, series, liveRps, timeframe }: LiveThroughputCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const chart = useMemo(() => {
@@ -59,8 +59,8 @@ export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, is
 
   // Requests per minute: the live rate when connected, else the timeframe average (KI-49).
   const requestsPerMinute = liveRps !== undefined ? liveRps * 60 : (summary?.requestsPerMinute ?? 0);
-  const avgLatency = summary?.avgLatency ?? 0;
-  const errorRate = liveErrorRate ?? summary?.errorRate ?? 0;
+  // Every tile but throughput covers the selected timeframe. The live pulse's error rate is
+  // for the last minute only, so it read 0.00% next to "60 errors" in a quiet minute.
   const totalRequests = summary?.totalRequests ?? 0;
 
   return (
@@ -69,49 +69,43 @@ export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, is
         <StatTile
           title="Throughput"
           value={requestsPerMinute.toLocaleString('en-US', { maximumFractionDigits: 1 })}
-          unit="REQ/MIN"
-          delta={isSocketConnected ? 'LIVE' : 'POLL'}
-          accent="text-primary"
+          unit="req/min"
+          note={liveRps !== undefined ? 'last minute' : `${timeframe} average`}
         />
         <StatTile
-          title="Avg Latency"
-          value={avgLatency.toFixed(1)}
-          unit="MS"
-          delta={`${summary?.p99Latency ?? 0} P99`}
-          accent="text-tertiary"
+          title="Avg latency"
+          value={summary ? formatLatency(summary.avgLatency) : '—'}
+          note={summary ? `p99 ${formatLatency(summary.p99Latency)}` : ''}
         />
         <StatTile
-          title="Error Rate"
-          value={errorRate.toFixed(2)}
-          unit="%"
-          delta={`${summary?.totalErrors ?? 0} ERR`}
-          accent="text-tertiary"
+          title="Error rate"
+          value={summary ? formatPercent(summary.errorRate) : '—'}
+          note={`${(summary?.totalErrors ?? 0).toLocaleString('en-US')} errors`}
         />
-        <StatTile title="Requests" value={totalRequests.toLocaleString('en-US')} unit="REQ" delta="IN TIMEFRAME" accent="text-white" />
+        <StatTile title="Requests" value={totalRequests.toLocaleString('en-US')} note={`last ${timeframe}`} />
       </div>
 
       <div className="flex-1 bg-surface relative overflow-hidden flex flex-col">
         <div className="p-3 sm:p-4 border-b border-outline-variant flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-app">
           <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-            <span className="text-[10px] font-bold text-white uppercase tracking-widest">Unified Performance Monitor</span>
+            <h2 className="text-[10px] font-bold text-white uppercase tracking-widest">Traffic, last {timeframe}</h2>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-mono">
               <span className="flex items-center gap-1.5 text-primary">
-                <div className="w-2 h-0.5 bg-primary"></div> VELOCITY
+                <div className="w-2 h-0.5 bg-primary"></div> REQUESTS
               </span>
               <span className="flex items-center gap-1.5 text-primary-foreground">
-                <div className="w-2 h-0.5 bg-primary-foreground"></div> LATENCY
+                <div className="w-2 h-0.5 bg-primary-foreground"></div> AVG LATENCY
               </span>
               <span className="flex items-center gap-1.5 text-tertiary">
                 <div className="w-2 h-0.5 bg-tertiary"></div> ERROR RATE
               </span>
             </div>
           </div>
-          <span className="text-[9px] font-mono text-secondary uppercase">T-{series.length * 5}s window</span>
         </div>
 
         <div className="flex-1 relative p-4 grid-blueprint overflow-hidden" onMouseLeave={() => setHoveredIndex(null)}>
           {chart.points.length === 0 ? (
-            <div className="h-full w-full grid place-items-center text-secondary text-sm">No live chart points available.</div>
+            <div className="h-full w-full grid place-items-center text-secondary text-sm">No requests in the last {timeframe}.</div>
           ) : (
             <>
               <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 400">
@@ -154,8 +148,9 @@ export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, is
                     style={{ left: `calc(${tooltipLeftPercent}% - 48px)` }}
                   >
                     <div className="text-primary">REQ: {activePoint.requestCount}</div>
-                    <div className="text-primary-foreground">LAT: {activePoint.avgLatency.toFixed(1)}ms</div>
-                    <div className="text-tertiary">ERR: {activePoint.errorRatio.toFixed(2)}%</div>
+                    <div className="text-primary-foreground">LAT: {formatLatency(activePoint.avgLatency)}</div>
+                    <div className="text-secondary">{formatDateTime(activePoint.bucket)}</div>
+                    <div className="text-tertiary">ERR: {formatPercent(activePoint.errorRatio)}</div>
                   </div>
                 </>
               ) : null}
@@ -181,15 +176,15 @@ export function LiveThroughputCard({ summary, series, liveRps, liveErrorRate, is
   );
 }
 
-function StatTile({ title, value, unit, delta, accent }: { title: string; value: string; unit: string; delta: string; accent: string }) {
+function StatTile({ title, value, unit, note }: { title: string; value: string; unit?: string; note: string }) {
   return (
-    <div className="p-3 sm:p-4 border-r border-outline-variant flex flex-col relative overflow-hidden min-w-0">
-      <span className="text-[9px] font-bold text-secondary uppercase tracking-widest mb-1">{title}</span>
-      <div className="flex items-baseline gap-2 z-10">
+    <div className="p-3 sm:p-4 border-r border-outline-variant flex flex-col min-w-0">
+      <span className="text-[10px] font-bold text-secondary uppercase tracking-widest mb-1">{title}</span>
+      <div className="flex items-baseline gap-2">
         <span className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tighter">{value}</span>
-        <span className={`text-[10px] font-mono ${accent}`}>{unit}</span>
+        {unit ? <span className="text-[11px] font-mono text-secondary">{unit}</span> : null}
       </div>
-      <span className={`absolute top-3 right-3 text-[9px] font-mono ${accent}`}>{delta}</span>
+      <span className="text-[11px] font-mono text-secondary mt-1">{note}</span>
     </div>
   );
 }

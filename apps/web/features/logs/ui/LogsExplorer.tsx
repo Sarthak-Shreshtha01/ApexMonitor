@@ -1,6 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { formatLatency } from '@/shared/format/metrics';
+import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Search } from 'lucide-react';
 import Link from 'next/link';
@@ -28,6 +30,7 @@ const EMPTY_FILTERS: DraftFilters = {
 };
 
 export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string }) {
+  const activeProject = useActiveProject();
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const timeframe = useDashboardStore((state) => state.timeframe);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -86,7 +89,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         <div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-1">Logs Explorer</h2>
           <p className="text-on-surface-variant text-sm font-medium">
-            {activeProjectId ? `Monitoring project ${activeProjectId}` : 'Select a project to view logs.'}
+            {activeProject ? `Every request in ${activeProject.name}, newest first.` : 'Select a project to view logs.'}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full md:w-auto">
@@ -96,7 +99,9 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
           </div>
           <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant/10 min-w-0">
             <p className="text-[10px] uppercase tracking-widest text-secondary font-bold mb-1">Avg Latency</p>
-            <p className="text-2xl font-semibold text-secondary tracking-tight">{logsQuery.data?.summary.avgLatency ?? 0}ms</p>
+            <p className="text-2xl font-semibold text-secondary tracking-tight">
+              {logsQuery.data ? formatLatency(logsQuery.data.summary.avgLatency) : '—'}
+            </p>
           </div>
         </div>
       </div>
@@ -145,8 +150,8 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             aria-label="Endpoint"
             value={draft.endpoint}
             onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
-            placeholder="/api/v1/users"
-            className="bg-transparent border-none p-0 text-primary focus:ring-0 text-xs font-bold outline-none w-full"
+            placeholder="e.g. /api/users"
+            className="bg-transparent border-none p-0 text-on-surface placeholder:text-outline focus:ring-0 text-xs font-bold outline-none w-full"
           />
         </div>
 
@@ -270,7 +275,8 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
         ? 'bg-tertiary/10 text-tertiary border-tertiary/20'
         : 'bg-secondary/10 text-secondary border-secondary/20';
 
-  const methodTone = log.method === 'GET' ? 'text-secondary' : log.method === 'POST' ? 'text-primary' : 'text-primary-foreground';
+  // Red is for errors only; methods stay neutral.
+  const methodTone = log.method === 'GET' ? 'text-secondary' : 'text-on-surface';
 
   const formattedTime = formatDateTime(log.timestamp);
 
@@ -282,9 +288,22 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
         </td>
         <td className={`px-6 py-4 font-mono text-xs ${methodTone}`}>{log.method}</td>
         <td className="px-6 py-4 font-mono text-xs text-on-surface truncate max-w-xs">{log.endpoint}</td>
-        <td className="px-6 py-4 text-xs font-medium text-secondary">{log.latencyMs}ms</td>
+        <td className="px-6 py-4 text-xs font-medium text-secondary">{formatLatency(log.latencyMs)}</td>
         <td className="px-6 py-4 text-xs text-secondary">{formattedTime}</td>
-        <td className="px-6 py-4 text-right text-xs text-primary">{expanded ? 'Hide' : 'Details'}</td>
+        <td className="px-6 py-4 text-right text-xs">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggle();
+            }}
+            aria-expanded={expanded}
+            aria-label={`${expanded ? 'Hide' : 'Show'} details for ${log.method} ${log.endpoint}`}
+            className="text-primary hover:underline"
+          >
+            {expanded ? 'Hide' : 'Details'}
+          </button>
+        </td>
       </tr>
       {expanded ? (
         <tr className="bg-surface-container-high/30">
@@ -297,7 +316,7 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
                     <span className="text-primary">{log.reqId}</span>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] uppercase text-muted font-bold">IP Address</span>
+                    <span className="text-[10px] uppercase text-muted font-bold">Client (hashed IP)</span>
                     <span className="text-secondary">{log.ip}</span>
                   </div>
                 </div>

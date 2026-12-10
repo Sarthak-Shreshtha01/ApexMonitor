@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatDate, formatDateTime } from '@/shared/format/dates';
 import { AlertTriangle, Copy, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -132,7 +133,7 @@ export function ApiKeysSection() {
         <div className="min-w-0">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">API Keys</h1>
           <p className="text-secondary max-w-xl text-sm">
-            Manage access keys for your project nodes and services. Key rotation is recommended every 90 days.
+            Keys your backend services use to send requests to ApexMonitor. Replace a key if it may have leaked.
           </p>
         </div>
         <button
@@ -140,22 +141,20 @@ export function ApiKeysSection() {
             createProjectMutation.reset();
             setProjectDialogOpen(true);
           }}
-          className="bg-primary hover:bg-[#ff6a1a] text-on-primary px-6 py-2.5 rounded-md font-semibold flex items-center gap-2 transition-colors"
+          className="border border-outline-variant hover:bg-surface-container-high text-white px-4 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-colors"
           type="button"
         >
           <Plus className="w-4 h-4" />
-          New Project
+          New project
         </button>
       </div>
 
-      <div className="bg-error/10 border border-error/30 rounded-md p-4 flex gap-4 items-center">
-        <AlertTriangle className="text-error w-5 h-5" />
-        <div>
-          <span className="text-error font-bold uppercase text-[10px] tracking-widest block mb-0.5">Security Protocol Critical</span>
-          <p className="text-sm text-primary-foreground">
-            Never share your API keys or expose them in client-side code. Store secrets in server-side environment variables only.
-          </p>
-        </div>
+      <div className="bg-surface-container border border-outline-variant rounded-md p-4 flex gap-3 items-start">
+        <AlertTriangle className="text-tertiary w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+        <p className="text-sm text-primary-foreground">
+          Ingest keys are secrets: keep them in your server&apos;s environment, never in browser code. A key is shown only once, when you
+          create it. For websites, use a browser key below.
+        </p>
       </div>
 
       <div className="space-y-10">
@@ -212,9 +211,6 @@ export function ApiKeysSection() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <span className="font-semibold text-white block wrap-break-word">{key.label}</span>
-                            <span className="text-[10px] text-secondary font-mono block mt-1">
-                              ID: {key.id}-{key.projectId.slice(0, 4)}
-                            </span>
                           </div>
                           <button
                             onClick={() => revokeKeyMutation.mutate({ keyId: key.id, projectId: key.projectId })}
@@ -233,38 +229,43 @@ export function ApiKeysSection() {
                             <code className="font-mono text-[11px] text-primary-foreground break-all min-w-0 flex-1">
                               {isVisible ? plaintextMap[key.id] : masked}
                             </code>
-                            <button
-                              onClick={() => setShowPlaintextFor(isVisible ? null : key.id)}
-                              className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors shrink-0"
-                              type="button"
-                              title={canReveal ? 'Toggle visibility' : 'Key plaintext is only available right after generation'}
-                              aria-label={isVisible ? 'Hide key' : 'Show key'}
-                            >
-                              {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                            <button
-                              onClick={async () => {
-                                const valueToCopy = canReveal ? plaintextMap[key.id] : masked;
-                                await navigator.clipboard.writeText(valueToCopy);
-                              }}
-                              className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors shrink-0"
-                              type="button"
-                              title="Copy key"
-                              aria-label="Copy key"
-                            >
-                              <Copy className="w-4 h-4" />
-                            </button>
+                            {canReveal ? (
+                              <>
+                                <button
+                                  onClick={() => setShowPlaintextFor(isVisible ? null : key.id)}
+                                  className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors shrink-0"
+                                  type="button"
+                                  title="Show or hide the key"
+                                  aria-label={isVisible ? 'Hide key' : 'Show key'}
+                                >
+                                  {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    await navigator.clipboard.writeText(plaintextMap[key.id]);
+                                  }}
+                                  className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors shrink-0"
+                                  type="button"
+                                  title="Copy key"
+                                  aria-label="Copy key"
+                                >
+                                  <Copy className="w-4 h-4" />
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-secondary">Shown only when created</span>
+                            )}
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 text-xs font-mono text-secondary">
                           <div>
                             <div className="text-[10px] uppercase tracking-widest mb-1">Created</div>
-                            <div>{new Date(key.createdAt).toISOString().slice(0, 10)}</div>
+                            <div>{formatDate(key.createdAt)}</div>
                           </div>
                           <div>
                             <div className="text-[10px] uppercase tracking-widest mb-1">Last Used</div>
-                            <div>{key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().slice(0, 10) : 'Never'}</div>
+                            <div>{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}</div>
                           </div>
                         </div>
                       </div>
@@ -272,41 +273,41 @@ export function ApiKeysSection() {
                       <div className="hidden md:grid grid-cols-12 items-center">
                         <div className="col-span-3">
                           <span className="font-semibold text-white block">{key.label}</span>
-                          <span className="text-[10px] text-secondary font-mono">
-                            ID: {key.id}-{key.projectId.slice(0, 4)}
-                          </span>
                         </div>
                         <div className="col-span-4 flex items-center gap-3">
                           <code className="font-mono text-sm text-primary-foreground bg-app px-3 py-1.5 rounded border border-outline-variant">
                             {isVisible ? plaintextMap[key.id] : masked}
                           </code>
-                          <button
-                            onClick={() => setShowPlaintextFor(isVisible ? null : key.id)}
-                            className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors"
-                            type="button"
-                            title={canReveal ? 'Toggle visibility' : 'Key plaintext is only available right after generation'}
-                            aria-label={isVisible ? 'Hide key' : 'Show key'}
-                          >
-                            {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                          <button
-                            onClick={async () => {
-                              const valueToCopy = canReveal ? plaintextMap[key.id] : masked;
-                              await navigator.clipboard.writeText(valueToCopy);
-                            }}
-                            className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors"
-                            type="button"
-                            title="Copy key"
-                            aria-label="Copy key"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </button>
+                          {canReveal ? (
+                            <>
+                              <button
+                                onClick={() => setShowPlaintextFor(isVisible ? null : key.id)}
+                                className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors"
+                                type="button"
+                                title="Show or hide the key"
+                                aria-label={isVisible ? 'Hide key' : 'Show key'}
+                              >
+                                {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  await navigator.clipboard.writeText(plaintextMap[key.id]);
+                                }}
+                                className="p-1.5 hover:bg-surface-container-high rounded text-secondary hover:text-primary transition-colors"
+                                type="button"
+                                title="Copy key"
+                                aria-label="Copy key"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-[10px] text-secondary">Shown only when created</span>
+                          )}
                         </div>
+                        <div className="col-span-2 font-mono text-xs text-secondary">{formatDate(key.createdAt)}</div>
                         <div className="col-span-2 font-mono text-xs text-secondary">
-                          {new Date(key.createdAt).toISOString().slice(0, 10)}
-                        </div>
-                        <div className="col-span-2 font-mono text-xs text-secondary">
-                          {key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().slice(0, 10) : 'Never'}
+                          {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}
                         </div>
                         <div className="col-span-1 text-right">
                           <button

@@ -1,7 +1,8 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { ENDPOINTS } from '@/shared/api/endpoints';
 
-export type StatusClass = '2xx' | '3xx' | '4xx' | '5xx';
+/** `error` = any status >= 400. */
+export type StatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'error';
 
 export interface LogsQuery {
   projectId: string;

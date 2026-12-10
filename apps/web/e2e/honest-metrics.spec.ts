@@ -43,7 +43,7 @@ test('with traffic, the overview shows request share per SDK version', async ({ 
     await page.reload();
     await expect(versions.getByText('1.0.0')).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 45_000 });
-  await expect(versions.getByText('2 req · 50.00% err')).toBeVisible();
+  await expect(versions.getByText('2 req · 50% errors')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Status Breakdown' }).getByText('No requests in this timeframe.')).toHaveCount(0);
 
   // KI-44: the distribution uses the server's merged percentiles, so its P99 matches the P99 card.
@@ -84,6 +84,7 @@ test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regi
   await expect(apdex).toContainText('0.75');
   await expect(apdex).toContainText('Needs attention');
 
-  await expect(page.getByText('Unknown', { exact: true })).toBeVisible();
+  // API requests aren't geolocated: say so instead of one "Unknown" (or raw XX) bar.
+  await expect(page.getByText(/No locations yet\. API requests are not geolocated/)).toBeVisible();
   await expect(page.getByText('XX', { exact: true })).toHaveCount(0);
 });

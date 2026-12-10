@@ -93,7 +93,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
                 setThreshold(DEFAULT_THRESHOLD[next]);
               }}
             >
-              <option value="error_rate_high">Error rate (status ≥ 400)</option>
+              <option value="error_rate_high">Error rate (4xx/5xx)</option>
               <option value="latency_p99_high">p99 latency</option>
             </select>
           </div>
@@ -136,9 +136,13 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               id="alert-endpoint"
               className={`${field} font-mono`}
               value={endpointFilter}
-              placeholder="/orders/:id — all endpoints if empty"
+              placeholder="/orders/:id"
+              aria-describedby="alert-endpoint-help"
               onChange={(e) => setEndpointFilter(e.target.value)}
             />
+            <p id="alert-endpoint-help" className="text-[11px] text-secondary">
+              Leave empty to watch all endpoints.
+            </p>
           </div>
           <div className="space-y-2">
             <label htmlFor="alert-webhook" className={`${label} flex items-center gap-1`}>
@@ -149,7 +153,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               type="url"
               className={`${field} font-mono`}
               value={notifyWebhook}
-              placeholder="https://hooks.slack.com/services/…"
+              placeholder="https://hooks.example.com/…"
               onChange={(e) => setNotifyWebhook(e.target.value)}
             />
           </div>

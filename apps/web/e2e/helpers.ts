@@ -21,7 +21,7 @@ export async function registerViaUi(page: Page, email = uniqueEmail()): Promise<
 }
 
 export async function loginViaUi(page: Page, email: string): Promise<void> {
-  await page.getByPlaceholder('dev@apexMonitor.tech').fill(email);
+  await page.getByLabel('Email Address').fill(email);
   await page.getByPlaceholder('••••••••').fill(PASSWORD);
   await page.getByRole('button', { name: /sign in|log in/i }).click();
 }

@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { formatLatency } from '@/shared/format/metrics';
+import { formatDateTime } from '@/shared/format/dates';
 import { useQuery } from '@tanstack/react-query';
 import { insightsService, type InsightItem } from '@/features/traffic/api/insights.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { logsSearchUrl } from '@/shared/routes/routes';
 
-const ms = (value: unknown): string => (typeof value === 'number' ? `${value.toLocaleString('en-US')} ms` : '—');
+const ms = (value: unknown): string => (typeof value === 'number' ? formatLatency(value) : '—');
 
 function change(insight: InsightItem): string {
   const { currentP99, baselineP99 } = insight.metadata as { currentP99?: number; baselineP99?: number };
@@ -15,7 +17,7 @@ function change(insight: InsightItem): string {
   return `${(currentP99 / baselineP99).toFixed(1)}×`;
 }
 
-const when = (iso: string): string => new Date(iso).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+const when = (iso: string): string => formatDateTime(iso);
 
 /** Anomalies the server's detector recorded for the active project (`GET /api/v1/insights`). */
 export function InsightsExplorer() {
@@ -29,7 +31,7 @@ export function InsightsExplorer() {
   const insights = insightsQuery.data ?? [];
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 min-w-0 w-full">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-white">Insights</h1>
         <p className="mt-1 text-sm text-secondary max-w-3xl">
@@ -38,7 +40,10 @@ export function InsightsExplorer() {
         </p>
       </div>
 
-      <section aria-labelledby="insights-heading" className="rounded-lg border border-outline-variant bg-surface-container-low">
+      <section
+        aria-labelledby="insights-heading"
+        className="min-w-0 max-w-full rounded-lg border border-outline-variant bg-surface-container-low"
+      >
         <h2 id="insights-heading" className="sr-only">
           Detected anomalies
         </h2>
@@ -47,7 +52,8 @@ export function InsightsExplorer() {
             {apiErrorMessage(insightsQuery.error, 'Could not load insights.')}
           </p>
         ) : null}
-        <div className="overflow-x-auto">
+        {/* relative: the sr-only header label is absolutely positioned and widened the page. */}
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="text-[10px] uppercase tracking-widest text-secondary">
               <tr>

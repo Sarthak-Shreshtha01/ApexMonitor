@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react';
 import { keysService } from '@/features/keys/api/keys.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { apiErrorMessage } from '@/shared/api/errors';
+import { formatDateTime } from '@/shared/format/dates';
 
 /** The snippet a site owner pastes into their app. */
 export function browserSdkSnippet(apiUrl: string, rumKey: string): string {
@@ -86,7 +87,7 @@ export function RumKeysSection() {
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-3 items-end">
+      <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-3 items-start">
         <div>
           <label htmlFor="rum-key-label" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">
             Label
@@ -95,6 +96,7 @@ export function RumKeysSection() {
             id="rum-key-label"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. Marketing site"
             className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-white"
           />
         </div>
@@ -106,6 +108,7 @@ export function RumKeysSection() {
             id="rum-key-origins"
             value={origins}
             onChange={(e) => setOrigins(e.target.value)}
+            placeholder="https://shop.example.com"
             aria-describedby="rum-key-origins-help"
             className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-white font-mono"
           />
@@ -116,7 +119,7 @@ export function RumKeysSection() {
         <button
           type="submit"
           disabled={createMutation.isPending}
-          className="md:mb-5 px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-60"
+          className="md:mt-[1.1rem] px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-60"
         >
           {createMutation.isPending ? 'Generating…' : 'Generate browser key'}
         </button>
@@ -146,7 +149,7 @@ export function RumKeysSection() {
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border border-outline-variant">
+      <div className="relative overflow-x-auto rounded-lg border border-outline-variant">
         <table className="w-full text-left text-xs">
           <thead className="text-[10px] uppercase tracking-widest text-secondary">
             <tr>
@@ -165,11 +168,9 @@ export function RumKeysSection() {
                 <td className="p-3 text-white">{key.label}</td>
                 <td className="p-3 font-mono text-secondary">{key.keyPrefix}…</td>
                 <td className="p-3 font-mono text-secondary">
-                  {key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : 'Any site'}
+                  {key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : <span className="text-tertiary">Any site</span>}
                 </td>
-                <td className="p-3 text-secondary">
-                  {key.lastUsedAt ? new Date(key.lastUsedAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'Never'}
-                </td>
+                <td className="p-3 text-secondary">{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}</td>
                 <td className="p-3 text-right">
                   <button
                     type="button"

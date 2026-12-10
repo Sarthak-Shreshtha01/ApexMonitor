@@ -5,11 +5,13 @@ import { Gauge, RefreshCcw } from 'lucide-react';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
-import { formatRequestRate, regionLabel } from '@/shared/format/metrics';
+import { axisLabelIndexes, formatAxisTime, formatLatency, formatPercent, formatRequestRate, regionLabel } from '@/shared/format/metrics';
+import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { OnboardingCard } from './OnboardingCard';
 import { formatDateTime } from '@/shared/format/dates';
 
 export function OverviewExplorer() {
+  const activeProject = useActiveProject();
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const timeframe = useDashboardStore((state) => state.timeframe);
   const overviewQuery = useMetricsOverview(activeProjectId, timeframe);
@@ -80,7 +82,8 @@ export function OverviewExplorer() {
     return { ok, client, server, redirect };
   }, [operationsQuery.data?.statusBreakdown]);
 
-  const topRegions = operationsQuery.data?.regions ?? [];
+  // API requests carry no location until GeoIP lookup exists; a lone "Unknown" bar says nothing.
+  const topRegions = (operationsQuery.data?.regions ?? []).filter((region) => regionLabel(region.region) !== 'Unknown');
   const sdkVersions = operationsQuery.data?.sdkVersions ?? [];
   const statusTotal = operationsQuery.data?.totals.requests ?? 0;
 
@@ -100,7 +103,7 @@ export function OverviewExplorer() {
         <div>
           <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white uppercase">Overview</h2>
           <p className="text-xs text-secondary font-mono">
-            Project {activeProjectId} · Timeframe {timeframe}
+            {activeProject?.name ?? 'No project'} · last {timeframe}
           </p>
         </div>
         <button
@@ -139,8 +142,18 @@ export function OverviewExplorer() {
               sub={formatRequestRate(summary.requestsPerMinute)}
               accent="orange"
             />
-            <MetricCard title="Error Rate" value={`${summary.errorRate}%`} sub={`${summary.totalErrors} total errors`} accent="amber" />
-            <MetricCard title="P99 Latency" value={`${summary.p99Latency}ms`} sub={`avg ${summary.avgLatency}ms`} accent="orange" />
+            <MetricCard
+              title="Error Rate"
+              value={formatPercent(summary.errorRate)}
+              sub={`${summary.totalErrors.toLocaleString('en-US')} errors`}
+              accent="amber"
+            />
+            <MetricCard
+              title="P99 Latency"
+              value={formatLatency(summary.p99Latency)}
+              sub={`avg ${formatLatency(summary.avgLatency)}`}
+              accent="orange"
+            />
             <MetricCard
               title="Apdex"
               value={summary.totalRequests > 0 ? summary.apdex.toFixed(2) : '—'}
@@ -219,8 +232,8 @@ export function OverviewExplorer() {
                         style={{ left: `calc(${overviewTooltipLeftPercent}% - 56px)` }}
                       >
                         <div className="font-mono text-primary">Requests: {formatCount(displayedPoint.requestCount)}</div>
-                        <div className="font-mono text-tertiary">Err: {displayedPoint.errorRatio.toFixed(2)}%</div>
-                        <div className="font-mono text-secondary">{new Date(displayedPoint.bucket).toLocaleTimeString()}</div>
+                        <div className="font-mono text-tertiary">Err: {formatPercent(displayedPoint.errorRatio)}</div>
+                        <div className="font-mono text-secondary">{formatDateTime(displayedPoint.bucket)}</div>
                       </div>
                     </>
                   ) : null}
@@ -251,13 +264,11 @@ export function OverviewExplorer() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-5 mt-4 gap-2 text-[10px] font-mono text-muted uppercase">
-              {chartModel.points.slice(0, 5).map((point, idx, arr) => (
-                <span
-                  key={`label-${point.bucket}`}
-                  className={`${idx === 0 ? 'text-left' : idx === arr.length - 1 ? 'text-right' : 'text-center'} truncate`}
-                >
-                  {new Date(point.bucket).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {/* Labels spread over the whole series (they used to be its first five buckets). */}
+            <div className="flex justify-between mt-4 gap-2 text-[10px] font-mono text-muted">
+              {axisLabelIndexes(chartModel.points.length, 5).map((index) => (
+                <span key={`label-${chartModel.points[index].bucket}`} className="truncate">
+                  {formatAxisTime(chartModel.points[index].bucket, timeframe)}
                 </span>
               ))}
             </div>
@@ -297,9 +308,7 @@ export function OverviewExplorer() {
             <div className="bg-surface-container p-5 border border-outline-variant rounded-lg overflow-hidden">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Top Endpoints</h3>
-                <div className="flex items-center gap-1 text-[10px] text-secondary font-mono">
-                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span> Live
-                </div>
+                <span className="text-[10px] text-secondary font-mono">last {timeframe}</span>
               </div>
               <table className="w-full text-left border-separate border-spacing-y-2">
                 <thead>
@@ -311,9 +320,11 @@ export function OverviewExplorer() {
                 </thead>
                 <tbody className="text-[11px] font-mono">
                   {topEndpoints.slice(0, 6).map((row) => (
-                    <tr key={`${row.method}:${row.endpoint}`} className="hover:bg-surface-container-high transition-colors cursor-pointer">
+                    <tr key={`${row.method}:${row.endpoint}`} className="hover:bg-surface-container-high transition-colors">
                       <td className="py-2">
-                        <span className="px-2 py-1 rounded-sm bg-primary/20 text-primary border border-primary/20">{row.method}</span>
+                        <span className="px-2 py-1 rounded-sm bg-surface-container-high text-primary-foreground border border-outline-variant">
+                          {row.method}
+                        </span>
                       </td>
                       <td className="py-2 text-primary-foreground truncate max-w-45">{row.endpoint}</td>
                       <td className="py-2 text-right font-bold text-white">{formatCount(row.requests)}</td>
@@ -362,7 +373,7 @@ export function OverviewExplorer() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pb-10">
             <div className="md:col-span-8 bg-surface-container border border-outline-variant h-64 relative overflow-hidden rounded-lg p-5">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Global Ingress Distribution</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Requests by region</h3>
                 <span className="text-[10px] text-secondary font-mono">Top regions by requests</span>
               </div>
 
@@ -376,7 +387,7 @@ export function OverviewExplorer() {
                       <div className="flex justify-between items-center text-[10px] font-mono mb-1">
                         <span className="text-white">{regionLabel(region.region)}</span>
                         <span className="text-secondary">
-                          {formatCount(region.requests)} req · {region.errorRate.toFixed(2)}% err
+                          {formatCount(region.requests)} req · {formatPercent(region.errorRate)} errors
                         </span>
                       </div>
                       <div className="h-1.5 bg-app border border-outline-variant overflow-hidden">
@@ -388,7 +399,9 @@ export function OverviewExplorer() {
 
                 {topRegions.length === 0 ? (
                   <div className="h-40 grid place-items-center text-secondary text-sm">
-                    No regional ingress data for selected timeframe.
+                    <p className="max-w-sm text-center">
+                      No locations yet. API requests are not geolocated; browser page views by country are on Web Analytics.
+                    </p>
                   </div>
                 ) : null}
               </div>
@@ -412,7 +425,7 @@ export function OverviewExplorer() {
                   >
                     <span className="text-white">{item.version}</span>
                     <span className="text-secondary">
-                      {formatCount(item.requests)} req · {item.errorRate.toFixed(2)}% err
+                      {formatCount(item.requests)} req · {formatPercent(item.errorRate)} errors
                     </span>
                   </div>
                 ))}
@@ -449,7 +462,7 @@ function LatencyBar({ label, value, pct, tone }: { label: string; value: number;
     <div>
       <div className="flex justify-between items-center mb-1">
         <span className="text-[11px] font-mono text-secondary">{label}</span>
-        <span className="text-[12px] font-mono font-bold text-white">{value}ms</span>
+        <span className="text-[12px] font-mono font-bold text-white">{formatLatency(value)}</span>
       </div>
       <div className="w-full h-1 bg-surface-container-high rounded-full overflow-hidden">
         <div className={`h-full ${tone} transition-all duration-300`} style={{ width: `${pct}%` }} />

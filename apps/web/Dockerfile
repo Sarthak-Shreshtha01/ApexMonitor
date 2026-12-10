@@ -24,7 +24,10 @@ RUN npm ci --workspace=apps/web --no-audit --no-fund
 COPY apps/web apps/web
 ARG NEXT_PUBLIC_API_URL=http://localhost:3000
 ARG NEXT_PUBLIC_WS_URL=http://localhost:3000
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL}
+# Optional: a map tile provider for the visitors-by-country map (see docs/reference/configuration.md).
+ARG NEXT_PUBLIC_MAP_TILE_URL=
+ARG NEXT_PUBLIC_MAP_TILE_ATTRIBUTION=
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL} NEXT_PUBLIC_MAP_TILE_URL=${NEXT_PUBLIC_MAP_TILE_URL} NEXT_PUBLIC_MAP_TILE_ATTRIBUTION=${NEXT_PUBLIC_MAP_TILE_ATTRIBUTION}
 RUN npm run build --workspace=apps/web
 
 FROM ${NODE_IMAGE} AS runtime

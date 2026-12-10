@@ -7,12 +7,11 @@ import { formatDateTime } from '@/shared/format/dates';
 interface AnomalySidebarProps {
   insights: InsightItem[];
   isLoading: boolean;
-  isSocketConnected: boolean;
   geo: RumGeoRow[];
   isGeoLoading: boolean;
 }
 
-export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, isGeoLoading }: AnomalySidebarProps) {
+export function AnomalySidebar({ insights, isLoading, geo, isGeoLoading }: AnomalySidebarProps) {
   return (
     <aside className="w-full lg:w-80 xl:w-96 flex flex-col bg-surface-container border-t lg:border-t-0 lg:border-l border-outline-variant">
       <div className="p-3 sm:p-4 border-b border-outline-variant flex items-center justify-between gap-3">
@@ -54,12 +53,8 @@ export function AnomalySidebar({ insights, isLoading, isSocketConnected, geo, is
         })}
 
         <div className="pt-4 border-t border-outline-variant">
-          <GeoIpLeafletMap data={geo} loading={isGeoLoading} compact title="Geographic Load Map" />
+          <GeoIpLeafletMap data={geo} loading={isGeoLoading} compact title="Website visitors by country" />
         </div>
-      </div>
-
-      <div className="p-4 bg-app border-t border-outline-variant">
-        <div className="text-[9px] font-mono text-muted">WebSocket: {isSocketConnected ? 'CONNECTED' : 'DISCONNECTED'}</div>
       </div>
     </aside>
   );

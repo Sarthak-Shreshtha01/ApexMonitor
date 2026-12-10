@@ -108,8 +108,8 @@ test.describe('dashboard', () => {
     await page.reload();
     const row = page.getByRole('row', { name: /\/checkout/ });
     await expect(row).toContainText('POST');
-    await expect(row).toContainText('1,240 ms');
-    await expect(row).toContainText('180 ms');
+    await expect(row).toContainText('1.24s');
+    await expect(row).toContainText('180ms');
     await expect(row.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', '/logs?search=%2Fcheckout');
   });
 });
