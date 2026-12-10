@@ -161,6 +161,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] SLOs with error budgets and burn-rate alerts.
 - [ ] Onboarding wizard with copy-paste snippets per framework (Express, Fastify, Nest, Next, Flask, FastAPI, Django).
 - [ ] Empty states, loading skeletons, error boundaries on every page.
+- [ ] No placeholder or derived-from-something-else metrics on any page (KI-43); every control either works or is removed (KI-48).
 
 ### 4e. Public API
 - [ ] OpenAPI 3.1 generated from `packages/contracts` Zod schemas; served at `/api/v1/openapi.json`; rendered docs.
