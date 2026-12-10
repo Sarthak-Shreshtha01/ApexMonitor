@@ -14,7 +14,8 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
   await expect(page.getByText(/^CPU$|^MEM$/)).toHaveCount(0);
 
   await page.goto('/live-traffic');
-  await expect(page.getByText('Request Velocity', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Throughput', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('REQ/MIN')).toBeVisible();
   await expect(page.getByText(/Compute Load|Detection Confidence|CORE v2/i)).toHaveCount(0);
 
   await page.goto('/analytics');
@@ -53,4 +54,36 @@ test('with traffic, the overview shows request share per SDK version', async ({ 
   await expect(latency.getByText('P95')).toBeVisible();
   const p99Card = await page.getByText(/^\d+(\.\d+)?ms$/).nth(0).textContent();
   await expect(latency.getByText(p99Card!.trim(), { exact: true }).last()).toBeVisible(); // the P99 row
+});
+
+// KI-49: headline numbers stay meaningful for a quiet project, and errors count against Apdex.
+test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regions say so', async ({ page }) => {
+  await registerViaUi(page);
+  const projectName = `Quiet ${Date.now()}`;
+  const apiKey = await createProjectAndKeyViaUi(page, projectName);
+  await selectProject(page, projectName);
+  await ingest(page.request, apiKey, [
+    { endpoint: '/a' },
+    { endpoint: '/a' },
+    { endpoint: '/a' },
+    { endpoint: '/missing', statusCode: 404 },
+  ]);
+
+  await page.goto('/overview');
+  const requests = page.getByRole('region', { name: 'Requests', exact: true });
+  await expect(async () => {
+    await page.reload();
+    await expect(requests.getByText('4', { exact: true })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 45_000 });
+  await expect(page.getByText(/RPS/)).toHaveCount(0);
+  await expect(requests).toContainText(/req\/(hour|min)/);
+  await expect(requests).not.toContainText(/^0(\.0+)? /);
+
+  // 3 fast successes and one fast 404: Apdex (3 + 0/2) / 4 = 0.75, not 1.00.
+  const apdex = page.getByRole('region', { name: 'Apdex' });
+  await expect(apdex).toContainText('0.75');
+  await expect(apdex).toContainText('Needs attention');
+
+  await expect(page.getByText('Unknown', { exact: true })).toBeVisible();
+  await expect(page.getByText('XX', { exact: true })).toHaveCount(0);
 });

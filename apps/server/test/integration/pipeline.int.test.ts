@@ -39,7 +39,7 @@ describe('ingest → workers → query APIs (real stack)', () => {
   it('hourly_metrics holds counts, errors and Apdex buckets per endpoint+method', async () => {
     const rows = await pgQuery('SELECT endpoint, method, request_count, error_count, satisfied_count, tolerating_count, frustrated_count, hour_bucket FROM hourly_metrics WHERE project_id = $1 ORDER BY endpoint, method', [t.projectId]);
     const get = rows.find((r: any) => r.endpoint === '/orders/:id' && r.method === 'GET');
-    // Apdex T=500ms: 100ms and 300ms satisfied, the 2500ms/500 error frustrated.
+    // Apdex T=500ms: 100ms and 300ms satisfied, the 2500ms/500 error frustrated (errors are always frustrated).
     expect(get).toMatchObject({ request_count: 3, error_count: 1, satisfied_count: 2, tolerating_count: 0, frustrated_count: 1 });
   });
 
@@ -52,6 +52,8 @@ describe('ingest → workers → query APIs (real stack)', () => {
     const res = await api('GET', `/api/v1/metrics/overview?projectId=${t.projectId}&timeframe=24h`, { token: t.accessToken });
     expect(res.status).toBe(200);
     expect(res.body.data.summary).toMatchObject({ totalRequests: 5, errorRate: 40 });
+    // 5 requests in 24 h: a per-minute rate, not an RPS that rounds to 0.00 (KI-49).
+    expect(res.body.data.summary.requestsPerMinute).toBeCloseTo(5 / (24 * 60), 4);
     expect(res.body.data.topEndpoints.length).toBeGreaterThan(0);
   });
 

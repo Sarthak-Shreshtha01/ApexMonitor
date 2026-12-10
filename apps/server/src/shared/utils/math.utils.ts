@@ -11,6 +11,9 @@ export function computePercentile(sortedValues: number[], percentile: number): n
   return sortedValues[lower] * (1 - weight) + sortedValues[upper] * weight;
 }
 
+/** One definition of a failed request, used by the error rate and Apdex alike: any 4xx or 5xx. */
+export const isErrorStatus = (statusCode: number): boolean => statusCode >= 400;
+
 export interface BatchStats {
   requestCount: number;
   errorCount: number;
@@ -22,7 +25,7 @@ export interface BatchStats {
 
 export function computeBatchStats(latencies: number[], statusCodes: number[]): BatchStats {
   const requestCount = latencies.length;
-  const errorCount = statusCodes.filter(c => c >= 400).length;
+  const errorCount = statusCodes.filter(isErrorStatus).length;
   
   if (requestCount === 0) {
     return { requestCount: 0, errorCount: 0, p50: 0, p95: 0, p99: 0, avg: 0 };

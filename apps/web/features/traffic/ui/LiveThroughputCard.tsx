@@ -67,7 +67,8 @@ export function LiveThroughputCard({
   const activeXPercent = activePoint ? (activePoint.x / 1000) * 100 : 0;
   const tooltipLeftPercent = Math.min(86, Math.max(8, activeXPercent));
 
-  const requestVelocity = liveRps ?? summary?.rps ?? 0;
+  // Requests per minute: the live rate when connected, else the timeframe average (KI-49).
+  const requestsPerMinute = liveRps !== undefined ? liveRps * 60 : summary?.requestsPerMinute ?? 0;
   const avgLatency = summary?.avgLatency ?? 0;
   const errorRate = liveErrorRate ?? summary?.errorRate ?? 0;
   const totalRequests = summary?.totalRequests ?? 0;
@@ -76,9 +77,9 @@ export function LiveThroughputCard({
     <section className="flex-1 bg-surface min-w-0 border-r border-outline-variant flex flex-col">
       <div className="grid grid-cols-2 md:grid-cols-4 border-b border-outline-variant bg-app">
         <StatTile
-          title="Request Velocity"
-          value={requestVelocity.toFixed(1)}
-          unit="RPS"
+          title="Throughput"
+          value={requestsPerMinute.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+          unit="REQ/MIN"
           delta={isSocketConnected ? 'LIVE' : 'POLL'}
           accent="text-primary"
         />

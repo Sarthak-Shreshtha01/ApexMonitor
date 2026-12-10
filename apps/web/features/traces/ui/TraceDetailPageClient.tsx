@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { tracesService } from '@/features/traces/api/traces.service';
 import { ROUTES } from '@/shared/routes/routes';
+import { regionLabel } from '@/shared/format/metrics';
 
 interface TraceDetailPageClientProps {
   traceId: string;
@@ -59,7 +60,7 @@ export function TraceDetailPageClient({ traceId }: TraceDetailPageClientProps) {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6">
         <section className="xl:col-span-8 bg-surface-container-lowest border border-outline-variant/15 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-outline-variant/10 text-xs text-secondary">
-            Captured {new Date(trace.timestamp).toLocaleString()} • {trace.region} • {trace.ip}
+            Captured {new Date(trace.timestamp).toLocaleString()} • {regionLabel(trace.region)} • {trace.ip}
           </div>
           <div className="divide-y divide-outline-variant/10">
             {trace.spans.map((span) => {

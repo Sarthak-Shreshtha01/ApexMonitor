@@ -100,6 +100,13 @@ describe('AggregationWorker', () => {
     expect(channel.acked).toHaveLength(1);
   });
 
+  it('Apdex counts every error the error rate counts (4xx too) as frustrated (KI-49)', async () => {
+    await channel.deliver('aggregation_queue', [log({ latencyMs: 50, statusCode: 404 }), log({ latencyMs: 50, statusCode: 200 })]);
+    const upsert = pg.calls.find((c) => c.sql.includes('INSERT INTO hourly_metrics'))!;
+    expect(upsert.params.slice(4, 6)).toEqual([2, 1]);
+    expect(upsert.params.slice(10)).toEqual([1, 0, 1]);
+  });
+
   it('dead-letters when the database write fails', async () => {
     pg.query.mockRejectedValueOnce(new Error('pg down'));
     await channel.deliver('aggregation_queue', [log()]);

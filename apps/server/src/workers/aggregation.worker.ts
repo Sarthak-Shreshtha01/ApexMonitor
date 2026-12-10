@@ -1,7 +1,7 @@
 import { consume } from '@infrastructure/rabbitmq';
 import { getPg } from '@infrastructure/db/postgres';
 import { eventBus } from '@events/event-bus';
-import { computeBatchStats, latencyHistogram } from '@shared/utils/math.utils';
+import { computeBatchStats, isErrorStatus, latencyHistogram } from '@shared/utils/math.utils';
 import { LogEntry } from '@modules/ingest/dto/ingest-batch.dto';
 
 // Apdex Thresholds
@@ -60,8 +60,8 @@ export class AggregationWorker {
       group.latencies.push(log.latencyMs);
       group.statusCodes.push(log.statusCode);
 
-      // Apdex Categorization
-      if (log.statusCode >= 500 || log.latencyMs > APDEX_4T_MS) {
+      // Apdex: a failed request (same definition as the error rate) is frustrated whatever its latency.
+      if (isErrorStatus(log.statusCode) || log.latencyMs > APDEX_4T_MS) {
         group.frustrated += 1;
       } else if (log.latencyMs > APDEX_T_MS) {
         group.tolerating += 1;

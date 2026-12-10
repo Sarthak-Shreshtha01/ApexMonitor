@@ -12,6 +12,9 @@ export interface OverviewMetricsResponse {
     p99Latency: number;
     avgLatency: number;
     rps: number;
+    /** Timeframe average, unrounded enough to be non-zero for quiet projects. */
+    requestsPerMinute: number;
+    /** Errors (status >= 400, like the error rate) count as frustrated. */
     apdex: number;
   };
   topEndpoints: Array<{

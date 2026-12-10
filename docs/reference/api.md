@@ -171,7 +171,7 @@ All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/overview` | Totals, error rate, `p50Latency`/`p95Latency`/`p99Latency` (merged histograms over the timeframe), avg latency, Apdex, top endpoints, hourly series |
+| GET | `/overview` | Totals, error rate (status ≥ 400), `p50Latency`/`p95Latency`/`p99Latency` (merged histograms over the timeframe), avg latency, `requestsPerMinute` (timeframe average, 4 decimals; `rps` kept for compatibility), Apdex (T = 500 ms; errors are always frustrated), top endpoints, hourly series. Unknown regions are `XX` |
 | GET | `/latency` | Latency percentiles over time / per endpoint |
 | GET | `/operations` | `{totals:{requests,errors}, statusBreakdown, regions[], sdkVersions:[{version,requests,errorRate,avgLatency}]}` from raw logs |
 

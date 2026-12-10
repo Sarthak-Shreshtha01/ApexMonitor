@@ -37,12 +37,6 @@ _None open._
 `projects.log_retention_days` (default 90) is stored but nothing deletes old `api_logs` or RUM data: there is no TTL index or cleanup job. Storage grows without bound, and showing a retention period to users would be untrue.
 **Fix:** Mongo TTL index on log timestamp (or a scheduled per-project cleanup honouring `log_retention_days`, run once per cluster); then show retention on Billing.
 
-### KI-49 Misleading headline metrics
-- Overview "Requests (RPS)" is the timeframe average, so 400 requests in 24 h shows `0.00`.
-- Apdex ignores errors: 13 % error rate still reads `0.91 Healthy` (standard Apdex counts errored requests as frustrated).
-- Regions without geo data show as `XX`.
-**Fix:** show requests per minute or total with the rate as secondary; count status ≥ 500 (or ≥ 400, documented) as frustrated; label unknown region "Unknown".
-
 ---
 
 ## P3

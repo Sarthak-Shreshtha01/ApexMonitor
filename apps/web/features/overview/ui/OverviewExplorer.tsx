@@ -5,6 +5,7 @@ import { Gauge, RefreshCcw } from 'lucide-react';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
+import { formatRequestRate, regionLabel } from '@/shared/format/metrics';
 
 export function OverviewExplorer() {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
@@ -124,26 +125,26 @@ export function OverviewExplorer() {
       {!overviewQuery.isLoading && !operationsQuery.isLoading && !overviewQuery.isError && !operationsQuery.isError && summary ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricCard title="Requests (RPS)" value={summary.rps.toFixed(2)} sub={`${formatCount(summary.totalRequests)} total`} accent="orange" />
+            <MetricCard title="Requests" value={formatCount(summary.totalRequests)} sub={formatRequestRate(summary.requestsPerMinute)} accent="orange" />
             <MetricCard title="Error Rate" value={`${summary.errorRate}%`} sub={`${summary.totalErrors} total errors`} accent="amber" />
             <MetricCard title="P99 Latency" value={`${summary.p99Latency}ms`} sub={`avg ${summary.avgLatency}ms`} accent="orange" />
-            <MetricCard title="Apdex" value={summary.apdex.toFixed(2)} sub={summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'} accent="neutral" />
+            <MetricCard title="Apdex" value={summary.totalRequests > 0 ? summary.apdex.toFixed(2) : '—'} sub={summary.totalRequests === 0 ? 'No requests' : summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'} accent="neutral" />
           </div>
 
           <section className="bg-surface-container p-4 sm:p-6 border border-outline-variant rounded-lg">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div>
                 <h3 className="text-sm font-bold tracking-widest text-white uppercase">Traffic Overview</h3>
-                <p className="text-[11px] text-secondary font-mono">Real-time composite metric stream (RPS + Errors)</p>
+                <p className="text-[11px] text-secondary font-mono">Requests and errors per interval</p>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 bg-primary"></span>
-                  <span className="text-[10px] uppercase font-bold text-secondary">RPS Area</span>
+                  <span className="text-[10px] uppercase font-bold text-secondary">Requests</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 bg-tertiary"></span>
-                  <span className="text-[10px] uppercase font-bold text-secondary">Error Bars</span>
+                  <span className="text-[10px] uppercase font-bold text-secondary">Errors</span>
                 </div>
               </div>
             </div>
@@ -318,7 +319,7 @@ export function OverviewExplorer() {
                   return (
                     <div key={region.region}>
                       <div className="flex justify-between items-center text-[10px] font-mono mb-1">
-                        <span className="text-white">{region.region}</span>
+                        <span className="text-white">{regionLabel(region.region)}</span>
                         <span className="text-secondary">{formatCount(region.requests)} req · {region.errorRate.toFixed(2)}% err</span>
                       </div>
                       <div className="h-1.5 bg-app border border-outline-variant overflow-hidden">
@@ -372,12 +373,12 @@ function MetricCard({
   const accentBar = accent === 'orange' ? 'bg-primary' : accent === 'amber' ? 'bg-tertiary' : 'bg-secondary';
 
   return (
-    <div className="bg-surface-container p-5 border border-outline-variant rounded-lg relative overflow-hidden transition-colors hover:bg-surface-container-high">
+    <section aria-label={title} className="bg-surface-container p-5 border border-outline-variant rounded-lg relative overflow-hidden transition-colors hover:bg-surface-container-high">
       <p className="text-[11px] uppercase tracking-wider text-secondary font-bold mb-2">{title}</p>
       <p className="text-3xl font-mono font-bold text-white tracking-tight tabular-nums">{value}</p>
       <p className="text-[11px] text-muted mt-1 font-mono">{sub}</p>
       <div className={`absolute bottom-0 left-0 h-0.5 w-full ${accentBar} opacity-70`} />
-    </div>
+    </section>
   );
 }
 

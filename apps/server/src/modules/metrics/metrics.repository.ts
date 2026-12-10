@@ -92,6 +92,8 @@ export class MetricsRepository {
         p99Latency: Number(Number(summary.p99_latency ?? 0).toFixed(2)),
         avgLatency: Number(Number(summary.avg_latency ?? 0).toFixed(2)),
         rps: timeframeHours > 0 ? Number((totalRequests / (timeframeHours * 3600)).toFixed(2)) : 0,
+        // Kept unrounded to 4 decimals: low-traffic projects would otherwise read 0 (KI-49).
+        requestsPerMinute: timeframeHours > 0 ? Number((totalRequests / (timeframeHours * 60)).toFixed(4)) : 0,
         apdex: Number(apdex.toFixed(2)),
       },
       topEndpoints: topEndpointsResult.rows.map((row) => ({
