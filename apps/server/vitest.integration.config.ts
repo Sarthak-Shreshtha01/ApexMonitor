@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { serverAliases } from './vitest.config';
 
@@ -7,7 +8,13 @@ import { serverAliases } from './vitest.config';
  * containers in CI). Each run uses isolated databases / vhost, never the dev data.
  */
 export default defineConfig({
-  resolve: { alias: serverAliases },
+  resolve: {
+    alias: {
+      ...serverAliases,
+      // Use the TS SDK's source so the suite doesn't depend on a prior `build:sdks`.
+      '@apexmonitor/sdk': fileURLToPath(new URL('../../packages/sdk/src/index.ts', import.meta.url)),
+    },
+  },
   test: {
     name: 'server-integration',
     environment: 'node',
