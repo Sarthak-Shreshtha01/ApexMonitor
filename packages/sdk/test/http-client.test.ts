@@ -242,6 +242,7 @@ describe('ApexClient endpoint mapping', () => {
     ['auth.oauthStart', (c) => c.auth.oauthStart('github', 'register'), 'GET', '/api/v1/auth/oauth/github/start?mode=register'],
     ['auth.oauthCallback', (c) => c.auth.oauthCallback('google', { code: 'c' }), 'GET', '/api/v1/auth/oauth/google/callback?code=c'],
     ['projects.listMine', (c) => c.projects.listMine(), 'GET', '/api/v1/projects'],
+    ['projects.rename', (c) => c.projects.rename('p1', 'New name'), 'PATCH', '/api/v1/projects/p1'],
     ['projects.create', (c) => c.projects.create({}), 'POST', '/api/v1/projects'],
     ['projects.members.list', (c) => c.projects.members.list('p1'), 'GET', '/api/v1/projects/p1/members'],
     ['projects.members.add', (c) => c.projects.members.add('p1', {}), 'POST', '/api/v1/projects/p1/members'],

@@ -23,4 +23,10 @@ export const projectsService = {
     const response = await apiClient.post<{ project: ProjectSummary }>(ENDPOINTS.projects.create, { name });
     return response.data.project;
   },
+
+  /** Owners only. */
+  async rename(projectId: string, name: string): Promise<ProjectSummary> {
+    const response = await apiClient.patch<{ project: ProjectSummary }>(ENDPOINTS.projects.project(projectId), { name });
+    return response.data.project;
+  },
 };

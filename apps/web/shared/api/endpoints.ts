@@ -19,6 +19,7 @@ export const ENDPOINTS = {
   projects: {
     listMine: '/api/v1/projects',
     create: '/api/v1/projects',
+    project: (projectId: string) => `/api/v1/projects/${projectId}`,
     members: (projectId: string) => `/api/v1/projects/${projectId}/members`,
     addMember: (projectId: string) => `/api/v1/projects/${projectId}/members`,
     updateMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,

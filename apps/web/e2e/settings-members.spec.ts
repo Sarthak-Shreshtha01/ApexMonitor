@@ -48,3 +48,24 @@ test('the only owner cannot be demoted or removed; other members can be managed'
   await page.getByRole('button', { name: 'Remove Dev Member' }).click();
   await expect(page.getByRole('combobox', { name: 'Role for Dev Member' })).toHaveCount(0);
 });
+
+test('an owner renames the project and the new name shows everywhere', async ({ page }) => {
+  await registerViaUi(page);
+  await page.goto('/settings');
+
+  const name = page.getByLabel('Project Name');
+  const rename = page.getByRole('button', { name: 'Rename' });
+  await expect(rename).toBeDisabled(); // unchanged
+  await name.fill('x');
+  await expect(rename).toBeDisabled();
+  await expect(page.getByText('At least 2 characters.')).toBeVisible();
+
+  const newName = `Renamed ${Date.now()}`;
+  await name.fill(newName);
+  await rename.click();
+  await expect(page.getByText('Renamed.')).toBeVisible();
+  // The header's project switcher follows without a reload, and the name survives one.
+  await expect(page.getByRole('banner').getByRole('combobox').locator('option:checked')).toHaveText(newName);
+  await page.reload();
+  await expect(page.getByLabel('Project Name')).toHaveValue(newName);
+});

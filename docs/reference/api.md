@@ -104,6 +104,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 |---|---|---|---|---|
 | GET | `/` | JWT | n/a | Projects the user belongs to, with role |
 | POST | `/` | JWT | `{name(2–100)}` | |
+| PATCH | `/:projectId` | JWT+O [params] | `{name(2–100)}` | Rename; returns `{project}`; audited as `project.renamed` |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
 | POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email |
 | PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |

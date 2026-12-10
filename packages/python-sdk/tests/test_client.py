@@ -194,6 +194,13 @@ class EndpointTests(ClientTestCase):
         self.assertEqual(self.last_call()["params"], {"projectId": "proj_abc"})
         self.assertTrue(self.last_call()["url"].endswith("/api/v1/keys/5"))
 
+    def test_rename_project_patches_the_name(self):
+        self.request.return_value = response(200, {})
+        ApexClient("https://a").rename_project("proj_abc", "Checkout API")
+        self.assertEqual(self.last_call()["method"], "PATCH")
+        self.assertTrue(self.last_call()["url"].endswith("/api/v1/projects/proj_abc"))
+        self.assertEqual(self.last_call()["json"], {"name": "Checkout API"})
+
 
 if __name__ == "__main__":
     unittest.main()

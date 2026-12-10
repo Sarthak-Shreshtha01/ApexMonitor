@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ProjectsService } from './projects.service';
-import { CreateProjectDto } from './dto/project.dto';
+import { CreateProjectDto, RenameProjectDto } from './dto/project.dto';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 
@@ -20,6 +20,25 @@ export class ProjectsController {
     } catch (error) {
       next(error);
     }
+  };
+
+  /** PATCH /projects/:projectId (owner): rename. */
+  renameMine = async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user!.id;
+    const projectId = req.params.projectId as string;
+    const data = RenameProjectDto.parse(req.body);
+    const { project, previousName } = await this.service.renameUserProject(userId, projectId, data);
+    void auditLogService.recordSafe({
+      actorUserId: userId,
+      projectId,
+      action: 'project.renamed',
+      resourceType: 'project',
+      resourceId: projectId,
+      metadata: { from: previousName, to: project.name },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    });
+    res.status(200).json(successBody(res, { project }));
   };
 
   createMine = async (req: Request, res: Response, next: NextFunction): Promise<void> => {

@@ -97,6 +97,10 @@ class ApexClient:
     def create_project(self, payload: dict[str, Any]):
         return self.request("POST", "/api/v1/projects", body=payload)
 
+    def rename_project(self, project_id: str, name: str):
+        """Owners only; name is 2-100 characters."""
+        return self.request("PATCH", f"/api/v1/projects/{project_id}", body={"name": name})
+
     def ingest(self, payload: dict[str, Any], idempotency_key: str | None = None):
         """Sends a log batch. A fresh idempotency key is used unless given, so retries are stored once."""
         return self.request("POST", "/api/v1/ingest", body=payload, idempotency_key=idempotency_key or str(uuid.uuid4()))

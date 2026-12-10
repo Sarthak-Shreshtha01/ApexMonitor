@@ -69,6 +69,7 @@ export const SERVER_ENDPOINTS = {
   },
   projects: {
     root: '/',
+    project: '/:projectId',
     members: '/:projectId/members',
     member: '/:projectId/members/:memberId',
   },

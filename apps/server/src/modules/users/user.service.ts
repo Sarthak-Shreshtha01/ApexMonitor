@@ -113,6 +113,15 @@ export class UserService {
     return this.mapProjectRecord(created);
   }
 
+  /** Owners only (checked by requireProjectAccess on the route). */
+  async renameProject(userId: string, projectId: string, name: string): Promise<{ project: UserProjectSummary; previousName: string }> {
+    const previousName = await this.repo.renameProject(projectId, name.trim());
+    if (previousName === null) throw new Error('PROJECT_NOT_FOUND');
+    const project = (await this.repo.listProjectsByUserId(userId)).find((record) => record.id === projectId);
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    return { project: this.mapProjectRecord(project), previousName };
+  }
+
   async refreshSession(rawRefreshToken: string): Promise<AuthResult> {
     const payload = this.verifyRefreshToken(rawRefreshToken);
     const user = await this.repo.findByEmail(payload.email);

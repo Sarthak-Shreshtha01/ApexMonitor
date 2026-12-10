@@ -8,6 +8,10 @@ export class ProjectsService {
     return this.usersService.listProjects(userId);
   }
 
+  async renameUserProject(userId: string, projectId: string, dto: CreateProjectRequest) {
+    return this.usersService.renameProject(userId, projectId, dto.name);
+  }
+
   async createUserProject(userId: string, dto: CreateProjectRequest) {
     return this.usersService.createProject(userId, dto.name);
   }

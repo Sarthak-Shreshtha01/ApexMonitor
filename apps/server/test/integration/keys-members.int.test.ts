@@ -162,6 +162,28 @@ describe('project members and roles (real stack)', () => {
     expect((await api('PATCH', `${members()}/${dev.userId}`, { token: dev.accessToken, body: { role: 'owner' } })).status).toBe(403);
   });
 
+  it('owners rename a project; developers and other tenants cannot; the change is audited', async () => {
+    const project = `/api/v1/projects/${owner.projectId}`;
+    expect((await api('PATCH', project, { token: dev.accessToken, body: { name: 'Hijacked' } })).status).toBe(403);
+    const stranger = await registerTenant('stranger');
+    expect((await api('PATCH', project, { token: stranger.accessToken, body: { name: 'Hijacked' } })).status).toBe(403);
+    expect((await api('PATCH', project, { token: owner.accessToken, body: { name: ' x ' } })).status).toBe(400);
+
+    const renamed = await api('PATCH', project, { token: owner.accessToken, body: { name: '  Checkout API  ' } });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.data.project).toMatchObject({ id: owner.projectId, name: 'Checkout API', role: 'owner' });
+    // Members see the new name too.
+    const devProjects = await api('GET', '/api/v1/projects', { token: dev.accessToken });
+    expect(devProjects.body.data.projects.find((p: { id: string }) => p.id === owner.projectId).name).toBe('Checkout API');
+
+    const [audit] = await pgQuery(`SELECT metadata FROM audit_logs WHERE project_id = $1 AND action = 'project.renamed'`, [
+      owner.projectId,
+    ]);
+    expect(audit.metadata.to).toBe('Checkout API');
+    expect(audit.metadata.from).toEqual(expect.any(String));
+    expect(audit.metadata.from).not.toBe('Checkout API');
+  });
+
   it('the project appears in the developer project list with role developer', async () => {
     const res = await api('GET', '/api/v1/projects', { token: dev.accessToken });
     expect(res.body.data.projects.find((p: any) => p.id === owner.projectId)).toMatchObject({ role: 'developer' });

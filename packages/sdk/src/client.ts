@@ -15,6 +15,7 @@ const PATHS = {
   },
   projects: {
     root: '/api/v1/projects',
+    project: (projectId: string) => `/api/v1/projects/${projectId}`,
     members: (projectId: string) => `/api/v1/projects/${projectId}/members`,
     member: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
   },
@@ -119,6 +120,10 @@ export class ApexClient {
 
     create: <T = unknown>(body: unknown, options?: RequestOptions): Promise<T> =>
       this.http.request<T>('POST', PATHS.projects.root, { ...options, body }),
+
+    /** Owners only: `{ name }` (2–100 characters). */
+    rename: <T = unknown>(projectId: string, name: string, options?: RequestOptions): Promise<T> =>
+      this.http.request<T>('PATCH', PATHS.projects.project(projectId), { ...options, body: { name } }),
 
     members: {
       list: <T = unknown>(projectId: string, options?: RequestOptions): Promise<T> =>

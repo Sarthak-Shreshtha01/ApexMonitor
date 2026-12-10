@@ -8,6 +8,7 @@ import { projectsService, ProjectSummary } from '@/features/projects/api/project
 import { Check, ClipboardCopy, Loader2, Settings2, Trash2, Users } from 'lucide-react';
 import type { ProjectRole } from '@/features/settings/api/team.service';
 import { apiErrorMessage } from '@/shared/api/errors';
+import { ProjectNameForm } from './ProjectNameForm';
 
 interface SettingsContentProps {
   projectId: string;
@@ -236,10 +237,7 @@ export function SettingsContent({
                 ) : currentProject ? (
                   <>
                     <div className="space-y-5">
-                      <div className="space-y-1">
-                        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</p>
-                        <p className="text-sm text-white">{currentProject.name}</p>
-                      </div>
+                      <ProjectNameForm key={currentProject.id} project={currentProject} />
                       <div className="space-y-1">
                         <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project ID</p>
                         <div className="bg-black border border-dashed border-zinc-700 p-3 rounded flex items-center justify-between">

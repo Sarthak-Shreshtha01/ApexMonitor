@@ -102,6 +102,18 @@ export class UserRepository {
     return rows;
   }
 
+  /** Renames a project; returns the previous name, or null when it doesn't exist. */
+  async renameProject(projectId: string, name: string): Promise<string | null> {
+    const { rows } = await this.db.query(
+      `UPDATE projects p SET name = $2, updated_at = NOW()
+         FROM projects old
+        WHERE p.id = $1 AND old.id = p.id
+        RETURNING old.name AS previous_name`,
+      [projectId, name],
+    );
+    return rows[0]?.previous_name ?? null;
+  }
+
   async createProjectForUser(userId: string, projectId: string, projectName: string): Promise<void> {
     const client = await this.db.connect();
 
