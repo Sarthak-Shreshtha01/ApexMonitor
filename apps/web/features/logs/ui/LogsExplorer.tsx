@@ -26,12 +26,12 @@ const EMPTY_FILTERS: DraftFilters = {
   search: '',
 };
 
-export function LogsExplorer() {
+export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string }) {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const timeframe = useDashboardStore((state) => state.timeframe);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<DraftFilters>(EMPTY_FILTERS);
-  const [applied, setApplied] = useState<DraftFilters>(EMPTY_FILTERS);
+  const [draft, setDraft] = useState<DraftFilters>({ ...EMPTY_FILTERS, search: initialSearch });
+  const [applied, setApplied] = useState<DraftFilters>({ ...EMPTY_FILTERS, search: initialSearch });
   const [page, setPage] = useState(1);
 
   const queryParams: LogsQuery | null = useMemo(() => {

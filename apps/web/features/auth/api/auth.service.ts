@@ -29,8 +29,15 @@ export interface RefreshResponse {
   accessToken: string;
 }
 
+export type OAuthProvider = 'google' | 'github';
+
 export const authService = {
-  oauthStartUrl: (provider: 'google' | 'github', mode: 'login' | 'register'): string => {
+  /** OAuth providers the server is configured for; only these get a sign-in button. */
+  oauthProviders: async (): Promise<OAuthProvider[]> => {
+    const response = await apiClient.get<{ providers: OAuthProvider[] }>(ENDPOINTS.auth.oauthProviders);
+    return response.data.providers;
+  },
+  oauthStartUrl: (provider: OAuthProvider, mode: 'login' | 'register'): string => {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
     return `${baseUrl}${ENDPOINTS.auth.oauthStart(provider, mode)}`;
   },

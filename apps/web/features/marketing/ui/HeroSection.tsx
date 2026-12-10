@@ -1,6 +1,6 @@
 import { Network, Database, Calendar, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
-import { ROUTES } from '@/shared/routes/routes';
+import { EXTERNAL_LINKS, ROUTES } from '@/shared/routes/routes';
 
 export function HeroSection() {
   return (
@@ -29,11 +29,16 @@ export function HeroSection() {
         
         <div className="flex flex-col sm:flex-row justify-center gap-4">
           <Link href={ROUTES.auth.register} className="bg-primary text-white px-6 sm:px-10 py-4 sm:py-5 rounded-xl text-base sm:text-lg font-bold transition-all shadow-[0_0_50px_-10px_rgba(255,69,0,0.2)] hover:scale-[1.02] hover:bg-primary flex items-center justify-center">
-            Start Free Trial
+            Get started free
           </Link>
-          <button className="bg-white/5 border border-white/10 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-xl text-base sm:text-lg font-semibold transition-all hover:bg-white/10">
-            Explore Sandbox
-          </button>
+          <a
+            href={EXTERNAL_LINKS.docs}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white/5 border border-white/10 text-white px-6 sm:px-10 py-4 sm:py-5 rounded-xl text-base sm:text-lg font-semibold transition-all hover:bg-white/10 flex items-center justify-center"
+          >
+            Read the docs
+          </a>
         </div>
       </div>
 

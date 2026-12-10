@@ -5,7 +5,7 @@ import { ROUTES } from '@/shared/routes/routes';
 export function PricingAndCta() {
   return (
     <>
-      <section aria-labelledby="pricing-heading" className="py-32 relative bg-[#0D1117] border-y border-white/5">
+      <section id="pricing" aria-labelledby="pricing-heading" className="py-32 relative bg-[#0D1117] border-y border-white/5">
         <div className="max-w-3xl mx-auto px-8">
           <div className="text-center mb-16">
             <h2 id="pricing-heading" className="text-5xl font-black mb-4 tracking-tighter text-white">Pricing</h2>

@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/settings/api/user.service';
 import { teamService } from '@/features/settings/api/team.service';
 import { projectsService, ProjectSummary } from '@/features/projects/api/projects.service';
-import { Check, ClipboardCopy, Loader2, Lock, Settings2, Trash2, Users } from 'lucide-react';
+import { Check, ClipboardCopy, Loader2, Settings2, Trash2, Users } from 'lucide-react';
 import type { ProjectRole } from '@/features/settings/api/team.service';
 
 interface SettingsContentProps {
@@ -386,22 +386,6 @@ export function SettingsContent({
                     <p className="text-zinc-500">No members yet. Add your first team member!</p>
                   </div>
                 )}
-              </section>
-
-              {/* Advanced Security Card */}
-              <section className="mt-8 bg-linear-to-br from-[#1a1919] to-[#0A0A0A] p-8 rounded-lg border border-zinc-700 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-6 opacity-5">
-                  <Lock className="w-28 h-28" />
-                </div>
-                <div className="relative z-10">
-                  <h3 className="text-xl font-bold tracking-tight text-white mb-2">Advanced Protection</h3>
-                  <p className="text-zinc-400 text-sm max-w-md mb-6">
-                    Upgrade your security with Two-Factor Authentication, Custom Domain SSL, and IP Whitelisting.
-                  </p>
-                  <button className="px-6 py-2 bg-transparent border-2 border-[#FF4500] text-[#FF4500] font-bold text-xs uppercase tracking-widest hover:bg-[#FF4500] hover:text-black transition-all">
-                    Enhance Security
-                  </button>
-                </div>
               </section>
             </div>
           </div>

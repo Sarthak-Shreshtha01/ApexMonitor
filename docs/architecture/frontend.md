@@ -32,7 +32,9 @@ apps/web/
 └── proxy.ts                  optional server-side redirect to /login (Next 16 "proxy", formerly middleware)
 ```
 
-Feature slices: `ai-insights`, `alerts` (rules list, rule builder and trigger history on `/alerts`, via `/api/v1/alerts`), `analytics`, `auth`, `billing` (current plan and ingest limit from `/projects`; no checkout while the product is free in beta), `dashboard`, `keys` (ingest keys, plus browser/RUM keys with origin allow-list and an SDK snippet shown once), `logs`, `marketing`, `metrics`, `overview`, `projects`, `settings`, `traces`, `traffic`.
+The header search opens `/logs?search=…`; the bell links to Alerts and the help icon to the docs on GitHub.
+
+Feature slices: `alerts` (rules list, rule builder and trigger history on `/alerts`, via `/api/v1/alerts`), `analytics`, `auth` (sign-in pages show OAuth buttons only for providers listed by `/auth/oauth/providers`), `billing` (current plan and ingest limit from `/projects`; no checkout while the product is free in beta), `dashboard`, `insights` (latency anomalies from `/api/v1/insights` on `/ai-insights`), `keys` (ingest keys, plus browser/RUM keys with origin allow-list and an SDK snippet shown once), `logs`, `marketing`, `metrics`, `overview`, `projects`, `settings`, `traces`, `traffic`.
 
 ## State
 

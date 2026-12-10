@@ -37,10 +37,6 @@ _None open._
 `projects.log_retention_days` (default 90) is stored but nothing deletes old `api_logs` or RUM data: there is no TTL index or cleanup job. Storage grows without bound, and showing a retention period to users would be untrue.
 **Fix:** Mongo TTL index on log timestamp (or a scheduled per-project cleanup honouring `log_retention_days`, run once per cluster); then show retention on Billing.
 
-### KI-48 Controls that do nothing
-Header "Search traffic logs…", notification bell and help button (`shared/layout/AppShell.tsx`, no handlers); landing "Explore Sandbox" and every pricing / "Deploy" CTA except "Start Free Trial"; Settings "Enhance Security" (2FA/SSL/IP allow-listing don't exist); Insights is a "Coming soon" page although the server already produces anomaly insights; Sign-up Google/GitHub "(soon)". Keys footer "API Status" links to `/logs`.
-**Fix:** wire them or remove them before launch.
-
 ### KI-49 Misleading headline metrics
 - Overview "Requests (RPS)" is the timeframe average, so 400 requests in 24 h shows `0.00`.
 - Apdex ignores errors: 13 % error rate still reads `0.91 Healthy` (standard Apdex counts errored requests as frustrated).
@@ -60,7 +56,7 @@ Header "Search traffic logs…", notification bell and help button (`shared/layo
 Sidebar links (collapsed state) and the bell/help buttons have no accessible name; sign-up inputs are named by placeholder, not their visible labels; password-visibility toggle is unnamed; time-range buttons don't expose `aria-pressed`; placeholders are styled like values (Endpoint filter, key label). Timeframe picker is hidden below `md`, so phones can't change range.
 
 ### KI-51 Copy, branding and polish
-Landing still says "PulseAI™", claims multi-cluster, gRPC/message-queue propagation, 1 s resolution and ML predictions that don't exist, and has no header nav or log-in link; page title is "Observability Platform". Footer reads "ApexMonitor Systems 2024". Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
+Landing still claims multi-cluster, gRPC/message-queue propagation and 1 s resolution in its hero/features copy, and has no header nav or log-in link; page title is "Observability Platform". Sign-up and the `/about` layout link to `/terms` and `/privacy`, which have no pages yet (404). Sign-up subtitle "Observatory access". Default project name is "<first word>'s Project" ("UI's Project"). Dates render as `10/12/2026` (ambiguous; use ISO or locale month names). Local-dev keys are prefixed `pk_live_`. Live Traffic map shows the Carto "API KEY" watermark instead of tiles. Sidebar shows a "Made by" credit inside the product.
 
 ### KI-52 Inconsistent response shapes
 `POST /users/register` returns a bare object and `EMAIL_IN_USE` / `CANNOT_DEMOTE_LAST_OWNER` / `CANNOT_REMOVE_LAST_OWNER` return `{error}` without the standard envelope and `requestId` (`modules/users/user.controller.ts`). Settings offers the sole owner "change role" / "remove" controls that the API then rejects.

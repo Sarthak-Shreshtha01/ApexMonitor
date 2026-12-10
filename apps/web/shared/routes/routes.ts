@@ -1,3 +1,13 @@
+/** Project documentation and source (the repository is public). */
+export const EXTERNAL_LINKS = {
+  repository: 'https://github.com/Sarthak-Shreshtha01/ApexMonitor',
+  docs: 'https://github.com/Sarthak-Shreshtha01/ApexMonitor/tree/main/docs',
+  apiReference: 'https://github.com/Sarthak-Shreshtha01/ApexMonitor/blob/main/docs/reference/api.md',
+} as const;
+
+/** Logs page, optionally with a search term applied. */
+export const logsSearchUrl = (term: string): string => (term ? `/logs?search=${encodeURIComponent(term)}` : '/logs');
+
 export const ROUTES = {
   home: '/',
   auth: {

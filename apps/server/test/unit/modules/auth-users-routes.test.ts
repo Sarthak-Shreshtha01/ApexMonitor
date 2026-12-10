@@ -18,6 +18,7 @@ const authSvc = {
   login: vi.fn(), refreshSession: vi.fn(), generateApiKey: vi.fn(async () => 'proj_newkey'), generateRumWriteKey: vi.fn(async () => 'rum_newkey'),
   assertProjectOwner: vi.fn(), buildOAuthAuthorizationUrl: vi.fn(), handleOAuthCallback: vi.fn(), getFrontendUrl: () => 'http://web',
   createOAuthLoginCode: vi.fn(async () => 'C'.repeat(43)), exchangeOAuthLoginCode: vi.fn(),
+  oauthProviders: vi.fn(() => ['github']),
 };
 vi.mock('@modules/auth/auth.service', () => ({ AuthService: class { constructor() { return authSvc; } } }));
 
@@ -110,6 +111,12 @@ describe('auth routes', () => {
     const res = await request(await app).post('/auth/logout');
     expect(res.status).toBe(204);
     expect(res.headers['set-cookie'][0]).toContain('refresh_token=; Max-Age=0');
+  });
+
+  it('GET /auth/oauth/providers lists only the configured providers, so the UI hides the rest (KI-48)', async () => {
+    const res = await request(await app).get('/auth/oauth/providers');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ providers: ['github'] });
   });
 
   it('OAuth start: redirect, 503 unconfigured, 400 unsupported', async () => {

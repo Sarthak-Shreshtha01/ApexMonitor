@@ -20,7 +20,6 @@ _KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing
 
 ## Soon: UI/UX before inviting users (P2)
 
-8. [ ] **Wire or remove dead controls:** header search, bell, help, landing CTAs, Enhance Security, Insights page (server already has anomaly insights). (KI-48)
 9. [ ] **Headline metrics:** requests/min instead of 24 h-average RPS, Apdex counts errors, "Unknown" region. (KI-49)
 10. [ ] **Enforce log retention** (`log_retention_days` is stored but never applied). (KI-53)
 11. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
@@ -58,6 +57,7 @@ _KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing
 
 ## Done
 
+- [x] 2026-12-10: No dead controls: header search opens Logs with the term, bell links to Alerts, help to the docs; Insights is a real page listing detected latency anomalies with a link to their logs; sign-in pages show OAuth buttons only for configured providers (new `GET /auth/oauth/providers`); landing/about/footer links all go somewhere, the fabricated "PulseAI" cards and `/about` fake pricing tiers are gone; Settings "Enhance Security" removed; unused mock AI-insights components deleted (KI-48)
 - [x] 2026-12-10: Forms show the real error: sign-up field errors next to each field and readable codes (e.g. email taken), required key/project names with visible API errors, clear messages when the API is unreachable or `NEXT_PUBLIC_API_URL` is missing (build warns), token refresh times out, alert Save no longer waits on the list refetch (KI-47)
 - [x] 2026-12-10: Browser (RUM) keys from the dashboard: create with an origin allow-list (key + SDK snippet shown once), list, revoke (new `GET /keys/rum`, `DELETE /keys/rum/:id`); Web Analytics empty state links to setup (KI-45)
 - [x] 2026-12-10: Overview latency distribution shows P50/P95/P99 merged server-side from histograms (`/metrics/overview` summary) instead of percentiles of hourly averages (KI-44)

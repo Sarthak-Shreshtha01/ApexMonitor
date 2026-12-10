@@ -11,6 +11,11 @@ import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, sessionBody, setSessi
 export class AuthController {
   private service = new AuthService();
 
+  /** Which OAuth providers are configured, so the dashboard shows only working sign-in buttons. */
+  public oauthProviders = async (_req: Request, res: Response): Promise<void> => {
+    res.status(200).json(successBody(res, { providers: this.service.oauthProviders() }));
+  };
+
   public oauthStart = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const provider = String(req.params.provider || '').toLowerCase();

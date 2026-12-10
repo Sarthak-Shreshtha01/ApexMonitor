@@ -68,6 +68,7 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 | POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie |
 | POST | `/refresh` | cookie | none | Returns `{accessToken}` and rotates the cookie. Reads the `refresh_token` cookie only (a body token is ignored); requires the `X-Requested-With` header (`403` otherwise) |
 | POST | `/logout` | none | n/a | Clears cookie |
+| GET | `/oauth/providers` | none | | `{providers: ('google'\|'github')[]}`: providers with client id, secret and redirect URI configured. The dashboard shows sign-in buttons only for these |
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
 | POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
@@ -193,7 +194,7 @@ Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one
 
 | Method | Path | Auth | Query |
 |---|---|---|---|
-| GET | `/` | JWT+P [query] | `projectId, limit (1–50, 10)` |
+| GET | `/` | JWT+P [query] | `projectId, limit (1–50, 10)` → `{projectId, insights:[{id, endpoint, severity, type, message, metadata:{method, currentP99, baselineP99, zScore, baselineMinutes, minute}, isRead, createdAt}]}`, newest first. Shown on the dashboard's Insights page |
 
 ## Billing: `/api/v1/billing`
 

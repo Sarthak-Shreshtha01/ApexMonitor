@@ -11,6 +11,7 @@ const controller = new AuthController();
 router.post(SERVER_ENDPOINTS.auth.login, asyncHandler(controller.login));
 router.post(SERVER_ENDPOINTS.auth.refresh, asyncHandler(controller.refresh));
 router.post(SERVER_ENDPOINTS.auth.logout, asyncHandler(controller.logout));
+router.get(SERVER_ENDPOINTS.auth.oauthProviders, asyncHandler(controller.oauthProviders));
 router.get(SERVER_ENDPOINTS.auth.oauthStart, asyncHandler(controller.oauthStart));
 router.get(SERVER_ENDPOINTS.auth.oauthCallback, asyncHandler(controller.oauthCallback));
 router.post(SERVER_ENDPOINTS.auth.oauthExchange, asyncHandler(controller.oauthExchange));

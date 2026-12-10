@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { UserService } from '@modules/users/user.service';
 import { signToken, verifyToken } from '@shared/auth/tokens';
 import { cacheValidatedKey, digestKey, readCachedKey } from './key-cache';
+import { configuredOAuthProviders, OAuthProvider } from './oauth-providers';
 import { displayPrefix, keyLookupHash, prepareKeyForStorage, verifyKeyHash } from './key-material';
 
 /** How long the web app has to exchange an OAuth login code for tokens. */
@@ -12,7 +13,6 @@ export const OAUTH_LOGIN_CODE_TTL_SECONDS = 60;
 
 type SessionTokens = { accessToken: string; refreshToken: string };
 
-type OAuthProvider = 'google' | 'github';
 type OAuthMode = 'login' | 'register';
 
 export class AuthService {
@@ -118,6 +118,10 @@ export class AuthService {
     if (!member || member.role !== 'owner') {
       throw new Error('PROJECT_ACCESS_DENIED');
     }
+  }
+
+  oauthProviders(): OAuthProvider[] {
+    return configuredOAuthProviders(config);
   }
 
   getFrontendUrl(): string {

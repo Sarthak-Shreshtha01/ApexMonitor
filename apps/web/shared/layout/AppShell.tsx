@@ -15,7 +15,7 @@ import { userService } from '@/features/settings/api/user.service';
 import { apiClient } from '@/shared/api/apiClient';
 import { ENDPOINTS } from '@/shared/api/endpoints';
 import { useAuthStore } from '@/features/auth/state/auth.store';
-import { ROUTES } from '@/shared/routes/routes';
+import { EXTERNAL_LINKS, logsSearchUrl, ROUTES } from '@/shared/routes/routes';
 
 const NAV_LINKS = [
   { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
@@ -34,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const [headerSearch, setHeaderSearch] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   // The mobile nav is open only on the page where it was opened, so navigating closes it
   // without an effect (derived state instead of setState-in-effect).
@@ -199,14 +200,24 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="hidden lg:block h-4 w-px bg-outline-variant"></div>
-          <div className="hidden xl:flex items-center bg-surface-variant rounded-md px-3 py-1 border border-outline-variant focus-within:ring-1 focus-within:ring-primary/50 transition-all">
-            <Search className="text-secondary w-4 h-4 mr-2" />
-            <input 
-              type="text" 
-              placeholder="Search traffic logs..." 
-              className="bg-transparent border-none focus:ring-0 text-xs text-primary-foreground w-56 placeholder:text-muted outline-none" 
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              router.push(logsSearchUrl(headerSearch.trim()));
+            }}
+            className="hidden xl:flex items-center bg-surface-variant rounded-md px-3 py-1 border border-outline-variant focus-within:ring-1 focus-within:ring-primary/50 transition-all"
+          >
+            <Search className="text-secondary w-4 h-4 mr-2" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search logs"
+              value={headerSearch}
+              onChange={(event) => setHeaderSearch(event.target.value)}
+              placeholder="Search logs (endpoint, IP, user agent)"
+              className="bg-transparent border-none focus:ring-0 text-xs text-primary-foreground w-56 placeholder:text-muted outline-none"
             />
-          </div>
+          </form>
         </div>
         
         <div className="flex items-center gap-2 sm:gap-4">
@@ -226,12 +237,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-1 sm:gap-2 ml-1">
-            <button className="p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors">
-              <Bell className="w-5 h-5" />
-            </button>
-            <button className="hidden sm:inline-flex p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors">
-              <HelpCircle className="w-5 h-5" />
-            </button>
+            <Link
+              href={ROUTES.dashboard.alerts}
+              aria-label="Alerts"
+              title="Alerts"
+              className="p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors"
+            >
+              <Bell className="w-5 h-5" aria-hidden="true" />
+            </Link>
+            <a
+              href={EXTERNAL_LINKS.docs}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Docs and help"
+              title="Docs and help"
+              className="hidden sm:inline-flex p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors"
+            >
+              <HelpCircle className="w-5 h-5" aria-hidden="true" />
+            </a>
             {/* User Profile Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button

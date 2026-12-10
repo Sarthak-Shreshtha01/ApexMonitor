@@ -2,7 +2,7 @@ import { Activity, BarChart2, CheckCircle2, ExternalLink } from 'lucide-react';
 
 export function FeaturesSection() {
   return (
-    <section className="py-20 sm:py-24 lg:py-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 sm:space-y-24 lg:space-y-32">
+    <section id="features" className="py-20 sm:py-24 lg:py-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 sm:space-y-24 lg:space-y-32">
       
       {/* Multi-Metrics Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-center">

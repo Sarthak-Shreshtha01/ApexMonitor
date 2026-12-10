@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { ROUTES } from '@/shared/routes/routes';
+import { OAuthButtons } from '@/features/auth/ui/OAuthButtons';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { nextPathFromSearch } from '@/shared/routes/session-gate';
 
@@ -116,33 +117,7 @@ export default function LoginPage() {
             {isLoading ? 'Authenticating...' : 'Sign In'}
           </button>
 
-          <div className="pt-2 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="h-px bg-outline-variant/30 flex-1" />
-              <span className="text-[10px] uppercase tracking-widest text-outline-variant">or continue with</span>
-              <div className="h-px bg-outline-variant/30 flex-1" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="OAuth sign-in is coming soon"
-                className="py-3 px-4 border border-outline-variant/20 rounded-lg text-sm font-semibold text-on-surface/50 bg-surface-container-lowest/60 cursor-not-allowed"
-              >
-                Google (soon)
-              </button>
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="OAuth sign-in is coming soon"
-                className="py-3 px-4 border border-outline-variant/20 rounded-lg text-sm font-semibold text-on-surface/50 bg-surface-container-lowest/60 cursor-not-allowed"
-              >
-                GitHub (soon)
-              </button>
-            </div>
-          </div>
+          <OAuthButtons mode="login" />
         </form>
 
         <footer className="mt-8 text-center">
