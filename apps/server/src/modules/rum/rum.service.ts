@@ -1,12 +1,14 @@
 import crypto from 'crypto';
 import { URL } from 'url';
 import { getRedis } from '@infrastructure/redis';
-import { getChannel } from '@infrastructure/rabbitmq';
+import { publish } from '@infrastructure/rabbitmq';
 import { config } from '@config';
 import { UserService } from '@modules/users/user.service';
 import { RumIngestBatch, RumEnrichedEvent } from './dto/rum-ingest.dto';
 import { RumQuery } from './dto/rum-query.dto';
 import { RumRepository } from './rum.repository';
+import { normalizeRoute } from '@shared/utils/route.utils';
+import { enforceRateLimit } from '@shared/rate-limit/sliding-window';
 
 const RUM_INGEST_EXCHANGE = 'logs.exchange';
 const RUM_INGEST_KEY = 'rum.ingest';
@@ -28,20 +30,9 @@ export class RumService {
 
   async processBatch(dto: RumIngestBatch, context: IngestContext): Promise<{ received: number; batchId: string }> {
     const redis = getRedis();
-    const channel = getChannel();
 
-    // Keep ingress non-blocking with Redis-only safeguards.
-    const nowMinute = new Date().toISOString().slice(0, 16);
-    const rateKey = `rate:rum:${context.projectId}:${nowMinute}`;
-    const current = await redis.incr(rateKey);
-    if (current === 1) {
-      await redis.expire(rateKey, 120);
-    }
-
-    const limit = Number(process.env.RUM_RATE_LIMIT_RPM ?? config.RATE_LIMIT_RPM * 2);
-    if (current > limit) {
-      throw new Error('RATE_LIMITED');
-    }
+    // Sliding-window limit on EVENTS per minute (see shared/rate-limit/sliding-window.ts).
+    await enforceRateLimit(redis, 'rum', context.projectId, dto.events.length, config.RUM_RATE_LIMIT_RPM ?? config.RATE_LIMIT_RPM * 2);
 
     const batchId = crypto.randomUUID();
 
@@ -110,12 +101,20 @@ export class RumService {
       receivedAt: new Date().toISOString(),
     };
 
-    channel.publish(RUM_INGEST_EXCHANGE, RUM_INGEST_KEY, Buffer.from(JSON.stringify(payload)), {
-      persistent: true,
-      contentType: 'application/json',
-      messageId: batchId,
-      correlationId: batchId,
-    });
+    // Resolves only once RabbitMQ has confirmed the message; throws BrokerUnavailableError (→ 503) otherwise.
+    try {
+      await publish(RUM_INGEST_EXCHANGE, RUM_INGEST_KEY, Buffer.from(JSON.stringify(payload)), {
+        contentType: 'application/json',
+        messageId: batchId,
+        correlationId: batchId,
+      });
+    } catch (error) {
+      // Not accepted: free the idempotency key so the client's retry is processed.
+      if (context.idempotencyKey) {
+        await redis.del(`rum:idempotency:${context.projectId}:${context.idempotencyKey}`).catch(() => undefined);
+      }
+      throw error;
+    }
 
     return { received: enrichedEvents.length, batchId };
   }
@@ -160,16 +159,7 @@ export class RumService {
   }
 
   private normalizePath(path: string): string {
-    if (!path) return '/';
-
-    try {
-      const parsed = new URL(path, 'https://rum.local');
-      return parsed.pathname
-        .replace(/\/{2,}/g, '/')
-        .replace(/\/$/, '') || '/';
-    } catch {
-      return path.split('?')[0].split('#')[0].trim() || '/';
-    }
+    return normalizeRoute(path);
   }
 
   private normalizeReferrer(referrer: string): string {

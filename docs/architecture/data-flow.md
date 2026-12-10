@@ -13,14 +13,15 @@ sequenceDiagram
     participant PG as Postgres
     participant MQ as RabbitMQ (logs.exchange)
     SDK->>API: batch ≤500 logs, x-api-key, [x-idempotency-key]
-    API->>R: api_key_cache:<key>  (miss → PG prefix lookup + argon2 verify)
+    API->>API: projectId := key's project (body projectId must match, else 403)
+    API->>R: api_key:cache:<sha256(key)>  (miss → PG lookup by HMAC of the key + argon2 verify)
     API->>R: ingest:idempotency:<project>:<key> SET NX (5 min)
     API->>R: project_owner:<project>, tier:<owner> (miss → PG)
-    API->>R: INCR rate:<project> (60 s window, per batch)
+    API->>R: rate limit: Lua on rate:ingest:<project>:<minute> (events, sliding 60 s window)
     API->>API: normalise endpoint (/123 → /:id), hash IP (sha256 ip:project:day)
     API->>MQ: publish routing key log.ingest (persistent)
     API->>R: INCRBY live:<project>:requests|errors|latency_total, ZINCRBY endpoints
-    API-->>SDK: 202 {status:"queued", received, batchId}
+    API-->>SDK: 202 {status:"queued", received, batchId} (only after the broker confirms; else 503 + Retry-After)
 ```
 
 Code: `modules/ingest/ingest.controller.ts`, `ingest.service.ts`, `dto/ingest-batch.dto.ts`.
@@ -31,13 +32,13 @@ Fan-out after publish (`log.ingest` is bound to three queues):
 flowchart LR
     MQ[[logs.exchange<br/>log.ingest]] --> Q1[raw_log_queue] --> W1[RawLogWorker] --> M[(Mongo api_logs<br/>TTL 90d)]
     MQ --> Q2[aggregation_queue] --> W2[AggregationWorker] --> P[(PG hourly_metrics)]
-    MQ --> Q3[anomaly_queue] --> W3[AnomalyWorker] --> B[(Redis baseline:*)]
+    MQ --> Q3[anomaly_queue] --> W3[AnomalyWorker] --> B[(Redis anomaly:hist:*)]
     W3 -- z>3 --> I[(PG insights)]
     W2 & W3 --> EB((EventBus))
     Q1 & Q2 & Q3 -. nack .-> DLQ[[*_dlq via dlq.exchange]]
 ```
 
-Known problems in this flow: KI-2 (body projectId), KI-8/9 (aggregation math, local time), KI-16 (no confirms), KI-19 (rate limit per batch).
+The project is always the one bound to the API key; a body `projectId` that differs is rejected with 403. The rate limit counts events (a 500-log batch costs 500) over a sliding 60 s window; an over-limit batch gets `429` with `Retry-After` and uses no budget.
 
 ## 2. Browser RUM ingest
 
@@ -50,7 +51,7 @@ sequenceDiagram
     participant MQ as RabbitMQ
     participant W as RumWorker
     B->>API: events ≤200, x-rum-key, Origin
-    API->>R: rum_key_cache / PG rum_public_keys + origin allow-list
+    API->>R: rum_key:cache:<sha256(key)> / PG rum_public_keys; origin allow-list checked on every request
     API->>R: INCR rate:rum:<project>:<minute>
     API->>R: rum:idempotency:<project>:<key> SET NX
     API->>API: drop events >24h old or >5 min in future
@@ -64,7 +65,7 @@ sequenceDiagram
     W->>W: upsert PG hourly_rum_metrics
 ```
 
-Code: `modules/rum/*`, `workers/rum.worker.ts`. Note KI-10: the published browser SDK doesn't send this schema yet.
+Code: `modules/rum/*`, `workers/rum.worker.ts`. `@apexmonitor/browser-sdk` sends this schema; its tests validate batches against the server's Zod schema.
 
 ## 3. Dashboard queries
 
@@ -110,39 +111,53 @@ sequenceDiagram
 
 ## 5. Alert evaluation
 
+Rules are managed through `/api/v1/alerts/rules` (see [api.md](../reference/api.md#alerts)) and evaluated by `workers/alert.worker.ts` once a minute.
+
 ```mermaid
 sequenceDiagram
     participant T as setInterval 60s
     participant AW as AlertWorker
+    participant M as Mongo api_logs
     participant PG as Postgres
     participant H as Webhook URL
-    T->>AW: tick
+    T->>AW: tick (skipped if the previous pass is still running)
     AW->>PG: SELECT * FROM alert_rules WHERE is_active
     loop each rule
-        AW->>PG: SUM/MAX over hourly_metrics for window
-        alt breached
-            AW->>PG: INSERT alert_events
-            AW->>AW: eventBus.emit('alert.triggered')
-            AW->>H: POST {text, source} (fire and forget)
+        AW->>M: count, errors, $percentile p99 for the last window_minutes
+        AW->>PG: UPDATE last_value, last_evaluated_at
+        alt breached and state = ok
+            AW->>PG: UPDATE state = firing WHERE state = ok + INSERT alert_events(kind = triggered)
+            AW->>H: POST {text, status: triggered, rule, value}
+        else healthy and state = firing
+            AW->>PG: UPDATE state = ok WHERE state = firing + INSERT alert_events(kind = resolved)
+            AW->>H: POST {text, status: resolved, rule, value}
         end
     end
 ```
 
-There's no CRUD API, cooldown, resolution, or email delivery yet (KI-18), and no SSRF guard (KI-6).
+- Only transitions notify. A rule that stays breached is not re-sent every minute; it notifies again only after it has resolved.
+- The transition and its event row are one SQL statement that changes the rule only if it is still in the old state, so two evaluators (or replicas) can't both notify.
+- No traffic in the window never breaches, and resolves a firing rule.
+- Editing a rule's condition, threshold, window or endpoint, or disabling it, resets it to `ok`.
+- `eventBus.emit('alert.triggered')` (severity `critical` or `info`) updates live dashboards.
+- Webhooks go through the SSRF guard in `shared/net/webhook.ts` (https only, public addresses only, no redirects, 5 s timeout).
+- `notify_email` is stored, but no email is sent yet (notification channels are plan Phase 4b).
 
 ## 6. Authentication
 
 **Email/password**
 
 1. `POST /api/v1/users/register` or `POST /api/v1/auth/login`, which validates and hashes/verifies with argon2.
-2. Server issues an access JWT (15 min, `tokenType: access`) and a refresh JWT (30 days, `tokenType: refresh`), both HS256 with `JWT_SECRET`. It sets an httpOnly `refresh_token` cookie and also returns both tokens in the body.
-3. Web stores tokens in Redux (persisted) and sends `Authorization: Bearer`.
+2. Server issues an access JWT (15 min, `tokenType: access`) and a refresh JWT (30 days, `tokenType: refresh`), signed with separate keys (see `shared/auth/tokens.ts`). Every verifier checks `tokenType`, so a refresh token is rejected by `requireAuth` and the websocket join. It sets an httpOnly `refresh_token` cookie and also returns both tokens in the body.
+3. Web keeps the access token in memory (`auth.store.ts`), never in storage, and sends `Authorization: Bearer`; the refresh token stays in the httpOnly cookie.
 4. On 401 the web client calls `POST /api/v1/auth/refresh` (cookie or body `refreshToken`), queues concurrent requests, and replays them.
 
 **OAuth (Google/GitHub)**
 
 1. `GET /api/v1/auth/oauth/:provider/start?mode=login|register` redirects to the provider.
-2. The provider calls back `GET /api/v1/auth/oauth/:provider/callback`. The server upserts the user and redirects to `${FRONTEND_URL}/oauth/callback?accessToken=…&refreshToken=…` (KI-4).
+2. The provider calls back `GET /api/v1/auth/oauth/:provider/callback`. The server verifies the signed `state`, exchanges the provider code, and upserts the user.
+3. The server stores the new token pair in Redis under a random single-use code (`oauth:login_code:<sha256(code)>`, 60 s) and redirects to `${FRONTEND_URL}/oauth/callback?code=…&provider=…`. Tokens never appear in a URL.
+4. The web callback page calls `POST /api/v1/auth/oauth/exchange {code}`, which returns the tokens once (Redis `GETDEL`) and sets the refresh cookie. A reused or expired code gets 401 and the page sends the user back to `/login`.
 
 ## 7. Key issuance
 
@@ -152,6 +167,6 @@ There's no CRUD API, cooldown, resolution, or email delivery yet (KI-18), and no
 
 ## 8. Billing (PhonePe)
 
-1. `POST /api/v1/billing/checkout` (JWT) builds a PhonePe pay request (₹2,999), signs it with salt key, and returns the redirect URL.
-2. PhonePe calls `POST /api/v1/billing/webhook/phonepe` with a base64 payload + `X-VERIFY`. On a valid signature and `PAYMENT_SUCCESS`, the server upserts `subscriptions` → `PRO` and deletes `tier:<userId>` from Redis.
+1. `POST /api/v1/billing/checkout` (JWT) creates a random `merchantTransactionId`, records it in `billing_checkouts` (user, plan, amount, `PENDING`), builds a PhonePe pay request (₹2,999) signed with the salt key, and returns the redirect URL. PhonePe gets an opaque `merchantUserId` (hash of the user id), never the user id itself.
+2. PhonePe calls `POST /api/v1/billing/webhook/phonepe` with a base64 payload + `X-VERIFY`. On a valid signature and `PAYMENT_SUCCESS`, one SQL statement marks the checkout `SUCCESS` (only if it is still `PENDING` and the paid amount matches) and upserts `subscriptions` → `PRO` for the user stored on that checkout. Then `tier:<userId>` is deleted from Redis. Replays and unknown or wrong-amount transactions change nothing and still get 200. Failure codes mark the checkout `FAILED`; `PAYMENT_PENDING` is ignored.
 3. The ingest rate limit for projects owned by that user becomes 600k per window.

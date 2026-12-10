@@ -29,16 +29,18 @@ Base path: `/api/v1`. Default local base URL: `http://localhost:3000`.
 
 | HTTP | `error` | When |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | Zod validation failed (`details` = flattened issues) |
+| 400 | `VALIDATION_ERROR` | Zod validation failed (`details` = flattened issues), or the body is not valid JSON |
 | 401 | `UNAUTHORIZED` | Missing/invalid JWT, key, or refresh token; bad credentials |
 | 403 | `FORBIDDEN` | Not a project member / not owner / RUM origin not allowed |
 | 404 | `NOT_FOUND` | Unknown route, user, key, trace |
 | 409 | `CONFLICT` | Email already in use |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | RUM ingest without `application/json` |
-| 429 | `RATE_LIMIT_EXCEEDED` | Ingest/RUM rate limit |
+| 413 | `PAYLOAD_TOO_LARGE` | JSON body over 2 MB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | RUM ingest without `application/json`; unsupported body charset |
+| 429 | `RATE_LIMIT_EXCEEDED` | Ingest/RUM events-per-minute limit; headers `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` |
 | 500 | `INTERNAL_ERROR` | Unhandled error |
+| 503 | `SERVICE_UNAVAILABLE` | Temporary: the batch couldn't be queued, an API/RUM key couldn't be checked (database or Redis unreachable), or billing isn't configured. Ingest responses carry `Retry-After`; retry with the same `x-idempotency-key` |
 
-`requireAuth` and key middlewares currently return `{error, message}` **without** `requestId` (KI-23).
+API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a key check that couldn't run is `503` (retry). `requireAuth` accepts **access** tokens only; refresh tokens get 401.
 
 **Common headers**
 
@@ -57,17 +59,18 @@ Base path: `/api/v1`. Default local base URL: `http://localhost:3000`.
 |---|---|---|---|
 | GET | `/health` | none | Liveness |
 | GET | `/ready` | none | Dependency + queue readiness |
-| GET | `/metrics/system` | none | Uptime, memory, queue counts |
+| GET | `/metrics/system` | none | Uptime, memory, message and consumer counts for worker queues and their dead-letter queues |
 
 ## Auth: `/api/v1/auth`
 
 | Method | Path | Auth | Body / Query | Notes |
 |---|---|---|---|---|
 | POST | `/login` | none | `{email, password}` | Returns `{accessToken, refreshToken, user}`; sets `refresh_token` cookie |
-| POST | `/refresh` | cookie or body | `{refreshToken?}` | Rotates pair |
+| POST | `/refresh` | cookie or body | `{refreshToken?}` | Rotates the pair and the cookie. A body token wins; using only the cookie requires the `X-Requested-With` header (`403` otherwise) |
 | POST | `/logout` | none | n/a | Clears cookie |
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
-| GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?accessToken&refreshToken&provider` |
+| GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
+| POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken, refreshToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
 | POST | `/keys` | JWT+O [body] | `{projectId, label?}` | Legacy ingest key issuance (prefer `POST /keys`) |
 | POST | `/rum-keys` | JWT+O [body] | `{projectId, label?, allowedOrigins?}` | RUM key issuance |
 
@@ -81,8 +84,8 @@ Base path: `/api/v1`. Default local base URL: `http://localhost:3000`.
 | GET | `/me` | JWT | n/a | Profile |
 | PATCH | `/me` | JWT | `{name, email, company?, jobTitle?, timezone?}` | |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | |
-| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add existing user as member (no Zod validation yet) |
-| PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | |
+| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email |
+| PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
 | DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | |
 
 ## Projects: `/api/v1/projects`
@@ -105,11 +108,11 @@ Base path: `/api/v1`. Default local base URL: `http://localhost:3000`.
 
 | Method | Path | Auth | Response |
 |---|---|---|---|
-| POST | `/` | KEY | `202 {status:"queued", received, batchId}` |
+| POST | `/` | KEY | `202 {status:"queued", received, batchId}` once RabbitMQ has confirmed the batch; `503 SERVICE_UNAVAILABLE` + `Retry-After: 5` if it couldn't be queued (retry, same `x-idempotency-key` is safe); `403 FORBIDDEN` if body `projectId` ≠ key's project |
 
 ```jsonc
 {
-  "projectId": "proj_xxxxxxxxxxxxxxxx",   // must match the key's project (not enforced yet: KI-2)
+  "projectId": "proj_xxxxxxxxxxxxxxxx",   // optional; the key's project is always used. If sent and different → 403
   "sdkVersion": "1.0.0",                   // semver, default 1.0.0
   "logs": [                                // 1–500
     {
@@ -130,7 +133,7 @@ Base path: `/api/v1`. Default local base URL: `http://localhost:3000`.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/` | RUM | `Content-Type: application/json` required; `202` |
+| POST | `/` | RUM | `Content-Type: application/json` required; `202`, or `503` + `Retry-After` if the batch couldn't be queued |
 | GET | `/overview` | JWT (service checks access) | `?projectId&timeframe&limit` |
 | GET | `/series` | JWT | same |
 | GET | `/paths` | JWT | same |
@@ -194,12 +197,32 @@ Traces are request logs; `traceId` = server-generated `reqId` (KI-25).
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/checkout` | JWT | Returns PhonePe redirect URL |
-| POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback |
+| POST | `/checkout` | JWT | Returns `{url}` (PhonePe pay page). `503` when billing is not configured |
+| POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback `{response: base64}`. `200` once handled (also for replays/unknown transactions), `401` bad signature, `400` payload not base64 JSON, `503` billing not configured |
 
-## Alerts
+## Alerts: `/api/v1/alerts`
 
-No HTTP API yet (KI-18).
+Reads need project membership; writes need the **owner** role (rules send data to external URLs).
+
+| Method | Path | Auth | Body / Query | Notes |
+|---|---|---|---|---|
+| GET | `/rules` | JWT+P [query] | `?projectId` | `{projectId, rules[]}` |
+| POST | `/rules` | JWT+O [body] | `{projectId, name, conditionType, threshold, windowMinutes?, endpointFilter?, notifyWebhook?, notifyEmail?, isActive?}` | `201 {rule}` |
+| PATCH | `/rules/:ruleId` | JWT+O [query] | `?projectId`; any subset of the create fields except `projectId` | `200 {rule}`; `404` if not in this project |
+| DELETE | `/rules/:ruleId` | JWT+O [query] | `?projectId` | `204`; `404` if not in this project |
+| GET | `/events` | JWT+P [query] | `?projectId&ruleId?&limit?` (1–200, default 50) | `{projectId, events[]}`, newest first |
+
+Rule fields:
+
+- `conditionType`: `error_rate_high` (threshold = percent, 0–100, errors are status ≥ 400) or `latency_p99_high` (threshold = ms).
+- `windowMinutes`: 1–1440, default 5. Evaluated over raw logs whose `timestamp` falls in the last N minutes.
+- `endpointFilter`: a normalised endpoint such as `/orders/:id`.
+- `notifyWebhook`: must be `https://` to a public host. It receives `{text, source, status: "triggered" | "resolved", rule: {id, name, condition, threshold, windowMinutes}, projectId, value}`.
+- `notifyEmail`: stored but not sent yet.
+
+Response fields add `state` (`ok` | `firing`), `lastValue`, `lastEvaluatedAt`, `lastTriggeredAt`, `lastResolvedAt`, `createdAt` and `updatedAt`.
+
+Events are `{id, ruleId, ruleName, kind: "triggered" | "resolved", message, value, at}`.
 
 ---
 

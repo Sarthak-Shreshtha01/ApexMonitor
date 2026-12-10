@@ -1,6 +1,6 @@
 # Data Model
 
-Source of truth: `scripts/init-postgres.sql` + `scripts/migrate-v*.sql`, Mongoose schemas in `apps/server/src/modules/{logs,rum}/*.schema.ts`, Redis key usage across `apps/server/src`, topology in `apps/server/src/infrastructure/rabbitmq.ts`.
+Source of truth: `scripts/migrations/*.sql` (applied in order, tracked in `schema_migrations`), Mongoose schemas in `apps/server/src/modules/{logs,rum}/*.schema.ts`, Redis key usage across `apps/server/src`, topology in `apps/server/src/infrastructure/rabbitmq.ts`.
 
 ## PostgreSQL
 
@@ -8,6 +8,7 @@ Source of truth: `scripts/init-postgres.sql` + `scripts/migrate-v*.sql`, Mongoos
 erDiagram
     users ||--o{ projects : owns
     users ||--o| subscriptions : has
+    users ||--o{ billing_checkouts : starts
     projects ||--o{ project_members : has
     projects ||--o{ api_keys : has
     projects ||--o{ rum_public_keys : has
@@ -24,32 +25,35 @@ erDiagram
 |---|---|---|
 | `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone` | v2 + v4 migrations |
 | `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `plan`, `rate_limit_rpm`, `log_retention_days` aren't read by code yet |
-| `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`), unique(project,user) | `user_id` has no FK |
+| `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
 | `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status` | Per user, not per org |
+| `billing_checkouts` | `merchant_transaction_id` PK, `user_id` → users (CASCADE), `plan_tier`, `amount_paise`, `status` (`PENDING`/`SUCCESS`/`FAILED`), `gateway_code`, `completed_at` | v5. The payment webhook finds the user here |
+| `schema_migrations` | `version` PK, `name`, `checksum` (sha256 of the file), `applied_at` | Written by the migration runner |
 | `audit_logs` | `actor_user_id`, `project_id`, `action`, `resource_type`, `resource_id`, `metadata` jsonb, `ip_address`, `user_agent` | Written by `shared/services/audit-log.service.ts` |
 
 ### Credentials
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `api_keys` | `project_id`, `key_prefix` (10 chars, indexed), `key_hash` (argon2id, unique), `label`, `last_used_at`, `revoked_at` | Ingest keys `proj_…` |
+| `api_keys` | `project_id`, `key_prefix` (10 chars, display only, not unique), `key_lookup` (HMAC-SHA256 of the key, unique; v6), `key_hash` (argon2id, unique), `label`, `last_used_at`, `revoked_at` | Ingest keys `pk_live_…` / legacy `proj_…`. Found by `key_lookup`; rows created before v6 are found by prefix and get `key_lookup` on first use |
 | `rum_public_keys` | as above + `allowed_origins text[]` | Browser write keys |
 
 ### Telemetry aggregates
 
 | Table | Grain (unique key) | Measures |
 |---|---|---|
-| `hourly_metrics` | project, endpoint, method, hour_bucket | request_count, error_count, p50/p95/p99/avg_ms, rps_peak, satisfied/tolerating/frustrated counts |
-| `five_minute_metrics` | project, endpoint, method, bucket | request_count, error_count, avg_ms (**never written**, KI-24) |
+| `hourly_metrics` | project, endpoint, method, hour_bucket (UTC hour) | request_count, error_count, satisfied/tolerating/frustrated counts; mergeable latency stats (v7): `latency_sum_ms`, `latency_min_ms`, `latency_max_ms`, `latency_hist` (log-scale histogram, bucket k = (1.1^(k-1), 1.1^k] ms); derived `avg_ms` (exact) and `p50/p95/p99_ms` (from the histogram, within ~5%, clamped to min/max). `rps_peak` is unused (always 0) |
 | `hourly_rum_metrics` | project, path, device_type, browser_name, country_code, region_code, referrer_source, hour_bucket | page_views, unique_visitors, unique_sessions, avg + sample counts for TTFB/FCP/LCP |
 | view `hourly_apdex` | from hourly_metrics | `(satisfied + tolerating/2) / total` |
+
+To read latency across several rows (hours, endpoints), merge, don't average: `SUM(latency_sum_ms) / SUM(request_count)` for the mean and `apex_hist_percentile(apex_hist_sum(latency_hist), q, MIN(latency_min_ms), MAX(latency_max_ms))` for percentiles. `shared/utils/latency-sql.ts` has both as SQL fragments; the SQL functions are defined in `scripts/migrations/0008_latency_histograms.sql`.
 
 ### Alerting and insights
 
 | Table | Key columns |
 |---|---|
-| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold`, `window_minutes`, `notify_email`, `notify_webhook`, `is_active` |
-| `alert_events` | `alert_rule_id` → alert_rules (CASCADE), `project_id`, `message`, `metadata`, `triggered_at` |
+| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold` (% or ms), `window_minutes`, `notify_email` (not sent yet), `notify_webhook`, `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at` |
+| `alert_events` | `alert_rule_id` → alert_rules (CASCADE), `project_id`, `kind` (`triggered`/`resolved`, v8), `message`, `value`, `metadata`, `triggered_at` (time of the event) |
 | `insights` | `project_id`, `endpoint`, `severity`, `type` (`latency_spike`, …), `message`, `metadata`, `is_read` |
 
 ## MongoDB
@@ -63,17 +67,24 @@ erDiagram
 
 | Pattern | Type | TTL | Writer → Reader |
 |---|---|---|---|
-| `api_key_cache:<rawKey>` | string (projectId) | 300 s | auth.service |
-| `rum_key_cache:<rawKey>` | string | 300 s | auth.service |
+| `oauth:login_code:<sha256(code)>` | JSON `{accessToken, refreshToken}`; read once with `GETDEL` | 60 s | auth.service (OAuth callback → exchange) |
+| `api_key:cache:<sha256(key)>` | JSON `{projectId}` | 300 s | auth/key-cache |
+| `api_key:ref:<keyId>` | sha256 of the key (lets revoke find the cache entry) | 300 s | auth/key-cache |
+| `api_key:revoked:<keyId>` | `1` tombstone; blocks re-caching after revoke | 600 s | auth/key-cache |
+| `rum_key:cache:<sha256(key)>` | JSON `{projectId, allowedOrigins}` | 300 s | auth/key-cache |
+| `rum_key:ref:<keyId>`, `rum_key:revoked:<keyId>` | as for API keys | 300 / 600 s | auth/key-cache |
 | `project_owner:<projectId>` | string | 3600 s | ingest.service |
 | `tier:<userId>` | string | 3600 s | ingest.service; deleted by billing webhook |
-| `rate:<projectId>` | counter | 60 s | ingest.service |
-| `rate:rum:<projectId>:<YYYY-MM-DDTHH:MM>` | counter | 120 s | rum.service |
+| `alerts:evaluation-pass` | instance id of the replica running this minute's alert pass | 55 s | AlertWorker |
+| pub/sub `apexmonitor:events` | JSON `{origin, event, payload}` relayed between replicas | n/a | events/event-bus |
+| `rate:ingest:<projectId>:<minute index>` | events counted in that minute (sliding window uses this + the previous minute) | 120 s | shared/rate-limit/sliding-window |
+| `rate:rum:<projectId>:<minute index>` | same, for RUM events | 120 s | shared/rate-limit/sliding-window |
 | `ingest:idempotency:<projectId>:<key>` | JSON | 300 s | ingest.service |
 | `rum:idempotency:<projectId>:<key>` | string (batchId) | 300 s | rum.service |
 | `live:<projectId>:requests` / `:errors` / `:latency_total` | counter / float | 5 s | ingest.service → websocket |
 | `live:<projectId>:endpoints` | sorted set | 8 s | ingest.service → websocket |
-| `baseline:<projectId>:<endpoint>:p99` | list (≤20) | 3600 s | anomaly.worker |
+| `anomaly:hist:<projectId>:<method>:<endpoint>:<minute>` | hash (latency bucket → count) | 35 min | anomaly.worker: one per endpoint per UTC minute (minute = epoch ms / 60000) |
+| `anomaly:cooldown:<projectId>:<method>:<endpoint>` | string | 300 s | anomaly.worker: set when an insight is created |
 | `rum:hll:*` | HyperLogLog | n/a | rum.worker |
 | `metrics:<projectId>:<view>:…` | JSON | short | metrics.service (query cache) |
 
@@ -94,7 +105,7 @@ Redis is started with `maxmemory 256mb` and `allkeys-lru` in compose, so **any**
 | `anomaly_queue` | logs.exchange (`log.ingest`) | `anomaly_dlq` | 24 h |
 | `rum_queue` | logs.exchange (`rum.ingest`) | `rum_dlq` | 24 h |
 
-DLQs are declared but **not bound** to `dlq.exchange`. Dead-lettered messages are routed with `deadLetterRoutingKey=<name>_dlq` to `dlq.exchange`, which has no bindings, so they're dropped (KI-32).
+Each `<name>_dlq` queue is bound to `dlq.exchange` with routing key `<name>_dlq`. A message lands there when a worker rejects it (`nack` without requeue) or when it sits in its worker queue for more than 24 h. Nothing consumes the DLQs; their depth is reported by `/ready` and `/metrics/system`. Replay is manual (see `docs/operations/runbooks.md`).
 
 ### Message shapes
 

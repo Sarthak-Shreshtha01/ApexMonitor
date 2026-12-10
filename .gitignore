@@ -7,6 +7,9 @@ venv/
 dist/
 build/
 .next/
+.next-e2e/
+test-results/
+playwright-report/
 out/
 *.tsbuildinfo
 .turbo/
@@ -37,3 +40,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Next.js generated types
+next-env.d.ts

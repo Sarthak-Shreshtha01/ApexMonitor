@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Search } from 'lucide-react';
 import Link from 'next/link';
-import { io } from 'socket.io-client';
+import { connectProjectSocket } from '@/shared/realtime/projectSocket';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { logsService, LogsQuery, LogItem, StatusClass } from '../api/logs.service';
@@ -58,24 +58,14 @@ export function LogsExplorer() {
     enabled: !!queryParams,
     refetchInterval: 10000,
   });
+  const refetchLogs = logsQuery.refetch;
 
   useEffect(() => {
     if (!activeProjectId) return;
 
-    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3000';
-
-    const socket = io(wsUrl, { transports: ['websocket'], withCredentials: true });
-    socket.on('connect', () => socket.emit('join', { projectId: activeProjectId }));
-    socket.on('pulse:live', (payload: { projectId: string }) => {
-      if (payload.projectId === activeProjectId) {
-        void logsQuery.refetch();
-      }
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [activeProjectId, logsQuery.refetch]);
+    // New traffic for this project: reload the list (at most every 5 s while requests keep coming).
+    return connectProjectSocket(activeProjectId, { onTraffic: () => void refetchLogs() });
+  }, [activeProjectId, refetchLogs]);
 
   const onApplyFilters = (event: FormEvent) => {
     event.preventDefault();
@@ -114,6 +104,7 @@ export function LogsExplorer() {
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20">
           <span className="text-secondary">Method:</span>
           <select
+            aria-label="Method"
             value={draft.method}
             onChange={(e) => setDraft((prev) => ({ ...prev, method: e.target.value as DraftFilters['method'] }))}
             className="bg-transparent border-none p-0 text-primary focus:ring-0 text-xs font-bold cursor-pointer outline-none"
@@ -131,6 +122,7 @@ export function LogsExplorer() {
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20">
           <span className="text-secondary">Status:</span>
           <select
+            aria-label="Status"
             value={draft.statusClass}
             onChange={(e) => setDraft((prev) => ({ ...prev, statusClass: e.target.value as DraftFilters['statusClass'] }))}
             className="bg-transparent border-none p-0 text-secondary focus:ring-0 text-xs font-bold cursor-pointer outline-none"
@@ -146,6 +138,7 @@ export function LogsExplorer() {
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20 min-w-0">
           <span className="text-secondary">Endpoint:</span>
           <input
+            aria-label="Endpoint"
             value={draft.endpoint}
             onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
             placeholder="/api/v1/users"
@@ -156,6 +149,7 @@ export function LogsExplorer() {
         <div className="flex items-center bg-surface-container-lowest rounded-lg px-3 py-2 border border-outline-variant/20 min-w-0 xl:col-span-1">
           <Search className="text-secondary w-4 h-4 mr-2" />
           <input
+            aria-label="Search logs"
             value={draft.search}
             onChange={(e) => setDraft((prev) => ({ ...prev, search: e.target.value }))}
             type="text"

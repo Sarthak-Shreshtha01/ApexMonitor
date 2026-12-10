@@ -4,8 +4,8 @@
 
 | Principal | Credential | Header | Verified in | Grants |
 |---|---|---|---|---|
-| Dashboard user | Access JWT (HS256, 15 min) | `Authorization: Bearer` | `shared/middleware/require-auth.ts` | User APIs; project APIs after membership check |
-| Dashboard user | Refresh JWT (30 days) | httpOnly cookie `refresh_token` or body | `modules/users/user.service.ts` | New token pair |
+| Dashboard user | Access JWT (HS256, 15 min, `tokenType: access`) | `Authorization: Bearer` | `shared/middleware/require-auth.ts` → `shared/auth/tokens.ts#verifyAccessToken` | User APIs; project APIs after membership check |
+| Dashboard user | Refresh JWT (30 days) | httpOnly cookie `refresh_token` (browsers; requires `X-Requested-With`) or `{refreshToken}` body (SDKs) | `modules/auth/auth.controller.ts#refresh`, `shared/auth/session-cookie.ts` | New token pair |
 | Backend service | Ingest API key `proj_…` | `x-api-key` | `modules/auth/middleware/auth.middleware.ts#validateApiKey` | Write to `/ingest` for the key's project |
 | Browser | RUM write key | `x-rum-key` + `Origin` | `#validateRumWriteKey` | Write to `/rum` from allowed origins |
 | Payment provider | `X-VERIFY` signature | header | `shared/utils/phonepe.utils.ts` | Upgrade subscription |
@@ -14,18 +14,18 @@
 ## Authorisation
 
 - **Project membership** is the tenancy boundary. `requireProjectAccess` loads the user's projects and checks the requested `projectId`; `requireOwner: true` restricts key issuance and member management to owners.
-- Roles: `owner`, `developer` (in `project_members.role`).
+- Roles: `owner` (manages keys, members, alert rules) and `developer` (reads all project data). Enforced by Zod on the member routes and by a CHECK constraint on `project_members.role` (v9). A project always keeps at least one owner: removing or demoting the last one is refused.
 - Services for `keys` and `rum` reads do their own membership checks (throw `PROJECT_ACCESS_DENIED`).
 
-**Invariant to keep:** the project a request acts on must come from a verified credential. Dashboard routes satisfy this through `requireProjectAccess`. **Log ingest currently violates it** (KI-2).
+**Invariant to keep:** the project a request acts on must come from a verified credential. Dashboard routes satisfy this through `requireProjectAccess`; ingest uses the project bound to the API key and rejects a mismatching body `projectId` with 403.
 
 ## Secrets at rest
 
 | Secret | Storage |
 |---|---|
 | User passwords | argon2id |
-| API / RUM keys | argon2id(key + `ARGON2_PEPPER`) (64 MB memory cost); only a 10-char prefix stored in clear |
-| JWT signing | `JWT_SECRET` env (min 32 chars), shared by access and refresh tokens (KI-3) |
+| API / RUM keys | argon2id(key + `ARGON2_PEPPER`) (64 MB memory cost); only a 10-char display prefix stored in clear. Rows are found by `key_lookup` = HMAC-SHA256 of the key with a secret derived from the pepper (`modules/auth/key-material.ts`), then verified with argon2. Validated keys are cached in Redis for 5 min under sha256(key), and revoking a key evicts it at once (`modules/auth/key-cache.ts`) |
+| JWT signing | Access: `JWT_SECRET`. Refresh: `JWT_REFRESH_SECRET`, or a key derived from `JWT_SECRET` (HMAC) when unset. OAuth state: derived key. All HS256 with a `tokenType` claim checked on verify (`shared/auth/tokens.ts`) |
 | OAuth / PhonePe | env vars |
 
 ## Privacy
@@ -41,6 +41,27 @@
 - JSON body limit 2 MB; ingest batch ≤ 500 logs; RUM batch ≤ 200 events.
 - Request ID on every response (`x-request-id`).
 
+## Browser sessions
+
+- The web app keeps the access token (15 min) in memory only and never writes tokens to localStorage.
+- The refresh token reaches browsers only as the httpOnly `refresh_token` cookie: `Secure` by default in production, `SameSite=Lax`, path `/`, 30 days (`COOKIE_SECURE`, `COOKIE_SAMESITE`, `COOKIE_DOMAIN`).
+- CSRF: a refresh that relies on the cookie must send `X-Requested-With`. A custom header forces a CORS preflight, which only `CORS_ORIGINS` pass, so other sites can't make a browser renew a session. With `SameSite=Lax` the cookie isn't sent on cross-site POSTs anyway.
+
+## Logs
+
+Request logs (`shared/utils/logger.ts`) replace credentials with `[REDACTED]`: `Authorization`, `Cookie`, `x-api-key`, `x-rum-key`, `Set-Cookie`, `x-access-token`, redirect `Location`, and query parameters such as `code`, `state`, `token`, `key`. Add new credential headers to `REDACTED_LOG_PATHS`.
+
+## Outbound webhooks
+
+Alert webhooks go to user-supplied URLs, so they are sent only through `shared/net/webhook.ts#sendWebhook`:
+
+- `https:` only, no credentials in the URL
+- the target must be a public address: loopback, private, link-local (cloud metadata), CGNAT, multicast, reserved, NAT64/6to4 and IPv4-mapped forms of those are refused
+- literal IPs are checked before connecting; hostnames are checked inside the socket's DNS lookup, so the address that was checked is the one connected to (no DNS-rebinding gap)
+- redirects are not followed; 5 s timeout for the whole request
+
+Any new outbound call to a user-supplied URL must use `sendWebhook` (or the same guards).
+
 ## Audit
 
 `audit_logs` records sign-in/up, key create/revoke, project create, member changes, profile updates (`shared/services/audit-log.service.ts`). There's no UI or export yet.
@@ -49,16 +70,7 @@
 
 | ID | Gap |
 |---|---|
-| KI-2 | Ingest trusts body `projectId` |
-| KI-3 | Refresh tokens accepted as access tokens |
-| KI-4 | OAuth tokens in redirect URL |
-| KI-5 | Revoked keys valid ≤5 min; raw keys used as Redis key names |
-| KI-6 | Webhook SSRF |
-| KI-7 | Payment sandbox fallbacks |
-| KI-17 | Tokens persisted in localStorage |
-| KI-30 | No server-side route protection in web |
 | n/a | `/metrics/system` is unauthenticated and exposes queue/dependency details |
-| n/a | No CSRF protection on cookie-authenticated `/auth/refresh` (mitigated only by CORS) |
 | n/a | No brute-force protection / lockout on login |
 | n/a | No email verification; anyone can register any email |
 

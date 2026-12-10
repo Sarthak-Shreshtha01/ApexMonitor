@@ -2,7 +2,7 @@
 
 ## Server (`apps/server`)
 
-Loaded from **`<repo-root>/.env`** by `apps/server/src/config/config.ts` and validated with Zod. The process exits if the file is missing or a value is invalid (KI-14). Copy `.env.example` to `.env` to start.
+Read from the process environment and validated with Zod by `apps/server/src/config/config.ts`; the process exits with a list of problems if a value is missing or invalid. For local development, a **`<repo-root>/.env`** file is loaded when present (it never overrides variables already set, and is ignored when `NODE_ENV=test`). Copy `.env.example` to `.env` to start. The file is found by walking up from the server code to the directory containing `package-lock.json`, so it works from `src/` and from the built `dist/`; set `ENV_FILE=/path/to/file` to load a different file.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -12,24 +12,36 @@ Loaded from **`<repo-root>/.env`** by `apps/server/src/config/config.ts` and val
 | `PG_URI` | **yes** | n/a | e.g. `postgresql://pulse:pulse_dev_password@localhost:9999/apexmonitor` |
 | `REDIS_URL` | **yes** | n/a | e.g. `redis://localhost:6379` |
 | `RABBITMQ_URL` | **yes** | n/a | e.g. `amqp://pulse:pulse_dev@localhost:5672` |
-| `JWT_SECRET` | **yes** | n/a | ≥32 chars. Signs access **and** refresh tokens |
+| `JWT_SECRET` | **yes** | n/a | ≥32 chars. Signs access tokens; refresh and OAuth-state keys are derived from it unless overridden |
+| `JWT_REFRESH_SECRET` | no | derived from `JWT_SECRET` | ≥32 chars. Dedicated refresh-token signing key; changing it logs everyone out |
 | `ARGON2_PEPPER` | **yes** | n/a | ≥32 chars. Appended to API keys before hashing; changing it invalidates all keys |
 | `CORS_ORIGINS` | **yes** | n/a | Comma-separated origins (HTTP + Socket.IO) |
-| `RATE_LIMIT_RPM` | no | `60000` | Base limit; RUM default is 2× this |
+| `DB_AUTO_MIGRATE` | no | `true` unless `NODE_ENV=production` | Apply pending migrations at startup. When `false`, the API refuses to start while migrations are pending |
+| `MIGRATIONS_DIR` | no | `<repo>/scripts/migrations` | Where migration files are read from |
+| `SHUTDOWN_TIMEOUT_MS` | no | `25000` | Longest a SIGTERM/SIGINT shutdown may take before the process exits with code 1. Keep it below your orchestrator's kill grace period (Kubernetes default 30 s) |
+| `COOKIE_SECURE` | no | `true` in production (or with `COOKIE_SAMESITE=none`), else `false` | `Secure` flag on the refresh cookie |
+| `COOKIE_SAMESITE` | no | `lax` | `lax` \| `strict` \| `none`. Use `none` only if the web app and API are on different sites (requires Secure) |
+| `COOKIE_DOMAIN` | no | unset (API host only) | Share the cookie across subdomains, e.g. `.example.com` |
+| `RATE_LIMIT_RPM` | no | `60000` | Ingest **events** per minute per project on the FREE tier (sliding window); PRO gets 10×. RUM default is 2× this |
+| `RUM_RATE_LIMIT_RPM` | no | `2 × RATE_LIMIT_RPM` | RUM events per minute per project |
 | `LOG_LEVEL` | no | `info` | `debug` \| `info` \| `warn` \| `error` |
 | `API_BASE_URL` | no | `http://localhost:3000` | Public API URL (OAuth redirects) |
 | `FRONTEND_URL` | no | `http://localhost:3001` | Web URL (OAuth callback redirect) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | no | n/a | Google OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI` | no | n/a | GitHub OAuth |
 
-Read directly from `process.env` (not validated):
+### Billing (PhonePe)
+
+Billing is **off** unless both `PHONEPE_MERCHANT_ID` and `PHONEPE_SALT_KEY` are set; then `POST /billing/checkout` and the webhook answer `503`. There are no built-in credentials.
 
 | Variable | Default | Description |
 |---|---|---|
-| `RUM_RATE_LIMIT_RPM` | `2 × RATE_LIMIT_RPM` | RUM per-minute limit per project |
-| `PHONEPE_MERCHANT_ID` | sandbox `PGTESTPAYUAT` | **Must** be set in production (KI-7) |
-| `PHONEPE_SALT_KEY` | public sandbox key | **Must** be set in production |
+| `PHONEPE_ENV` | `sandbox` | `sandbox` \| `production`; selects the PhonePe pay endpoint |
+| `PHONEPE_MERCHANT_ID` | unset | Set together with `PHONEPE_SALT_KEY` |
+| `PHONEPE_SALT_KEY` | unset | Signs checkout requests and verifies webhooks |
 | `PHONEPE_SALT_INDEX` | `1` | |
+
+The server refuses to start with `NODE_ENV=production` if billing is enabled with `PHONEPE_ENV=sandbox` or with PhonePe's public test merchant `PGTESTPAYUAT`. For local sandbox testing, set PhonePe's published test values: `PHONEPE_MERCHANT_ID=PGTESTPAYUAT`, `PHONEPE_SALT_KEY=099eb0cd-02cf-4e2a-8aca-3e6c6aff0399`, `PHONEPE_SALT_INDEX=1`. After payment PhonePe sends the user to `${FRONTEND_URL}/billing?checkout=<transaction id>`.
 
 Generate secrets with:
 
@@ -45,6 +57,7 @@ Next.js reads `apps/web/.env.local`.
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:3000` | REST base URL |
 | `NEXT_PUBLIC_WS_URL` | `http://localhost:3000` | Socket.IO URL |
+| `WEB_SESSION_COOKIE_CHECK` | `true` | Runtime, server only (default off). Redirect dashboard pages to `/login` on the server when the API's `refresh_token` cookie is missing. Turn on only when the dashboard can see that cookie: same host as the API, or `COOKIE_DOMAIN` set to a parent domain of both. See `docs/architecture/frontend.md#auth-gating` |
 
 Run the web app on a port that isn't the API's (e.g. `npm run dev:web -- -p 3001`) and include it in `CORS_ORIGINS`.
 

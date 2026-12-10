@@ -29,14 +29,26 @@ docker compose up -d                       # Mongo :27018, Postgres :9999, Redis
 npm install
 npm run dev:server                         # API + all workers + Socket.IO (tsx watch), default PORT 3000
 npm run dev:web                            # Next.js dashboard
-npm run build --workspace=apps/server      # tsc → apps/server/dist (see gotcha: path aliases)
+npm run build --workspace=apps/server      # tsc --noEmit + esbuild bundle → apps/server/dist/bootstrap.js
+npm start --workspace=apps/server          # run the built server (node dist/bootstrap.js)
+docker build -f apps/server/Dockerfile -t apexmonitor-server .   # server image (build from repo root)
 npm run build --workspace=apps/web
 npm run build:sdks                         # @apexmonitor/sdk + @apexmonitor/browser-sdk
 npm run conformance:sdks                   # SDK wire-contract checks (mocked transport)
-npm run validate:migrations                # sanity check of scripts/*.sql
+npm run validate:migrations                # naming/sequence/re-runnable checks on scripts/migrations
+npm run db:migrate                         # apply pending migrations (dev server also does this at boot)
+npm run db:migrate:status                  # list applied/pending (exit 2 if pending)
+npm run lint                               # ESLint: server + SDKs (root eslint.config.mjs) and web
+npm run test:coverage                      # server unit tests with a coverage report (apps/server/coverage)
+npm test                                   # all suites that need no services (server unit, web, SDKs, Python SDK)
+npm run test:integration                   # server against real infra (docker compose up -d first; uses isolated *_test DBs)
+npm run test:e2e                           # Playwright: Chromium vs real API (:3100) + dashboard build (:3101); isolated *_e2e stores
 ```
 
-There is no test runner yet (see plan.md Phase 2). Do not claim tests pass; say what you ran.
+Testing rules (details: `docs/guides/testing-strategy.md`):
+- Every bug fix ships with a test that fails before the fix. Run `npm test`, and `npm run test:integration` for anything touching SQL, Mongo, Redis, RabbitMQ or workers. Report exactly what you ran.
+- Known defects have expected-failure tests (`knownBug('KI-n', …)` / `it.fails('[known bug KI-n] …')` / `@unittest.expectedFailure`). When you fix one, convert its test to a normal test. `SHOW_KNOWN_BUGS=1` shows why each fails.
+- Unit tests must not hit the network or read `.env`; stub `fetch` with `vi.stubGlobal`.
 
 ## Layout
 
@@ -64,21 +76,23 @@ Full path-by-path map: [`docs/reference/repository-layout.md`](docs/reference/re
 - New HTTP routes: register the path in `shared/constants/endpoints.ts`, wire `requireAuth` + `requireProjectAccess(...)` (or a key middleware) in the router, wrap handlers with `asyncHandler`.
 - Validate every input with Zod in `dto/`. Respond with `successBody(res, data)` / `errorBody(res, code, msg)` from `shared/http/api-contract.ts`. Throw known error strings (see `shared/middleware/error-handler.ts`) rather than writing ad-hoc status codes.
 - Use path aliases: `@modules/*`, `@shared/*`, `@infrastructure/*`, `@workers/*`, `@events/*`, `@config`.
-- SQL: parameterized queries only (`$1`, `$2`). Schema changes go in a new `scripts/migrate-vN.sql` and must also be reflected in `scripts/init-postgres.sql` and `scripts/validate-migrations.mjs`.
-- Outbound HTTP to user-supplied URLs (webhooks) must be SSRF-guarded.
+- SQL: parameterized queries only (`$1`, `$2`). Schema changes go in a new numbered file `scripts/migrations/NNNN_snake_case.sql` (next number, re-runnable: `IF NOT EXISTS` / guarded `DO` blocks). Never edit a migration that has been applied anywhere. Update `docs/architecture/data-model.md`.
+- Outbound HTTP to user-supplied URLs (webhooks) must go through `shared/net/webhook.ts#sendWebhook` (SSRF guard).
 - Time buckets must be computed in UTC.
+- Latency across several `hourly_metrics` rows: never `AVG(avg_ms)` or `MAX(p99_ms)`; use `SQL_AVG_LATENCY_MS` / `sqlLatencyPercentile()` from `shared/utils/latency-sql.ts`.
+- RabbitMQ: publish only with `publish()` (awaits broker confirms; failures become 503) and consume only with `consume(queue, prefetch, handler)` from `infrastructure/rabbitmq.ts`. Never use `getChannel()` for publishing or consuming; it survives reconnects only through those two functions.
 - When the wire contract changes, update all three SDKs, `scripts/sdk-conformance.mjs`, and `docs/reference/api.md` in the same change.
 
 ## Frontend
 
 - Read `apps/web/AGENTS.md` first: Next.js 16 has breaking changes; check `node_modules/next/dist/docs/` before writing Next APIs.
 - Feature-sliced: `features/<domain>/{api,hooks,ui,state}`; shared HTTP client is `shared/api/apiClient.ts`, endpoint map `shared/api/endpoints.ts`, route constants `shared/routes/routes.ts`.
-- Server state via TanStack Query; auth state via Redux Toolkit + redux-persist.
+- Server state via TanStack Query; client state via Zustand (`features/<domain>/state/*.store.ts`); auth state (`auth.store.ts`) stays in memory only (never persist tokens). The refresh token is an httpOnly cookie; use `refreshAccessToken()` from `shared/api/apiClient.ts`.
 
 ## Gotchas
 
-- `.env` lives at the **repo root** (not `apps/server/.env`); `config.ts` exits if the file is missing. Template: `.env.example`.
-- `tsc` does not rewrite path aliases, so `node dist/bootstrap.js` currently fails; `tsx` in dev works. Fix tracked in plan.md Phase 1.
-- Workers run inside the API process; the event bus is in-process only.
+- `.env` lives at the **repo root** (not `apps/server/.env`) and is optional: env vars win, and it's ignored when `NODE_ENV=test`. Template: `.env.example`.
+- The server build is an esbuild bundle (`apps/server/build.mjs`): our code is bundled with aliases resolved, `node_modules` stays external. Don't switch back to plain `tsc` output; it leaves `@modules/...` imports unresolved.
+- Workers run inside the API process. Several replicas are safe (see `docs/architecture/backend.md#running-several-replicas`); anything that must happen once per cluster needs a lock, and cross-replica notifications go through `eventBus` (Redis-bridged).
 - Legacy name "PulseApi"/"pulse" still appears in infra credentials and old text; the product name is ApexMonitor.
 - `README.md`, `docs/`, and this file must stay accurate: update them in the same change as the behavior they describe.
