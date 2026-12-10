@@ -16,28 +16,30 @@ _All done (see Done)._
 
 ## Next: launch blockers (P1)
 
-_KI-7 subscription lifecycle, planned for Phase 5._
+_KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing episodes (12–15) of CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse): subscription state machine, integer money, gap-free invoice numbers, proration, payment webhooks, dunning as a durable workflow._
 
 ## Soon: UI/UX before inviting users (P2)
 
 8. [ ] **Wire or remove dead controls:** header search, bell, help, landing CTAs, Enhance Security, Insights page (server already has anomaly insights). (KI-48)
 9. [ ] **Headline metrics:** requests/min instead of 24 h-average RPS, Apdex counts errors, "Unknown" region. (KI-49)
 10. [ ] **Enforce log retention** (`log_retention_days` is stored but never applied). (KI-53)
-10. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
+11. [ ] **Onboarding empty state** on Overview: create key → SDK snippet → first event check. (P4d)
 
 ## Then: restructure (P2 phase)
 
-11. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 12–14.**
-12. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
-13. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
-14. [ ] Split `apps/api` and `apps/worker`.
-15. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
+12. [ ] Write and accept ADRs 0002–0005 (tenancy, API/worker split, ClickHouse, OTLP). `docs/adr/` **Needs your decision before items 13–17.**
+13. [ ] **Tenant isolation in the database too:** Postgres row-level security on every tenant table (a non-owner app role, `SET LOCAL app.project_id` per transaction) behind today's app-level `requireProjectAccess`, plus an automatic test that tries to read every tenant table across projects. Part of ADR 0002 (tenancy). Idea from CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse), episode 3.
+14. [ ] **Transactional outbox for RabbitMQ:** messages that must follow a database write (alert events, audit, future notifications) are written to an `outbox` table in the same transaction and relayed by a worker, so a crash between commit and publish can't lose them; consumers dedupe by message id. Idea from the same course, episode 8.
+15. [ ] Extract `packages/contracts` (Zod schemas, endpoint paths, message types); delete duplicated endpoint maps.
+16. [ ] Extract `packages/platform` + composition roots; remove module-level singletons.
+17. [ ] Split `apps/api` and `apps/worker`.
+18. [ ] Merge auth + users flows (two login/logout implementations today); single key-issuance route (`POST /auth/keys` returns `{key}`, `POST /keys` returns `{keyId, plaintextKey, …}`: pick one shape and deprecate the other); members under `/projects/:id/members`. Changes the SDK contract. **Needs your decision on the canonical routes and deprecation policy.** (KI-23)
 
 ## Later: cleanup (P3)
 
-16. [ ] **Accessibility pass:** accessible names, label association, `aria-pressed`, timeframe on mobile. (KI-50)
-17. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
-18. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
+19. [ ] **Accessibility pass:** accessible names, label association, `aria-pressed`, timeframe on mobile. (KI-50)
+20. [ ] **Copy and branding cleanup:** PulseAI, overclaims, 2024 footer, dates, `pk_live_` in dev, map tiles; consistent error envelopes in users controller. (KI-51, KI-52)
+21. [ ] **Formatting and coverage gates:** decide on Prettier (one repo-wide reformat commit); add coverage thresholds once the baseline (80% server unit) is agreed. **Needs your decision.**
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -45,9 +47,9 @@ _KI-7 subscription lifecycle, planned for Phase 5._
 - [ ] Email / Slack / PagerDuty notification channels (P4b)
 - [ ] OTLP ingest + real distributed traces (P4c)
 - [ ] ClickHouse migration + mergeable percentiles + rollup tiers (P3)
-- [ ] Error tracking, uptime checks, status pages, infra metrics (P4c)
+- [ ] Error tracking, uptime checks, status pages, infra metrics (P4c). For uptime checks: schedule in Postgres with claimed turns, fair claiming so one tenant can't starve others, backpressure (course episodes 9–11)
 - [ ] OpenAPI spec + cursor pagination (P4e)
-- [ ] Usage metering, plans in DB, org subscriptions (P5)
+- [ ] Usage metering, plans in DB, org subscriptions, entitlements and feature flags (P5; course episodes 16–19: entitlements as data with a cached client, kill-switch flags, usage counted once, quotas rebuildable from the source of truth)
 - [ ] Self-instrumentation, backups, Helm chart, security scanning (P6)
 - [ ] Load tests with k6 (P3)
 - [ ] Docs site, SDK 1.0 publish, branding, terms/privacy, beta program (P7)
