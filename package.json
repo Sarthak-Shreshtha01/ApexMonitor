@@ -23,6 +23,7 @@
     "test:all": "npm test && npm run test:integration",
     "db:migrate": "npm run db:migrate --workspace=apps/server",
     "db:migrate:status": "npm run db:migrate --workspace=apps/server -- status",
+    "dev:seed": "node scripts/dev-seed.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,css}\"",
     "lint": "eslint apps/server packages/sdk packages/browser-sdk scripts --max-warnings 0 && npm run lint --workspace=apps/web",

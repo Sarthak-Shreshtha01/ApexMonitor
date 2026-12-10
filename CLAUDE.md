@@ -29,6 +29,7 @@ docker compose up -d                       # Mongo :27018, Postgres :9999, Redis
 npm install
 npm run dev:server                         # API + all workers + Socket.IO (tsx watch), default PORT 3000
 npm run dev:web                            # Next.js dashboard
+npm run dev:seed                           # demo account + a day of realistic data (local dev only)
 npm run build --workspace=apps/server      # tsc --noEmit + esbuild bundle → apps/server/dist/bootstrap.js
 npm start --workspace=apps/server          # run the built server (node dist/bootstrap.js)
 docker build -f apps/server/Dockerfile -t apexmonitor-server .   # server image (build from repo root)
