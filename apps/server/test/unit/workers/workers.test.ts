@@ -251,6 +251,21 @@ describe('AnomalyWorker (time-based baselines, KI-27)', () => {
     expect(createInsight).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ method: 'GET' }) }));
   });
 
+  it('a spike whose batch spans two minutes is caught in the first minute', async () => {
+    // Most of the spike lands in the previous minute and its tail in this one. Judging only the
+    // newest minute compared the tail with a baseline that already held the spike, and missed it.
+    await channel.deliver(
+      'anomaly_queue',
+      traffic(
+        history(10).map((m) => m + 1),
+        20,
+      ),
+    );
+    await channel.deliver('anomaly_queue', [...traffic([1], 5000, 7), ...traffic([0], 5000, 3)]);
+    expect(createInsight).toHaveBeenCalledTimes(1);
+    expect(createInsight.mock.calls[0][0].metadata.minute).toBe(new Date((Math.floor(NOW / 60_000) - 1) * 60_000).toISOString());
+  });
+
   it('old (late or backfilled) minutes feed the baseline but are not evaluated', async () => {
     await channel.deliver('anomaly_queue', [
       ...traffic(

@@ -3,6 +3,7 @@ import { getPg } from '@infrastructure/db/postgres';
 import { getRedis } from '@infrastructure/redis';
 import { RumEnrichedEvent } from '@modules/rum/dto/rum-ingest.dto';
 import { RumRawEvent } from '@modules/rum/rum.schema';
+import { projectHourUniquesKey, RUM_UNIQUES_TTL_SECONDS } from '@modules/rum/rum-uniques';
 
 type RumEnvelope = {
   batchId: string;
@@ -125,11 +126,21 @@ export class RumWorker {
         group.lcpCount += 1;
       }
 
-      const uniquenessKey = this.uniquenessKey(group);
-      await redis.pfadd(`${uniquenessKey}:visitors`, event.visitorHash);
-      await redis.expire(`${uniquenessKey}:visitors`, 60 * 60 * 24 * 8);
-      await redis.pfadd(`${uniquenessKey}:sessions`, event.sessionHash);
-      await redis.expire(`${uniquenessKey}:sessions`, 60 * 60 * 24 * 8);
+      // Visitors and sessions come from page views. Web vitals and heartbeats belong to a page
+      // view already counted; counting them too made sessions outnumber page views.
+      if (event.type === 'page_view') {
+        const uniquenessKey = this.uniquenessKey(group);
+        const visitorsKey = projectHourUniquesKey(group.projectId, group.hourBucketIso, 'visitors');
+        const sessionsKey = projectHourUniquesKey(group.projectId, group.hourBucketIso, 'sessions');
+        await redis.pfadd(`${uniquenessKey}:visitors`, event.visitorHash);
+        await redis.expire(`${uniquenessKey}:visitors`, RUM_UNIQUES_TTL_SECONDS);
+        await redis.pfadd(`${uniquenessKey}:sessions`, event.sessionHash);
+        await redis.expire(`${uniquenessKey}:sessions`, RUM_UNIQUES_TTL_SECONDS);
+        await redis.pfadd(visitorsKey, event.visitorHash);
+        await redis.expire(visitorsKey, RUM_UNIQUES_TTL_SECONDS);
+        await redis.pfadd(sessionsKey, event.sessionHash);
+        await redis.expire(sessionsKey, RUM_UNIQUES_TTL_SECONDS);
+      }
     }
 
     for (const group of grouped.values()) {

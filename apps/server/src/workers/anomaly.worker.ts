@@ -83,17 +83,16 @@ export class AnomalyWorker {
     }
     await write.exec();
 
-    // 2. Evaluate the newest recent minute of each endpoint; older (backfilled) minutes only feed baselines.
+    // 2. Evaluate each recent minute the batch touched, oldest first; older (backfilled) minutes only
+    //    feed baselines. Judging only the newest minute missed a spike whose batch crossed a minute
+    //    boundary: its tail was compared with a baseline that already held the spike. The cooldown
+    //    keeps it to one insight per endpoint.
     const nowMinute = Math.floor(this.now() / 60_000);
-    const latest = new Map<string, MinuteGroup>();
-    for (const group of groups.values()) {
-      if (group.minute < nowMinute - ANOMALY.EVALUATE_RECENT_MINUTES || group.minute > nowMinute + 1) continue;
-      const series = `${group.projectId}|${group.method}|${group.endpoint}`;
-      const seen = latest.get(series);
-      if (!seen || group.minute > seen.minute) latest.set(series, group);
-    }
+    const recent = [...groups.values()]
+      .filter((group) => group.minute >= nowMinute - ANOMALY.EVALUATE_RECENT_MINUTES && group.minute <= nowMinute + 1)
+      .sort((x, y) => x.minute - y.minute);
 
-    for (const group of latest.values()) {
+    for (const group of recent) {
       await this.evaluate(group);
     }
   }

@@ -96,6 +96,32 @@ describe('RUM (real stack)', () => {
     }
   });
 
+  it('counts each visitor and session once per window, from page views only', async () => {
+    // One visitor, one session, three pages, plus web vitals from another session. Summing the
+    // per-page rows reported 3 sessions, and vitals added more: sessions outnumbered page views.
+    const own = await registerTenant('rum-uniques');
+    const key = await createRumKey(own, ['https://shop.example']);
+    const now = new Date().toISOString();
+    const headers = { origin: 'https://shop.example', 'user-agent': CHROME, 'x-forwarded-for': '203.0.113.77' };
+    const events = [
+      { type: 'page_view', path: '/', timestamp: now, sessionId: 'visit-1' },
+      { type: 'page_view', path: '/pricing', timestamp: now, sessionId: 'visit-1' },
+      { type: 'page_view', path: '/docs', timestamp: now, sessionId: 'visit-1' },
+      { type: 'web_vital', path: '/docs', timestamp: now, sessionId: 'visit-2', lcpMs: 1200 },
+      { type: 'heartbeat', path: '/docs', timestamp: now, sessionId: 'visit-3' },
+    ];
+    expect((await api('POST', '/api/v1/rum', { rumKey: key, headers, body: { events } })).status).toBe(202);
+
+    const overview = await waitFor(
+      async () => {
+        const r = await api('GET', `/api/v1/rum/overview?projectId=${own.projectId}`, { token: own.accessToken });
+        return r.status === 200 && r.body.data.data.page_views === 3 ? r.body.data.data : undefined;
+      },
+      { label: '3 page views' },
+    );
+    expect(overview).toMatchObject({ page_views: 3, unique_sessions: 1, unique_visitors: 1 });
+  });
+
   it('stale events are dropped and reported as received: 0', async () => {
     const res = await api('POST', '/api/v1/rum', {
       rumKey,

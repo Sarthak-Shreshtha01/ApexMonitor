@@ -86,7 +86,8 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | `live:<projectId>:endpoints` | sorted set | 8 s | ingest.service → websocket |
 | `anomaly:hist:<projectId>:<method>:<endpoint>:<minute>` | hash (latency bucket → count) | 35 min | anomaly.worker: one per endpoint per UTC minute (minute = epoch ms / 60000) |
 | `anomaly:cooldown:<projectId>:<method>:<endpoint>` | string | 300 s | anomaly.worker: set when an insight is created |
-| `rum:hll:*` | HyperLogLog | n/a | rum.worker |
+| `rum:hll:<projectId>:<path>:<device>:<browser>:<country>:<region>:<referrer>:<hour>:visitors` / `:sessions` | HyperLogLog | 8 days | rum.worker: distinct visitors/sessions per `hourly_rum_metrics` row (page views only) |
+| `rum:hll:project:<projectId>:<hour>:visitors` / `:sessions` | HyperLogLog | 8 days | rum.worker; rum.repository merges a timeframe's hours (`PFCOUNT` over several keys) for the Web Analytics totals, so a visitor counts once per window. Windows over 8 days, or an evicted key, fall back to the row sums |
 | `metrics:<projectId>:<view>:…` | JSON | short | metrics.service (query cache) |
 
 Redis is started with `maxmemory 256mb` and `allkeys-lru` in compose, so **any** key, including rate limits and idempotency locks, can be evicted under memory pressure.

@@ -193,7 +193,7 @@ All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|
 
 | Method | Path | Auth | Query |
 |---|---|---|---|
-| GET | `/` | JWT+P [query] | `projectId, method?, statusClass? (2xx…5xx), endpoint?, search?, from?, to? (ISO), page, limit (1–200, 25)` |
+| GET | `/` | JWT+P [query] | `projectId, method?, statusClass? (2xx…5xx, or error = any status ≥ 400), endpoint?, search?, from?, to? (ISO), page, limit (1–200, 25)` |
 
 ## Traces: `/api/v1/traces`
 

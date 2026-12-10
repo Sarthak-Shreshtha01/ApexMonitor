@@ -97,6 +97,10 @@ describe('ingest → workers → query APIs (real stack)', () => {
     expect((await q('')).body.data).toMatchObject({ total: 5, summary: { total: 5, errorRate: 40 } });
     expect((await q('&statusClass=5xx')).body.data.total).toBe(1);
     expect((await q('&statusClass=4xx')).body.data.logs[0].endpoint).toBe('/users/:id');
+    // `error` = 4xx and 5xx together (Live Traffic's error stream).
+    const errors = (await q('&statusClass=error')).body.data;
+    expect(errors.total).toBe(2);
+    expect(errors.logs.every((log: { statusCode: number }) => log.statusCode >= 400)).toBe(true);
     expect((await q('&method=POST')).body.data.total).toBe(1);
     expect((await q('&endpoint=orders')).body.data.total).toBe(4);
     expect((await q('&search=users')).body.data.total).toBe(1);

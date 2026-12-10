@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
-const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx'] as const;
+/** `error` = any status >= 400 (4xx and 5xx). */
+const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx', 'error'] as const;
 
 export const LogsQueryDto = z.object({
   projectId: z.string().min(1),

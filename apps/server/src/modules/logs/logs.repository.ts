@@ -82,7 +82,9 @@ export class LogsRepository {
       match.method = query.method;
     }
 
-    if (query.statusClass) {
+    if (query.statusClass === 'error') {
+      match.statusCode = { $gte: 400 };
+    } else if (query.statusClass) {
       const start = Number(query.statusClass[0]) * 100;
       match.statusCode = { $gte: start, $lt: start + 100 };
     }

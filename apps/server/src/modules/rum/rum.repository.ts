@@ -1,5 +1,7 @@
 import { getPg } from '@infrastructure/db/postgres';
+import { getRedis } from '@infrastructure/redis';
 import { RumQuery } from './dto/rum-query.dto';
+import { countProjectUniques } from './rum-uniques';
 
 export class RumRepository {
   private get db() {
@@ -27,15 +29,34 @@ export class RumRepository {
           COALESCE(SUM(page_views), 0)::int AS page_views,
           COALESCE(SUM(unique_visitors), 0)::int AS unique_visitors,
           COALESCE(SUM(unique_sessions), 0)::int AS unique_sessions,
-          COALESCE(AVG(avg_ttfb_ms), 0)::float AS avg_ttfb_ms,
-          COALESCE(AVG(avg_fcp_ms), 0)::float AS avg_fcp_ms,
-          COALESCE(AVG(avg_lcp_ms), 0)::float AS avg_lcp_ms
+          -- Weighted by samples: a plain AVG of row averages gives one slow sample the weight of thousands.
+          COALESCE(SUM(avg_ttfb_ms * ttfb_samples) / NULLIF(SUM(ttfb_samples) FILTER (WHERE avg_ttfb_ms IS NOT NULL), 0), 0)::float AS avg_ttfb_ms,
+          COALESCE(SUM(avg_fcp_ms * fcp_samples) / NULLIF(SUM(fcp_samples) FILTER (WHERE avg_fcp_ms IS NOT NULL), 0), 0)::float AS avg_fcp_ms,
+          COALESCE(SUM(avg_lcp_ms * lcp_samples) / NULLIF(SUM(lcp_samples) FILTER (WHERE avg_lcp_ms IS NOT NULL), 0), 0)::float AS avg_lcp_ms,
+          (NOW() - $2::interval) AS window_start,
+          NOW() AS window_end
         FROM hourly_rum_metrics
         WHERE project_id = $1
           AND hour_bucket >= NOW() - $2::interval
       `,
       [query.projectId, interval],
     );
+
+    const row = rows[0];
+    if (row) {
+      // Distinct over the whole window (the summed per-row counts above are only a fallback for
+      // windows longer than the HyperLogLogs are kept).
+      const uniques = await countProjectUniques(getRedis(), query.projectId, new Date(row.window_start), new Date(row.window_end));
+      const { window_start: _start, window_end: _end, ...totals } = row;
+      void _start;
+      void _end;
+      // An empty HyperLogLog with page views in Postgres means Redis lost its data: keep the sums.
+      if (uniques && uniques.visitors > 0) {
+        totals.unique_visitors = Math.min(uniques.visitors, totals.unique_visitors);
+        totals.unique_sessions = Math.min(uniques.sessions, totals.unique_sessions);
+      }
+      return totals;
+    }
 
     return (
       rows[0] ?? {
