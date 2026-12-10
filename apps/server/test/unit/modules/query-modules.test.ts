@@ -7,10 +7,12 @@ vi.mock('@infrastructure/redis', () => ({ getRedis: () => redis }));
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => ({ query: vi.fn(async () => ({ rows: [] })) }) }));
 
 const listProjects = vi.fn();
+const renameProject = vi.fn();
 vi.mock('@modules/users/user.service', () => ({
   UserService: class {
     listProjects = listProjects;
     createProject = vi.fn(async (_u: string, name: string) => ({ ...project('proj_new0000000000000000000'), name }));
+    renameProject = renameProject;
   },
 }));
 
@@ -55,6 +57,9 @@ const keysRepo = {
   getStats: vi.fn(async () => ({ totalKeys: 1, staleKeys: 0 })),
   insertKey: vi.fn(async () => 99),
   revokeKey: vi.fn(async () => true),
+  insertRumKey: vi.fn(async () => 42),
+  listRumKeys: vi.fn(async () => [{ id: 42, keyPrefix: 'rum_abcdef' }]),
+  revokeRumKey: vi.fn(async () => true),
 };
 vi.mock('@modules/keys/keys.repository', () => ({
   KeysRepository: class {
@@ -357,5 +362,80 @@ describe('projects routes', () => {
           .send({ name: 'x' })
       ).status,
     ).toBe(400);
+  });
+});
+
+describe('RUM key routes', () => {
+  it('lists keys without secrets and creates one for an owned project', async () => {
+    const list = await request(await app)
+      .get(`/keys/rum?projectId=${PROJECT_A}`)
+      .set(auth);
+    expect(list.status).toBe(200);
+    expect(list.body.data.keys).toEqual([{ id: 42, keyPrefix: 'rum_abcdef' }]);
+    expect(keysRepo.listRumKeys).toHaveBeenLastCalledWith(PROJECT_A);
+    expect(
+      (
+        await request(await app)
+          .get(`/keys/rum?projectId=${PROJECT_B}`)
+          .set(auth)
+      ).status,
+    ).toBe(403);
+  });
+
+  it('revokes a key: 204, 404 when unknown, 400 for a bad id, 403 elsewhere', async () => {
+    const a = await app;
+    const del = (id: string, projectId = PROJECT_A) => request(a).delete(`/keys/rum/${id}?projectId=${projectId}`).set(auth);
+    expect((await del('42')).status).toBe(204);
+    expect(keysRepo.revokeRumKey).toHaveBeenLastCalledWith(PROJECT_A, 42);
+    keysRepo.revokeRumKey.mockResolvedValueOnce(false);
+    expect((await del('43')).status).toBe(404);
+    expect((await del('abc')).status).toBe(400);
+    expect((await del('0')).status).toBe(400);
+    expect((await del('42', PROJECT_B)).status).toBe(403);
+  });
+
+  it('the service refuses keys for projects the user is not in', async () => {
+    listProjects.mockResolvedValue([]);
+    const service = new KeysService();
+    await expect(service.listRumKeys('usr_1', PROJECT_A)).rejects.toThrow('PROJECT_ACCESS_DENIED');
+    await expect(service.revokeRumKey('usr_1', PROJECT_A, 1)).rejects.toThrow('PROJECT_ACCESS_DENIED');
+    await expect(service.createRum('usr_1', { projectId: PROJECT_A, allowedOrigins: [] })).rejects.toThrow('PROJECT_ACCESS_DENIED');
+  });
+
+  it('creates a RUM key whose plaintext is returned once and stored hashed', async () => {
+    const created = await new KeysService().createRum('usr_1', {
+      projectId: PROJECT_A,
+      label: 'Shop',
+      allowedOrigins: ['https://shop.example'],
+    });
+    expect(created).toMatchObject({ keyId: 42, label: 'Shop', allowedOrigins: ['https://shop.example'], projectId: PROJECT_A });
+    expect(created.key).toMatch(/^rum_/);
+    const stored = keysRepo.insertRumKey.mock.calls.at(-1)![0] as unknown as Record<string, unknown>;
+    expect(JSON.stringify(stored)).not.toContain(created.key);
+  });
+});
+
+describe('PATCH /projects/:projectId', () => {
+  it('owners rename; developers and outsiders get 403; bad names 400', async () => {
+    renameProject.mockResolvedValue({ project: { ...project(PROJECT_A, 'owner'), name: 'Checkout' }, previousName: 'Old' });
+    const a = await app;
+    expect((await request(a).patch(`/projects/${PROJECT_A}`).send({ name: 'Checkout' })).status).toBe(401);
+    const ok = await request(a).patch(`/projects/${PROJECT_A}`).set(auth).send({ name: '  Checkout ' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.project.name).toBe('Checkout');
+    expect(renameProject).toHaveBeenLastCalledWith('usr_1', PROJECT_A, 'Checkout');
+    expect((await request(a).patch('/projects/proj_dddddddddddddddddddddddd').set(auth).send({ name: 'Checkout' })).status).toBe(403);
+    expect((await request(a).patch(`/projects/${PROJECT_B}`).set(auth).send({ name: 'Checkout' })).status).toBe(403);
+    expect((await request(a).patch(`/projects/${PROJECT_A}`).set(auth).send({ name: 'x' })).status).toBe(400);
+  });
+
+  it('404 when the project vanished', async () => {
+    renameProject.mockRejectedValueOnce(new Error('PROJECT_NOT_FOUND'));
+    const res = await request(await app)
+      .patch(`/projects/${PROJECT_A}`)
+      .set(auth)
+      .send({ name: 'Checkout' });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('NOT_FOUND');
   });
 });

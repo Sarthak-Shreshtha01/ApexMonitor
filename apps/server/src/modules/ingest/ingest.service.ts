@@ -1,7 +1,8 @@
 import { ingestLimitForTier } from '@shared/rate-limit/ingest-limit';
 import crypto from 'crypto';
+import { config } from '@config';
 import { getRedis } from '@infrastructure/redis';
-import { getPg } from '@infrastructure/db/postgres'; // <-- NEW IMPORT
+import { getPg } from '@infrastructure/db/postgres';
 import { publish } from '@infrastructure/rabbitmq';
 import { IngestBatch } from './dto/ingest-batch.dto';
 import { normalizeRoute } from '@shared/utils/route.utils';
@@ -154,8 +155,9 @@ export class IngestService {
   /**
    * Cryptographically hashes the IP to protect user privacy
    */
+  /** Keyed with a server secret, so the address can't be recovered by hashing every IPv4 address. */
   private hashIp(ip: string, projectId: string, salt: string): string {
-    return crypto.createHash('sha256').update(`${ip}:${projectId}:${salt}`).digest('hex');
+    return crypto.createHmac('sha256', config.JWT_SECRET).update(`ip:${ip}:${projectId}:${salt}`).digest('hex');
   }
 
   private normalizeIdempotencyKey(projectId: string, key?: string): string | undefined {

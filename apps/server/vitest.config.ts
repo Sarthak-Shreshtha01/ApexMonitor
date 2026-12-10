@@ -33,7 +33,7 @@ export default defineConfig({
       exclude: ['src/bootstrap.ts', 'src/migrate.ts'],
       reporter: ['text-summary', 'html', 'lcov'],
       reportsDirectory: 'coverage',
-      thresholds: { statements: 78, branches: 85, functions: 76, lines: 78 },
+      thresholds: { statements: 80, branches: 86, functions: 79, lines: 80 },
     },
   },
 });

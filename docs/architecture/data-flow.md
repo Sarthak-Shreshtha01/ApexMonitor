@@ -18,7 +18,7 @@ sequenceDiagram
     API->>R: ingest:idempotency:<project>:<key> SET NX (5 min)
     API->>R: project_owner:<project>, tier:<owner> (miss → PG)
     API->>R: rate limit: Lua on rate:ingest:<project>:<minute> (events, sliding 60 s window)
-    API->>API: normalise endpoint (/123 → /:id), hash IP (sha256 ip:project:day)
+    API->>API: normalise endpoint (/123 → /:id), hash IP (HMAC ip:project:day)
     API->>MQ: publish routing key log.ingest (persistent)
     API->>R: INCRBY live:<project>:requests|errors|latency_total, ZINCRBY endpoints
     API-->>SDK: 202 {status:"queued", received, batchId} (only after the broker confirms; else 503 + Retry-After)

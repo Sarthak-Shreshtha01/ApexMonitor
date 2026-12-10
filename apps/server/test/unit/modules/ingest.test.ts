@@ -198,7 +198,11 @@ describe('IngestService.processBatch', () => {
     expect(first.endpoint).toBe('/users/:id/orders/:id');
     expect(second.endpoint).toBe('/v1/items/:id'); // query string dropped (KI-37)
     const day = new Date().toISOString().split('T')[0];
-    expect(first.ip).toBe(crypto.createHash('sha256').update(`1.2.3.4:${PROJECT_A}:${day}`).digest('hex'));
+    // Keyed with a server secret: an unkeyed hash of ip:project:date can be reversed by trying
+    // every IPv4 address, so it would not hide the address from anyone holding the data.
+    const { config } = await import('@config');
+    expect(first.ip).not.toBe(crypto.createHash('sha256').update(`1.2.3.4:${PROJECT_A}:${day}`).digest('hex'));
+    expect(first.ip).toBe(crypto.createHmac('sha256', config.JWT_SECRET).update(`ip:1.2.3.4:${PROJECT_A}:${day}`).digest('hex'));
     expect(first.ip).not.toContain('1.2.3.4');
     expect(first).toMatchObject({ projectId: PROJECT_A, region: 'XX', sdkVersion: '2.0.0' });
     expect(first.reqId).toMatch(/^[0-9a-f-]{36}$/);
