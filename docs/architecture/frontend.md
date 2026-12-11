@@ -8,10 +8,10 @@ Next.js **16** App Router, React 19, Tailwind 4. Read `apps/web/AGENTS.md` befor
 |---|---|---|
 | `app/page.tsx` | `/` | Marketing landing (Hero, Features, anomaly insights, Pricing) |
 | `(marketing)` | `/about` | |
-| `(auth)` | `/login`, `/register`, `/oauth/callback` | |
+| `(auth)` | `/login`, `/register`, `/oauth/callback`, `/forgot-password`, `/reset-password`, `/verify-email` | The last three are the account-email pages (`features/auth/ui/*PageClient.tsx`, shared `AuthCard`); they read `?token=`. Settings shows whether the email is verified and can resend the link |
 | `(dashboard)` | `/overview`, `/live-traffic`, `/logs`, `/requests/[id]`, `/analytics`, `/insights`, `/keys`, `/alerts`, `/settings`, `/billing` | Wrapped by `AppShell`. Old addresses redirect permanently (`next.config.ts`): `/traces` → `/logs` (it was a second list of the same requests), `/traces/:id` → `/requests/:id`, `/ai-insights` → `/insights` |
 
-`shared/routes/routes.ts` also reserves `/verify-email`, `/forgot-password`, `/reset-password`, `/terms`, `/privacy`. These have **no pages yet**.
+Legal pages `/terms` and `/privacy` live in `(legal)`.
 
 ## Directory layout
 

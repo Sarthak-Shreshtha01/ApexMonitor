@@ -86,7 +86,14 @@ Each operation has one canonical route (ADR-0007). The old paths below still wor
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
 | POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
+| POST | `/password/forgot` | none | `{email}` | `202` whether or not the email has an account (no account discovery). Queues a reset email (link to `${FRONTEND_URL}/reset-password?token=…`, single use, 60 min) unless one was sent in the last minute |
+| POST | `/password/reset/check` | none | `{token}` | `{valid}`: whether the link can still be used |
+| POST | `/password/reset` | none | `{token, password(8–100)}` | Sets the password, retires the user's other reset links, refuses refresh tokens issued before now (every session signs out; access tokens expire within 15 min) and clears this browser's cookie. Verifies the email the link went to. `400 INVALID_TOKEN` if invalid, expired or used |
+| POST | `/email/verify` | none | `{token}` | Confirms the address the link was sent to; `400 INVALID_TOKEN` if invalid, expired, used, or the account's email changed since |
+| POST | `/email/verification` | JWT | none | `202 {alreadyVerified, sent}`: emails a new confirmation link to the current address. `sent: false` when verified or a link went out in the last minute |
 | POST | `/keys`, `/rum-keys` | | | Deprecated, see above |
+
+`/register`, `/login`, `/password/*` and `/email/verify` are rate limited: `AUTH_RATE_LIMIT_RPM` attempts a minute per email address and five times that per client IP; over it they answer `429 RATE_LIMIT_EXCEEDED` with `Retry-After`. Sign-up queues a confirmation email with the account.
 
 ## Users: `/api/v1/users`
 
@@ -94,7 +101,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| GET | `/me` | JWT | n/a | `{data: {profile}}` |
+| GET | `/me` | JWT | n/a | `{data: {profile}}`; `profile.emailVerifiedAt` is null until the current address is confirmed |
 | PATCH | `/me` | JWT | `{name, email, company?, jobTitle?, timezone?}` | |
 | | `/register`, `/login`, `/logout`, `/:projectId/members…` | | | Deprecated, see above |
 

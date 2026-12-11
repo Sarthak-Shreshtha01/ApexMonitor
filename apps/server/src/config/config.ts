@@ -86,6 +86,18 @@ const ConfigSchema = z
     API_BASE_URL: z.string().url().default('http://localhost:3000'),
     FRONTEND_URL: z.string().url().default('http://localhost:3001'),
 
+    // Outbound email (password reset, email verification). SMTP_URL like
+    // smtps://user:pass@smtp.example.com:465. Unset: emails are written to the server log
+    // outside production; in production they are not sent (see shared/net/mailer.ts).
+    SMTP_URL: z
+      .string()
+      .url()
+      .optional()
+      .transform((v) => v || undefined),
+    MAIL_FROM: z.string().min(3).default('ApexMonitor <no-reply@localhost>'),
+    // Sign-in, sign-up and password-reset attempts per minute, per client IP and per email.
+    AUTH_RATE_LIMIT_RPM: z.coerce.number().int().positive().default(20),
+
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GOOGLE_REDIRECT_URI: z.string().url().optional(),

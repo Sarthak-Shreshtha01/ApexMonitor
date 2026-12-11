@@ -4,7 +4,7 @@ import { getPg } from '@infrastructure/db/postgres';
  * Transactional outbox (ADR-0006). Rows are inserted in the same statement/transaction as the
  * write they follow (see AlertsRepository.transition) and delivered by `OutboxRelay`.
  */
-export type OutboxTopic = 'alert.realtime' | 'alert.webhook';
+export type OutboxTopic = 'alert.realtime' | 'alert.webhook' | 'email.send';
 
 export interface OutboxMessage {
   id: number;

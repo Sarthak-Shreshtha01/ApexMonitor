@@ -6,7 +6,7 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-12_
 
 ---
 
@@ -34,7 +34,7 @@ _All done (see Done)._
 
 ## Backlog: product (P3–P7, see plan.md)
 
-- [ ] Orgs, email verification, forgot/reset password, invitations, 2FA (P4a)
+- [ ] Orgs, invitations, 2FA; optionally require a verified email for owner actions (P4a)
 - [ ] Email / Slack / PagerDuty notification channels (P4b)
 - [ ] Request-capture middleware in the SDKs (Express, Fastify, Nest, Next; Flask, FastAPI, Django) with batching and flush-on-exit. Today users copy a per-request snippet from Overview; the SDKs only offer a raw `ingest` call (P4d)
 - [ ] OTLP ingest + real distributed traces (P4c)
@@ -50,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-12: Account recovery (P4a). Forgot / reset password and email confirmation with single-use emailed links (only SHA-256 stored, reset 60 min, verification 24 h, a new link retires older ones, throttled per user); emails go through the transactional outbox to an SMTP mailer (`SMTP_URL`; printed to the log in development, refused rather than logged in production). A reset signs out every session (refresh tokens issued before it are refused). Sign-up queues the confirmation email in the same transaction; changing the email makes it unverified; OAuth sign-ups start verified. Login, sign-up and the recovery endpoints are rate limited per email and per IP (`AUTH_RATE_LIMIT_RPM`). New pages `/forgot-password`, `/reset-password`, `/verify-email`, a "Forgot password?" link on sign-in, and verified status with a resend button in Settings. Tests: unit (service, repository, mailer, limiter, controller), integration against real Postgres (single use, expiry, concurrent use, session revocation, no account discovery), e2e for both flows plus axe scans of the new pages
 - [x] 2026-12-11: Dashboard redesign for a professional, trustworthy look. New design tokens (slate surfaces, one blue accent, colour reserved for status, all text AA on every surface) defined once in `globals.css`; shared `PageHeader`/`Panel`/`StatCard`/`Badge`/button styles on every page; grouped sidebar (Monitor, Respond, Configure); timeframe picker only where it changes the data. Charts rebuilt on one `TimeSeriesChart`: a labelled y-axis with round whole-number ticks, every hour of the window (a single busy hour used to fill the whole width), errors stacked in red on requests instead of a second hidden scale, latency in its own chart (Live Traffic mixed req, ms and % on one axis), status breakdown green/teal/amber/red (2xx was red). Web Vitals graded on Google's thresholds with a visible scale. Removed the Traces page (a second copy of Logs that implied distributed tracing) in favour of `/requests/:id`; `/ai-insights` is `/insights`; old URLs redirect. Fixed invisible text (border colours used as text), a blank landing-page chart, "0 req/hour" for one request a day, and hype copy. e2e: 56/56 including axe WCAG scans and phone layouts
 - [x] 2026-12-11: Browser walkthrough of every page with seeded data, numbers cross-checked against the raw databases (totals, errors, top endpoints, status split, page views, visitors, countries: all exact; percentiles within histogram precision). Fixed: a developer was offered key generation/revocation and alert pause/delete/create that the API refuses (KI-52 for Keys and Alerts, e2e `roles.spec.ts`); revoking an ingest key took one click with no confirmation; key badges said "Non-Prod"/"Critical" for the plan; a firing alert resolved itself when traffic stopped (silence is often the outage), now it keeps its state without data
 - [x] 2026-12-11: One time window everywhere: "last N hours" starts at the top of the UTC hour N hours ago on every page. Before, Overview and Web Analytics dropped the oldest hour ("last hour" at 11:01 showed one minute) and disagreed with the Logs page's totals; the dashboard had three copies of the range code in local time

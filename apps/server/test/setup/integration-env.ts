@@ -15,6 +15,8 @@ process.env.CORS_ORIGINS = 'http://localhost:3001';
 process.env.FRONTEND_URL = 'http://localhost:3001';
 // Tests reach the API over loopback and send X-Forwarded-For / CF-IPCountry as a proxy would (KI-54).
 process.env.TRUST_PROXY = 'loopback';
+// The suite signs up and in from one address far more than a person would (limits: unit tests).
+process.env.AUTH_RATE_LIMIT_RPM = '100000';
 // PhonePe's public sandbox test credentials, set explicitly (the server has no built-in defaults).
 process.env.PHONEPE_ENV = 'sandbox';
 process.env.PHONEPE_MERCHANT_ID = 'PGTESTPAYUAT';

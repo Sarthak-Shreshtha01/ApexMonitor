@@ -8,6 +8,8 @@ export interface UserProfile {
   company: string | null;
   jobTitle: string | null;
   timezone: string | null;
+  /** Set once the current address was confirmed through an emailed link. */
+  emailVerifiedAt: string | null;
   createdAt: string;
 }
 

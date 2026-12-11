@@ -25,6 +25,14 @@ export function runInTenantScope<T>(scope: TenantScope, fn: () => T): T {
   return storage.run(scope, fn);
 }
 
+/**
+ * Runs `fn` outside any tenant scope: for user-level writes made during an authenticated
+ * request that belong to no project (e.g. an account email in the outbox).
+ */
+export function runUnscoped<T>(fn: () => T): T {
+  return storage.exit(fn);
+}
+
 /** True once the database has the tenant role and policies, and this server can use them. */
 export function isRowLevelSecurityActive(): boolean {
   return active;

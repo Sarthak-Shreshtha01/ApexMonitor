@@ -23,7 +23,8 @@ erDiagram
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone` | v2 + v4 migrations |
+| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone`, `email_verified_at`, `password_changed_at` | v2 + v4 + v15. `email_verified_at` is cleared when the email changes; OAuth sign-ups start verified. Refresh tokens issued before `password_changed_at` are refused |
+| `account_tokens` | `id`, `user_id` → users (CASCADE), `purpose` (`password_reset` / `email_verification`), `token_hash` (SHA-256, unique), `email` (where the link was sent), `expires_at`, `used_at` | v15. Single-use emailed links (reset 60 min, verification 24 h); a new link retires the user's open ones of that purpose; at most one a minute and five an hour per user and purpose. No `project_id`: user-level, not under row-level security |
 | `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `log_retention_days` is written from `LOG_RETENTION_DAYS` (`shared/constants/retention.ts`) and shown on Billing. `plan` and `rate_limit_rpm` are stored defaults only: the API reports (and ingest enforces) the owner's subscription tier and `ingestLimitForTier()` (`RATE_LIMIT_RPM`, ×10 for PRO) |
 | `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
 | `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status`, `current_period_end` | Per user, not per org. PRO is in effect only while `current_period_end > NOW()` (`sqlEffectiveTier` in `shared/rate-limit/ingest-limit.ts`); read it through that, never `plan_tier` alone |
@@ -54,7 +55,7 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 |---|---|
 | `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold` (% or ms), `window_minutes`, `notify_email` (not sent yet), `notify_webhook`, `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at` |
 | `alert_events` | `alert_rule_id` → alert_rules (CASCADE), `project_id`, `kind` (`triggered`/`resolved`, v8), `message`, `value`, `metadata`, `triggered_at` (time of the event) |
-| `outbox` | `topic` (`alert.realtime`, `alert.webhook`), `project_id` → projects (CASCADE, nullable), `payload` JSONB, `available_at`, `locked_until` (lease), `attempts`, `last_error`, `delivered_at`, `failed_at`; v12. Partial index on due rows. Delivered rows deleted after 7 days; failed rows kept (ADR-0006) |
+| `outbox` | `topic` (`alert.realtime`, `alert.webhook`, `email.send` with `project_id` NULL), `project_id` → projects (CASCADE, nullable), `payload` JSONB, `available_at`, `locked_until` (lease), `attempts`, `last_error`, `delivered_at`, `failed_at`; v12. Partial index on due rows. Delivered rows deleted after 7 days; failed rows kept (ADR-0006) |
 | `insights` | `project_id`, `endpoint`, `severity`, `type` (`latency_spike`, …), `message`, `metadata`, `is_read` |
 
 ## MongoDB
@@ -80,6 +81,7 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | pub/sub `apexmonitor:events` | JSON `{origin, event, payload}` relayed between replicas | n/a | events/event-bus |
 | `rate:ingest:<projectId>:<minute index>` | events counted in that minute (sliding window uses this + the previous minute) | 120 s | shared/rate-limit/sliding-window |
 | `rate:rum:<projectId>:<minute index>` | same, for RUM events | 120 s | shared/rate-limit/sliding-window |
+| `rate:auth:<endpoint>:ip:<ip>:<minute index>` / `rate:auth:<endpoint>:email:<sha256(email)[:32]>:<minute index>` | attempts on login, register, forgot/reset password and verify (`AUTH_RATE_LIMIT_RPM` per email, 5× per IP) | 120 s | shared/middleware/auth-rate-limit |
 | `ingest:idempotency:<projectId>:<key>` | JSON | 300 s | ingest.service |
 | `rum:idempotency:<projectId>:<key>` | string (batchId) | 300 s | rum.service |
 | `live:<projectId>:requests` / `:errors` / `:latency_total` | counter / float | 5 s | ingest.service → websocket |

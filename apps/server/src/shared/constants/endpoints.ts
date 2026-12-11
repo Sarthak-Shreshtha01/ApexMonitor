@@ -29,6 +29,13 @@ export const SERVER_ENDPOINTS = {
     oauthStart: '/oauth/:provider/start',
     oauthCallback: '/oauth/:provider/callback',
     oauthExchange: '/oauth/exchange',
+    /** Account recovery (P4a): unauthenticated, rate limited, never reveal whether an email has an account. */
+    forgotPassword: '/password/forgot',
+    resetPasswordCheck: '/password/reset/check',
+    resetPassword: '/password/reset',
+    verifyEmail: '/email/verify',
+    /** Signed in: email a new verification link to the current address. */
+    sendVerification: '/email/verification',
   },
   users: {
     me: '/me',

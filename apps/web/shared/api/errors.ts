@@ -7,6 +7,8 @@ const CODE_MESSAGES: Record<string, string> = {
   CANNOT_DEMOTE_LAST_OWNER: 'A project needs at least one owner. Make someone else an owner first.',
   CANNOT_REMOVE_LAST_OWNER: 'A project needs at least one owner. Add another owner first.',
   RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
+  RATE_LIMIT_EXCEEDED: 'Too many attempts. Wait a minute and try again.',
+  INVALID_TOKEN: 'This link is invalid, has expired or was already used.',
 };
 
 /** Messages the API uses when the real reason is in `details`. */

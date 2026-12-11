@@ -1,9 +1,10 @@
 import { ingestLimitForTier, normalizeTier } from '@shared/rate-limit/ingest-limit';
-import argon2 from 'argon2';
+import { hashPassword, verifyPassword } from '@shared/auth/passwords';
 import crypto from 'crypto';
-import { config } from '@config';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@shared/auth/tokens';
 import { UserProjectRecord, UserRepository } from './user.repository';
+import { AccountRepository } from '@modules/auth/account.repository';
+import { accountMail, newAccountToken } from '@modules/auth/account.service';
 import { RegisterRequest, LoginRequest } from './dto/user.dto';
 import type { ProjectRole } from './dto/user.dto';
 
@@ -41,6 +42,8 @@ export interface UserProfile {
   company: string | null;
   jobTitle: string | null;
   timezone: string | null;
+  /** When the current address was confirmed through an emailed link; null until then. */
+  emailVerifiedAt: string | null;
   createdAt: string;
 }
 
@@ -54,33 +57,44 @@ export interface ProjectMember {
 
 export class UserService {
   private repo = new UserRepository();
+  private accounts = new AccountRepository();
 
   async register(data: RegisterRequest): Promise<AuthResult> {
     const existing = await this.repo.findByEmail(data.email);
     if (existing) throw new Error('EMAIL_IN_USE');
 
     const userId = `usr_${crypto.randomBytes(16).toString('hex')}`;
-    const hash = await argon2.hash(data.password + config.ARGON2_PEPPER, {
-      type: argon2.argon2id,
-      memoryCost: 65536,
-      timeCost: 3,
-      parallelism: 4,
-    });
+    const hash = await hashPassword(data.password);
 
     const defaultProjectId = this.generateProjectId();
     const defaultProjectName = this.buildDefaultProjectName(data.name);
 
-    await this.repo.createUserWithDefaultProject({
-      id: userId,
-      email: data.email,
-      passwordHash: hash,
-      name: data.name,
-      company: data.company,
-      jobTitle: data.jobTitle,
-      timezone: data.timezone,
-      defaultProjectId,
-      defaultProjectName,
-    });
+    // The verification email is queued with the account (outbox, ADR-0006): no account without it.
+    const verification = newAccountToken();
+    await this.repo.createUserWithDefaultProject(
+      {
+        id: userId,
+        email: data.email,
+        passwordHash: hash,
+        name: data.name,
+        company: data.company,
+        jobTitle: data.jobTitle,
+        timezone: data.timezone,
+        defaultProjectId,
+        defaultProjectName,
+      },
+      (client) =>
+        this.accounts.issue(
+          {
+            userId,
+            email: data.email,
+            purpose: 'email_verification',
+            tokenHash: verification.hash,
+            mail: accountMail('email_verification', data.email, data.name, verification.token),
+          },
+          client,
+        ),
+    );
 
     return this.buildAuthResult({ id: userId, email: data.email, name: data.name });
   }
@@ -89,7 +103,7 @@ export class UserService {
     const user = await this.repo.findByEmail(data.email);
     if (!user) throw new Error('INVALID_CREDENTIALS');
 
-    const isValid = await argon2.verify(user.password_hash, data.password + config.ARGON2_PEPPER);
+    const isValid = await verifyPassword(user.password_hash, data.password);
     if (!isValid) throw new Error('INVALID_CREDENTIALS');
 
     return this.buildAuthResult({ id: user.id, email: user.email, name: user.name });
@@ -131,6 +145,10 @@ export class UserService {
     if (!user || user.id !== payload.sub) {
       throw new Error('INVALID_REFRESH_TOKEN');
     }
+    // A password reset signs out every session: refresh tokens issued before it are refused.
+    if (user.password_changed_at && payload.iat < Math.floor(new Date(user.password_changed_at).getTime() / 1000)) {
+      throw new Error('INVALID_REFRESH_TOKEN');
+    }
 
     return this.buildAuthResult({ id: user.id, email: user.email, name: user.name });
   }
@@ -146,6 +164,7 @@ export class UserService {
       company: user.company ?? null,
       jobTitle: user.job_title ?? null,
       timezone: user.timezone ?? null,
+      emailVerifiedAt: user.email_verified_at ? new Date(user.email_verified_at).toISOString() : null,
       createdAt: user.created_at,
     };
   }
@@ -173,6 +192,7 @@ export class UserService {
       company: user.company ?? null,
       jobTitle: user.job_title ?? null,
       timezone: user.timezone ?? null,
+      emailVerifiedAt: user.email_verified_at ? new Date(user.email_verified_at).toISOString() : null,
       createdAt: user.created_at,
     };
   }
@@ -189,12 +209,7 @@ export class UserService {
     if (!user) {
       const userId = `usr_${crypto.randomBytes(16).toString('hex')}`;
       const randomPassword = crypto.randomBytes(32).toString('hex');
-      const hash = await argon2.hash(randomPassword + config.ARGON2_PEPPER, {
-        type: argon2.argon2id,
-        memoryCost: 65536,
-        timeCost: 3,
-        parallelism: 4,
-      });
+      const hash = await hashPassword(randomPassword);
 
       const defaultProjectId = this.generateProjectId();
       const defaultProjectName = this.buildDefaultProjectName(input.name);
@@ -209,6 +224,7 @@ export class UserService {
         timezone: input.timezone,
         defaultProjectId,
         defaultProjectName,
+        emailVerified: true, // the provider confirmed the address
       });
 
       user = await this.repo.findByEmail(input.email);
@@ -328,10 +344,10 @@ export class UserService {
     return signRefreshToken({ id: userId, email });
   }
 
-  private verifyRefreshToken(rawToken: string): { sub: string; email: string } {
+  private verifyRefreshToken(rawToken: string): { sub: string; email: string; iat: number } {
     try {
       const user = verifyRefreshToken(rawToken);
-      return { sub: user.id, email: user.email };
+      return { sub: user.id, email: user.email, iat: user.issuedAt };
     } catch {
       throw new Error('INVALID_REFRESH_TOKEN');
     }

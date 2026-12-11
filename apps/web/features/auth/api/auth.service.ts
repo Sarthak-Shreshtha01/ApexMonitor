@@ -56,6 +56,25 @@ export const authService = {
   },
   /** New access token from the httpOnly refresh cookie (see apiClient.refreshAccessToken). */
   refresh: async (): Promise<{ accessToken: string }> => ({ accessToken: await refreshAccessToken() }),
+  /** Always resolves the same way, whether or not the email has an account. */
+  forgotPassword: async (email: string): Promise<void> => {
+    await apiClient.post(ENDPOINTS.auth.forgotPassword, { email });
+  },
+  isResetLinkValid: async (token: string): Promise<boolean> => {
+    const response = await apiClient.post<{ valid: boolean }>(ENDPOINTS.auth.resetPasswordCheck, { token });
+    return response.data.valid;
+  },
+  resetPassword: async (token: string, password: string): Promise<void> => {
+    await apiClient.post(ENDPOINTS.auth.resetPassword, { token, password });
+  },
+  verifyEmail: async (token: string): Promise<void> => {
+    await apiClient.post(ENDPOINTS.auth.verifyEmail, { token });
+  },
+  /** Signed in: email a new verification link. */
+  sendVerification: async (): Promise<{ alreadyVerified: boolean; sent: boolean }> => {
+    const response = await apiClient.post<{ alreadyVerified: boolean; sent: boolean }>(ENDPOINTS.auth.sendVerification);
+    return response.data;
+  },
   logout: async (): Promise<void> => {
     await apiClient.post(ENDPOINTS.auth.logout);
   },

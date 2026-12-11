@@ -9,6 +9,7 @@ import { Check, ClipboardCopy, Loader2, Settings2, Trash2, Users } from 'lucide-
 import type { ProjectRole } from '@/features/settings/api/team.service';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { ProjectNameForm } from './ProjectNameForm';
+import { EmailVerificationStatus } from './EmailVerificationStatus';
 import { PageContainer, PageHeader } from '@/shared/ui/Page';
 
 interface SettingsContentProps {
@@ -193,7 +194,10 @@ export function SettingsContent({
                       </div>
                       <div>
                         <label className="text-secondary text-xs font-bold block mb-1">Email Address</label>
-                        <p className="text-sm font-mono text-on-surface-variant">{profileQuery.data.email}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-mono text-on-surface-variant">{profileQuery.data.email}</p>
+                          <EmailVerificationStatus verifiedAt={profileQuery.data.emailVerifiedAt ?? null} />
+                        </div>
                       </div>
                       <div>
                         <label className="text-secondary text-xs font-bold block mb-1">Company</label>

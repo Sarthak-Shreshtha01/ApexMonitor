@@ -22,7 +22,7 @@ describe('shared/auth/tokens', () => {
 
   it('round-trips access and refresh tokens', () => {
     expect(verifyAccessToken(signAccessToken(user))).toEqual(user);
-    expect(verifyRefreshToken(signRefreshToken(user))).toEqual(user);
+    expect(verifyRefreshToken(signRefreshToken(user))).toMatchObject(user);
   });
 
   it('embeds tokenType and expiries (15m access, 30d refresh, 10m oauth state)', () => {
@@ -104,7 +104,7 @@ describe('shared/auth/tokens', () => {
     const derivedToken = signRefreshToken(user);
     (config as { JWT_REFRESH_SECRET?: string }).JWT_REFRESH_SECRET = 'dedicated-refresh-secret-0123456789abcdef';
     expect(secretFor('refresh')).toBe('dedicated-refresh-secret-0123456789abcdef');
-    expect(verifyRefreshToken(signRefreshToken(user))).toEqual(user);
+    expect(verifyRefreshToken(signRefreshToken(user))).toMatchObject(user);
     expect(() => verifyRefreshToken(derivedToken)).toThrow(InvalidTokenError);
   });
 

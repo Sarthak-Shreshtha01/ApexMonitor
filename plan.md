@@ -133,7 +133,7 @@ Goal: correct numbers at real volume, with no silent loss.
 
 ### 4a. Accounts and organisations
 - [ ] Organisation model: `organizations`, `org_members (role: owner|admin|member|viewer)`, projects belong to orgs, optional `environments` per project (prod/staging).
-- [ ] Email verification, forgot/reset password (routes already exist in web `ROUTES`), change email.
+- [x] Email verification, forgot/reset password, change email (2026-12-12: single-use emailed links through the outbox, SMTP mailer, rate-limited auth endpoints).
 - [ ] Invitations by email with expiring tokens.
 - [ ] 2FA (TOTP) and session list / revoke-all.
 - [ ] Refresh-token rotation with reuse detection, stored server-side (hashed).

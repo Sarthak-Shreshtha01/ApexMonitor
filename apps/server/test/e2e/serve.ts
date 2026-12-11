@@ -26,6 +26,8 @@ async function main() {
     ARGON2_PEPPER: 'e2e-pepper-0123456789abcdefghijklmnopq',
     CORS_ORIGINS: webOrigin,
     FRONTEND_URL: webOrigin,
+    // Every browser test signs in from 127.0.0.1; the limit itself is covered by unit tests.
+    AUTH_RATE_LIMIT_RPM: '100000',
   });
   await import('../../src/bootstrap');
 }

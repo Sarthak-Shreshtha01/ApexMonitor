@@ -1,5 +1,6 @@
 import { LOG_RETENTION_DAYS } from '@shared/constants/retention';
 import { sqlEffectiveTier } from '@shared/rate-limit/ingest-limit';
+import type { PoolClient } from 'pg';
 import { getPg } from '@infrastructure/db/postgres';
 
 interface CreateUserWithDefaultProjectInput {
@@ -12,6 +13,8 @@ interface CreateUserWithDefaultProjectInput {
   timezone?: string;
   defaultProjectId: string;
   defaultProjectName: string;
+  /** Set when the address is already proven (OAuth sign-in). */
+  emailVerified?: boolean;
 }
 
 export interface UserProjectRecord {
@@ -34,16 +37,29 @@ export class UserRepository {
     return getPg();
   }
 
-  async createUserWithDefaultProject(input: CreateUserWithDefaultProjectInput): Promise<void> {
+  /** `withinTransaction` runs before COMMIT, for writes that must happen with the sign-up (the verification email). */
+  async createUserWithDefaultProject(
+    input: CreateUserWithDefaultProjectInput,
+    withinTransaction?: (client: PoolClient) => Promise<unknown>,
+  ): Promise<void> {
     const client = await this.db.connect();
 
     try {
       await client.query('BEGIN');
 
       await client.query(
-        `INSERT INTO users (id, email, password_hash, name, company, job_title, timezone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [input.id, input.email, input.passwordHash, input.name, input.company ?? null, input.jobTitle ?? null, input.timezone ?? null],
+        `INSERT INTO users (id, email, password_hash, name, company, job_title, timezone, email_verified_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN NOW() END)`,
+        [
+          input.id,
+          input.email,
+          input.passwordHash,
+          input.name,
+          input.company ?? null,
+          input.jobTitle ?? null,
+          input.timezone ?? null,
+          input.emailVerified === true,
+        ],
       );
 
       await client.query(
@@ -57,6 +73,8 @@ export class UserRepository {
          ON CONFLICT (project_id, user_id) DO NOTHING`,
         [input.defaultProjectId, input.id],
       );
+
+      if (withinTransaction) await withinTransaction(client);
 
       await client.query('COMMIT');
     } catch (error) {
@@ -145,9 +163,10 @@ export class UserRepository {
   }
 
   async findById(userId: string) {
-    const { rows } = await this.db.query(`SELECT id, email, name, company, job_title, timezone, created_at FROM users WHERE id = $1`, [
-      userId,
-    ]);
+    const { rows } = await this.db.query(
+      `SELECT id, email, name, company, job_title, timezone, email_verified_at, created_at FROM users WHERE id = $1`,
+      [userId],
+    );
     return rows[0];
   }
 
@@ -155,13 +174,15 @@ export class UserRepository {
     const { rows } = await this.db.query(
       `UPDATE users
        SET name = $1,
-           email = $2,
+           email = $2::varchar,
            company = $3,
            job_title = $4,
            timezone = $5,
+           -- a new address is unverified until its own link is followed
+           email_verified_at = CASE WHEN email = $2::varchar THEN email_verified_at ELSE NULL END,
            updated_at = NOW()
        WHERE id = $6
-       RETURNING id, email, name, company, job_title, timezone, created_at`,
+       RETURNING id, email, name, company, job_title, timezone, email_verified_at, created_at`,
       [name, email, company ?? null, jobTitle ?? null, timezone ?? null, userId],
     );
     return rows[0];

@@ -1,6 +1,7 @@
 import { eventBus } from '@events/event-bus';
 import { sendWebhook, UnsafeWebhookError } from '@shared/net/webhook';
 import { OutboxMessage, OutboxStore, PermanentDeliveryError } from '@shared/outbox/outbox';
+import { getMailTransport, Mail } from '@shared/net/mailer';
 
 export const OUTBOX_POLL_INTERVAL_MS = 2_000;
 const BATCH_SIZE = 50;
@@ -37,6 +38,10 @@ export const defaultOutboxHandlers: Record<string, OutboxHandler> = {
       if (error instanceof UnsafeWebhookError) throw new PermanentDeliveryError(error.message);
       throw error;
     }
+  },
+  // Account emails (password reset, verification); written with the token they carry.
+  'email.send': async ({ payload }) => {
+    await getMailTransport().send(payload as unknown as Mail);
   },
 };
 

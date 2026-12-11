@@ -92,6 +92,9 @@ export default function LoginPage() {
               <label htmlFor="login-password" className="text-xs text-on-surface-variant font-semibold">
                 Password
               </label>
+              <Link href={ROUTES.auth.forgotPassword} className="text-xs font-semibold text-primary hover:underline underline-offset-4">
+                Forgot password?
+              </Link>
             </div>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">

@@ -27,7 +27,10 @@ Read from the process environment and validated with Zod by `apps/server/src/con
 | `RUM_RATE_LIMIT_RPM` | no | `2 × RATE_LIMIT_RPM` | RUM events per minute per project |
 | `LOG_LEVEL` | no | `info` | `debug` \| `info` \| `warn` \| `error` |
 | `API_BASE_URL` | no | `http://localhost:3000` | Public API URL (OAuth redirects) |
-| `FRONTEND_URL` | no | `http://localhost:3001` | Web URL (OAuth callback redirect) |
+| `FRONTEND_URL` | no | `http://localhost:3001` | Web URL (OAuth callback redirect, links in account emails) |
+| `SMTP_URL` | no (yes for production sign-ups) | unset | Outbound email, e.g. `smtps://user:pass@smtp.example.com:465`. Unset: account emails (reset, verification) are printed to the server log outside production; in production they are not sent and their outbox rows end as failed |
+| `MAIL_FROM` | no | `ApexMonitor <no-reply@localhost>` | Sender of account emails |
+| `AUTH_RATE_LIMIT_RPM` | no | `20` | Sign-in / sign-up / password-reset / verify attempts per minute per email address; per client IP it is 5× this |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | no | n/a | Google OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI` | no | n/a | GitHub OAuth |
 

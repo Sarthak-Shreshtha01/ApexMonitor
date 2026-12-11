@@ -50,6 +50,8 @@ NEXT_PUBLIC_WS_URL=http://localhost:3000
 EOF
 ```
 
+Without `SMTP_URL`, account emails (password reset, email confirmation) are printed to the API's console as `📧 [Mail]` with their link; open the link to finish the flow.
+
 ## 5. Run
 
 ```bash

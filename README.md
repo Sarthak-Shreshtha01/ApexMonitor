@@ -16,7 +16,7 @@ Self-hostable application performance monitoring: API request metrics, browser R
 | Insights | Latency spike detection against a rolling 30-minute baseline, per method + endpoint | Working (basic) |
 | Alerts | Error-rate / p99 rules with webhook delivery | Working: dashboard page, API, triggered/resolved webhooks; email not sent yet |
 | Teams | Projects with owner/developer roles | Working |
-| Auth | Email/password, Google and GitHub OAuth | Working |
+| Auth | Email/password, Google and GitHub OAuth, password reset and email confirmation (needs `SMTP_URL` in production) | Working |
 | Billing | PhonePe checkout → PRO tier | Sandbox only |
 
 ## Architecture at a glance

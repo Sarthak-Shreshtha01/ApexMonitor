@@ -92,7 +92,7 @@ What was checked, end to end:
 
 Open before selling widely:
 
-1. Email verification and password reset (no outbound email exists yet; alerts send webhooks only).
+1. Configure `SMTP_URL` on the production server (password reset and email confirmation are built, 2026-12-12, but send nothing without it).
 2. Billing gaps above (autopay, invoices, orgs).
 3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
 4. A real deployment: backups with a tested restore, failure drills for Postgres/Mongo/Redis, an uptime monitor and status page.

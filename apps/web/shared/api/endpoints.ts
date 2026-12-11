@@ -7,6 +7,11 @@ export const ENDPOINTS = {
     oauthProviders: '/api/v1/auth/oauth/providers',
     oauthStart: (provider: 'google' | 'github', mode: 'login' | 'register') => `/api/v1/auth/oauth/${provider}/start?mode=${mode}`,
     oauthExchange: '/api/v1/auth/oauth/exchange',
+    forgotPassword: '/api/v1/auth/password/forgot',
+    resetPasswordCheck: '/api/v1/auth/password/reset/check',
+    resetPassword: '/api/v1/auth/password/reset',
+    verifyEmail: '/api/v1/auth/email/verify',
+    sendVerification: '/api/v1/auth/email/verification',
   },
   user: {
     profile: '/api/v1/users/me',

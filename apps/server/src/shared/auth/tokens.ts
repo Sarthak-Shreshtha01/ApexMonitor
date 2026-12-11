@@ -73,6 +73,11 @@ export interface TokenUser {
   email: string;
 }
 
+/** A verified token's user plus when it was issued (seconds since the epoch). */
+export interface IssuedTokenUser extends TokenUser {
+  issuedAt: number;
+}
+
 function toUser(type: TokenType, payload: JwtPayload): TokenUser {
   const { sub, email } = payload as { sub?: unknown; email?: unknown };
   if (typeof sub !== 'string' || !sub || typeof email !== 'string' || !email) {
@@ -93,6 +98,7 @@ export function verifyAccessToken(token: string): TokenUser {
   return toUser('access', verifyToken('access', token));
 }
 
-export function verifyRefreshToken(token: string): TokenUser {
-  return toUser('refresh', verifyToken('refresh', token));
+export function verifyRefreshToken(token: string): IssuedTokenUser {
+  const payload = verifyToken('refresh', token);
+  return { ...toUser('refresh', payload), issuedAt: typeof payload.iat === 'number' ? payload.iat : 0 };
 }

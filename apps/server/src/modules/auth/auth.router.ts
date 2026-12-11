@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from './auth.controller';
+import { AccountController } from './account.controller';
+import { authRateLimit } from '@shared/middleware/auth-rate-limit';
 import { UserController } from '@modules/users/user.controller';
 import { KeysController } from '@modules/keys/keys.controller';
 import { deprecatedAlias } from '@shared/http/deprecation';
@@ -12,16 +14,24 @@ const router = Router();
 const controller = new AuthController();
 const users = new UserController();
 const keys = new KeysController();
+const account = new AccountController();
 
-router.post(SERVER_ENDPOINTS.auth.register, asyncHandler(users.register));
+router.post(SERVER_ENDPOINTS.auth.register, authRateLimit('register'), asyncHandler(users.register));
 
-router.post(SERVER_ENDPOINTS.auth.login, asyncHandler(controller.login));
+router.post(SERVER_ENDPOINTS.auth.login, authRateLimit('login'), asyncHandler(controller.login));
 router.post(SERVER_ENDPOINTS.auth.refresh, asyncHandler(controller.refresh));
 router.post(SERVER_ENDPOINTS.auth.logout, asyncHandler(controller.logout));
 router.get(SERVER_ENDPOINTS.auth.oauthProviders, asyncHandler(controller.oauthProviders));
 router.get(SERVER_ENDPOINTS.auth.oauthStart, asyncHandler(controller.oauthStart));
 router.get(SERVER_ENDPOINTS.auth.oauthCallback, asyncHandler(controller.oauthCallback));
 router.post(SERVER_ENDPOINTS.auth.oauthExchange, asyncHandler(controller.oauthExchange));
+
+// Account recovery and email verification.
+router.post(SERVER_ENDPOINTS.auth.forgotPassword, authRateLimit('forgot'), asyncHandler(account.forgotPassword));
+router.post(SERVER_ENDPOINTS.auth.resetPasswordCheck, authRateLimit('reset'), asyncHandler(account.checkResetToken));
+router.post(SERVER_ENDPOINTS.auth.resetPassword, authRateLimit('reset'), asyncHandler(account.resetPassword));
+router.post(SERVER_ENDPOINTS.auth.verifyEmail, authRateLimit('verify'), asyncHandler(account.verifyEmail));
+router.post(SERVER_ENDPOINTS.auth.sendVerification, requireAuth, asyncHandler(account.sendVerification));
 
 // Deprecated aliases (ADR-0007), served by the keys module.
 const owner = requireProjectAccess({ source: 'body', requireOwner: true });

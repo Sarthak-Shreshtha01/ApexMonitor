@@ -81,3 +81,31 @@ export async function ingest(request: APIRequestContext, apiKey: string, logs: F
   });
   expect(res.status(), await res.text()).toBe(202);
 }
+
+/**
+ * The link in the newest account email queued for `to` (read from the API's outbox in the
+ * isolated e2e database: the e2e server has no SMTP and only logs emails).
+ */
+export async function latestEmailLink(to: string, page: 'reset-password' | 'verify-email'): Promise<string> {
+  const { Client } = await import('pg');
+  const db = new Client({
+    connectionString: process.env.E2E_PG_URI ?? 'postgresql://pulse:pulse_dev_password@127.0.0.1:9999/apexmonitor_e2e',
+  });
+  await db.connect();
+  try {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const { rows } = await db.query(
+        `SELECT payload->>'text' AS text FROM outbox
+          WHERE topic = 'email.send' AND payload->>'to' = $1 AND payload->>'text' LIKE $2
+          ORDER BY id DESC LIMIT 1`,
+        [to, `%/${page}?token=%`],
+      );
+      const match = rows[0] && new RegExp(`https?://[^\\s]+/${page}\\?token=[A-Za-z0-9_-]+`).exec(rows[0].text);
+      if (match) return new URL(match[0]).pathname + new URL(match[0]).search;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error(`no ${page} email for ${to}`);
+  } finally {
+    await db.end();
+  }
+}

@@ -69,17 +69,21 @@ Alert webhooks are sent by the outbox relay (ADR-0006); a URL refused by these c
 
 Any new outbound call to a user-supplied URL must use `sendWebhook` (or the same guards).
 
+## Account recovery
+
+Password reset and email verification use single-use links (`modules/auth/account.*`, migration 0015). The token is 32 random bytes; only its SHA-256 is stored, so a database reader can't use a pending link. Links expire (reset 60 min, verification 24 h), a new one retires the older ones, and using one is an `UPDATE … RETURNING`, so two concurrent uses can't both succeed. Forgot-password answers the same for unknown emails. A reset refuses every refresh token issued before it. Emails go through the outbox (`email.send`) and `shared/net/mailer.ts`; without SMTP in production they are not sent rather than logged (the log would then hold working reset links). Login, sign-up and the recovery endpoints are rate limited per email and per IP (`shared/middleware/auth-rate-limit.ts`); a Redis outage lets requests through rather than locking everyone out.
+
 ## Audit
 
-`audit_logs` records sign-in/up, key create/revoke, project create, member changes, profile updates (`shared/services/audit-log.service.ts`). There's no UI or export yet.
+`audit_logs` records sign-in/up, password resets, email verification, key create/revoke, project create, member changes, profile updates (`shared/services/audit-log.service.ts`). There's no UI or export yet.
 
 ## Open gaps
 
 | ID | Gap |
 |---|---|
 | n/a | `/metrics/system` is unauthenticated and exposes queue/dependency details |
-| n/a | No brute-force protection / lockout on login |
-| n/a | No email verification; anyone can register any email |
+| n/a | Unverified accounts are not restricted: verification is recorded and shown, but nothing requires it yet |
+| n/a | Rate limits slow guessing per email and IP; there is no account lockout or 2FA |
 | n/a | Row-level security covers Postgres only; MongoDB reads rely on the app-level checks |
 
 Reporting vulnerabilities: add a `SECURITY.md` with a contact before public launch (plan Phase 6).
