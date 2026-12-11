@@ -466,19 +466,14 @@ describe('AlertWorker (KI-18)', () => {
     expect(queued().webhook).toBeNull();
   });
 
-  it('no traffic resolves a firing error-rate rule and never fires an ok one', async () => {
+  // Traffic stopping is often the outage itself: no data must neither clear an alert nor raise one.
+  it('no traffic keeps every rule in its state and sends nothing', async () => {
     alertsRepo.getActiveRules.mockResolvedValue([rule(), rule({ id: 2, state: 'firing' })]);
     alertsRepo.getWindowStats.mockResolvedValue({ totalRequests: 0, totalErrors: 0, p99Ms: null });
     await worker.evaluateRules();
-    expect(alertsRepo.transition).toHaveBeenCalledTimes(1);
-    expect(alertsRepo.transition).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 2 }),
-      'firing',
-      'ok',
-      expect.any(String),
-      null,
-      expect.anything(),
-    );
+    expect(alertsRepo.transition).not.toHaveBeenCalled();
+    // Still recorded, so the UI shows "no traffic" as the last check.
+    expect(alertsRepo.recordEvaluation).toHaveBeenCalledWith(2, null);
   });
 
   it('one failing rule does not stop the others; repository failures are contained', async () => {
