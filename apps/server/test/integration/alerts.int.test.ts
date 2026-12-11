@@ -136,6 +136,24 @@ describe('alert rules and evaluation (real stack, KI-18)', () => {
     expect(await events(rule.id)).toEqual([{ kind: 'resolved', value: 0 }]);
   });
 
+  // Traffic stopping is often the outage itself, so it must not clear an alert (or raise one).
+  it('a firing rule stays firing when its window has no traffic, and sends nothing', async () => {
+    const rule = await createRule({
+      name: 'Errors on a silent path',
+      conditionType: 'error_rate_high',
+      threshold: 10,
+      windowMinutes: 5,
+      endpointFilter: `/silent/${uniq()}`,
+    });
+    await pgQuery(`UPDATE alert_rules SET state = 'firing' WHERE id = $1`, [rule.id]);
+
+    await evaluate();
+    const row = await ruleRow(rule.id);
+    expect(row.state).toBe('firing');
+    expect(row.last_value).toBeNull(); // shown as "no traffic"
+    expect(await events(rule.id)).toEqual([]);
+  });
+
   it('an error-rate rule fires on errors in its window; changing its threshold re-arms it', async () => {
     const endpoint = `/errors/${uniq()}`;
     const rule = await createRule({

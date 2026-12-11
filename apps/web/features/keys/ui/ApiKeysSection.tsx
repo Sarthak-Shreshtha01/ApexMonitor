@@ -75,17 +75,25 @@ export function ApiKeysSection() {
     },
   });
 
+  // Revoking is immediate and can't be undone: services using the key start getting 401s.
+  const confirmRevoke = (key: { id: number; projectId: string; label: string }) => {
+    if (window.confirm(`Revoke "${key.label}"? Services sending with this key are refused immediately. This can't be undone.`)) {
+      revokeKeyMutation.mutate({ keyId: key.id, projectId: key.projectId });
+    }
+  };
+
   const groupedKeys = useMemo(() => {
     const projects = projectsQuery.data ?? [];
     const keys = keysQuery.data ?? [];
 
-    const grouped = new Map<string, { projectId: string; projectName: string; plan: string; keys: typeof keys }>();
+    const grouped = new Map<string, { projectId: string; projectName: string; plan: string; role: string; keys: typeof keys }>();
 
     for (const project of projects) {
       grouped.set(project.id, {
         projectId: project.id,
         projectName: project.name,
         plan: project.plan,
+        role: project.role,
         keys: [],
       });
     }
@@ -99,6 +107,7 @@ export function ApiKeysSection() {
           projectId: key.projectId,
           projectName: key.projectName,
           plan: 'free',
+          role: 'developer',
           keys: [key],
         });
       }
@@ -165,23 +174,25 @@ export function ApiKeysSection() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <h2 className="text-xl font-bold font-mono tracking-tighter uppercase">{group.projectName}</h2>
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${group.plan === 'free' ? 'bg-surface-container-high text-secondary border-outline-variant' : 'bg-primary/10 text-primary border-primary/20'}`}
-                >
-                  {group.plan === 'free' ? 'Non-Prod' : 'Critical'}
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold border uppercase bg-surface-container-high text-secondary border-outline-variant">
+                  {group.plan === 'pro' ? 'Pro' : 'Free'} plan
                 </span>
               </div>
-              <button
-                onClick={() => {
-                  createKeyMutation.reset();
-                  setKeyDialogProjectId(group.projectId);
-                }}
-                className="text-xs font-medium text-secondary hover:text-white flex items-center gap-1.5 transition-colors"
-                type="button"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Generate New Key
-              </button>
+              {group.role !== 'owner' ? (
+                <p className="text-xs text-secondary">Only project owners can create or revoke keys.</p>
+              ) : (
+                <button
+                  onClick={() => {
+                    createKeyMutation.reset();
+                    setKeyDialogProjectId(group.projectId);
+                  }}
+                  className="text-xs font-medium text-secondary hover:text-white flex items-center gap-1.5 transition-colors"
+                  type="button"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Generate New Key
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-px bg-outline-variant border border-outline-variant rounded-xl overflow-hidden shadow-2xl shadow-black/40">
@@ -212,15 +223,17 @@ export function ApiKeysSection() {
                           <div className="min-w-0">
                             <span className="font-semibold text-white block wrap-break-word">{key.label}</span>
                           </div>
-                          <button
-                            onClick={() => revokeKeyMutation.mutate({ keyId: key.id, projectId: key.projectId })}
-                            disabled={revokeKeyMutation.isPending}
-                            aria-label={`Revoke key ${key.label}`}
-                            className="text-secondary hover:text-error transition-colors shrink-0"
-                            type="button"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {group.role === 'owner' && (
+                            <button
+                              onClick={() => confirmRevoke(key)}
+                              disabled={revokeKeyMutation.isPending}
+                              aria-label={`Revoke key ${key.label}`}
+                              className="text-secondary hover:text-error transition-colors shrink-0"
+                              type="button"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
 
                         <div className="rounded-lg border border-outline-variant bg-app px-3 py-2">
@@ -310,15 +323,17 @@ export function ApiKeysSection() {
                           {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}
                         </div>
                         <div className="col-span-1 text-right">
-                          <button
-                            onClick={() => revokeKeyMutation.mutate({ keyId: key.id, projectId: key.projectId })}
-                            disabled={revokeKeyMutation.isPending}
-                            aria-label={`Revoke key ${key.label}`}
-                            className="text-secondary hover:text-error transition-colors"
-                            type="button"
-                          >
-                            <Trash2 className="w-4 h-4 inline" />
-                          </button>
+                          {group.role === 'owner' && (
+                            <button
+                              onClick={() => confirmRevoke(key)}
+                              disabled={revokeKeyMutation.isPending}
+                              aria-label={`Revoke key ${key.label}`}
+                              className="text-secondary hover:text-error transition-colors"
+                              type="button"
+                            >
+                              <Trash2 className="w-4 h-4 inline" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

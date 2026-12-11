@@ -160,8 +160,8 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
         </div>
 
         <p className="text-xs text-secondary">
-          The rule notifies once when it starts firing and once when it recovers. Webhooks must be public{' '}
-          <span className="font-mono">https://</span> URLs.
+          The rule notifies once when it starts firing and once when it recovers. A window with no requests changes nothing, so an alert
+          doesn't clear just because traffic stopped. Webhooks must be public <span className="font-mono">https://</span> URLs.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-4 border-t border-outline-variant/10 gap-4">

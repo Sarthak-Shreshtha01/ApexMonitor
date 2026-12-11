@@ -126,6 +126,7 @@ sequenceDiagram
     loop each rule
         AW->>M: count, errors, $percentile p99 for the last window_minutes
         AW->>PG: UPDATE last_value, last_evaluated_at
+        Note over AW: no requests in the window: keep the state, notify nothing (silence is often the outage)
         alt breached and state = ok
             AW->>PG: one statement: UPDATE state = firing WHERE state = ok + INSERT alert_events(triggered) + INSERT outbox rows
         else healthy and state = firing

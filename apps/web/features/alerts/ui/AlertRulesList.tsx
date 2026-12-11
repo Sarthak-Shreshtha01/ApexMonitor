@@ -18,7 +18,7 @@ function describe(rule: AlertRule): string {
 }
 
 /** Rules of the active project with their current state; owners can pause, resume and delete. */
-export function AlertRulesList({ projectId }: { projectId: string }) {
+export function AlertRulesList({ projectId, canManage = true }: { projectId: string; canManage?: boolean }) {
   const queryClient = useQueryClient();
   const rulesQuery = useQuery({
     queryKey: ['alerts', 'rules', projectId],
@@ -65,27 +65,29 @@ export function AlertRulesList({ projectId }: { projectId: string }) {
                   {rule.notifyWebhook ? ' · webhook' : ''}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => toggle.mutate(rule)}
-                  disabled={toggle.isPending}
-                  className="text-xs font-bold px-3 py-1.5 rounded-md border border-outline-variant/20 bg-surface-container-high hover:bg-surface-container-highest disabled:opacity-50"
-                >
-                  {rule.isActive ? 'Pause' : 'Resume'}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Delete ${rule.name}`}
-                  onClick={() => {
-                    if (window.confirm(`Delete alert rule "${rule.name}"?`)) remove.mutate(rule);
-                  }}
-                  disabled={remove.isPending}
-                  className="p-1.5 rounded-md border border-outline-variant/20 text-secondary hover:text-error hover:border-error/40 disabled:opacity-50"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+              {canManage && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggle.mutate(rule)}
+                    disabled={toggle.isPending}
+                    className="text-xs font-bold px-3 py-1.5 rounded-md border border-outline-variant/20 bg-surface-container-high hover:bg-surface-container-highest disabled:opacity-50"
+                  >
+                    {rule.isActive ? 'Pause' : 'Resume'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${rule.name}`}
+                    onClick={() => {
+                      if (window.confirm(`Delete alert rule "${rule.name}"?`)) remove.mutate(rule);
+                    }}
+                    disabled={remove.isPending}
+                    className="p-1.5 rounded-md border border-outline-variant/20 text-secondary hover:text-error hover:border-error/40 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}

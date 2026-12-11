@@ -16,7 +16,7 @@ export interface Evaluation {
   summary: string;
 }
 
-/** Pure: does `stats` breach `rule`? No traffic never breaches. */
+/** Pure: does `stats` breach `rule`? No traffic never breaches; `value` is then null and the rule keeps its state. */
 export function evaluateRule(rule: Pick<AlertRule, 'condition_type' | 'threshold' | 'window_minutes'>, stats: WindowStats): Evaluation {
   const window = `last ${rule.window_minutes} min`;
   if (rule.condition_type === 'error_rate_high') {
@@ -104,6 +104,9 @@ export class AlertWorker {
     const stats = await this.repo.getWindowStats(rule.project_id, rule.endpoint_filter, rule.window_minutes);
     const evaluation = evaluateRule(rule, stats);
     await this.repo.recordEvaluation(rule.id, evaluation.value);
+    // No traffic is not evidence either way: requests stopping is often the outage itself, so a
+    // firing rule stays firing (and an ok rule ok) until there is data again.
+    if (evaluation.value === null) return;
 
     if (evaluation.breached && rule.state === 'ok') {
       const message = `Alert: ${rule.name}. ${capitalize(evaluation.summary)}.`;
