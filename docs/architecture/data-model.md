@@ -61,7 +61,7 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 
 | Collection | Model | Fields | Indexes / TTL |
 |---|---|---|---|
-| `api_logs` | `ApiLog` (`modules/logs/logs.schema.ts`) | reqId (unique), projectId, method, endpoint, statusCode, latencyMs, ip (hashed), userAgent, region (`XX`), timestamp, sdkVersion, tags | (projectId, timestamp), (projectId, endpoint, timestamp), (projectId, statusCode, timestamp); **TTL `LOG_RETENTION_DAYS` (90 days)** on timestamp |
+| `api_logs` | `ApiLog` (`modules/logs/logs.schema.ts`) | reqId (unique), projectId, method, endpoint, statusCode, latencyMs, ip (hashed), userAgent, region (`XX`), timestamp, sdkVersion, tags | (projectId, timestamp), (projectId, endpoint, timestamp), (projectId, statusCode, timestamp), `logs_summary_covering` (projectId, timestamp, statusCode, method, latencyMs: the Logs page summary reads only this index); **TTL `LOG_RETENTION_DAYS` (90 days)** on timestamp |
 | `rum_raw_events` | `RumRawEvent` (`modules/rum/rum.schema.ts`) | eventId (unique), projectId, type, path, referrerSource, sessionHash, visitorHash, ttfb/fcp/lcpMs, browserName, osName, deviceType, countryCode, regionCode, timestamp, sdkVersion, ingestedAt | (projectId, timestamp), (projectId, path, timestamp); **TTL `RUM_RAW_EVENT_RETENTION_DAYS` (7 days)** on ingestedAt. Postgres aggregates (`hourly_metrics`, `hourly_rum_metrics`), insights and alert events are kept indefinitely |
 
 ## Redis keys

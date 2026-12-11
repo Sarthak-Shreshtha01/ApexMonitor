@@ -111,6 +111,21 @@ describe('ingest → workers → query APIs (real stack)', () => {
     expect((await q(`&from=${inHour(3)}&to=${inHour(4)}`)).body.data.total).toBe(2);
   });
 
+  // The Logs page summarises every log in its time window; on a busy project that is millions
+  // of rows, so it must be answered from an index without reading the documents.
+  it('the Logs summary is an index-only scan for the dashboard filters', async () => {
+    const { LogsRepository } = await import('@modules/logs/logs.repository');
+    const { ApiLog } = await import('@modules/logs/logs.schema');
+    await ApiLog.syncIndexes();
+    const repo = new LogsRepository();
+    const base = { projectId: t.projectId, from: inHour(0), to: inHour(6), page: 1, limit: 25 };
+    for (const filters of [{}, { statusClass: 'error' }, { statusClass: '5xx' }, { method: 'POST' }]) {
+      const plan = JSON.stringify(await repo.explainSummary({ ...base, ...filters } as never));
+      expect(plan, JSON.stringify(filters)).toContain('PROJECTION_COVERED');
+      expect(plan, JSON.stringify(filters)).not.toContain('"FETCH"');
+    }
+  });
+
   it('GET /traces lists requests and /traces/:id returns spans; unknown id → 404', async () => {
     const list = await api('GET', `/api/v1/traces?projectId=${t.projectId}&statusClass=5xx`, { token: t.accessToken });
     expect(list.body.data.total).toBe(1);

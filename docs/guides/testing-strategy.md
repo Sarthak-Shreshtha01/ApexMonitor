@@ -9,6 +9,7 @@ npm test                    # everything that needs no services: server unit, we
 npm run test:integration    # server against real Postgres/Mongo/Redis/RabbitMQ (docker compose up -d first)
 npm run test:all            # both
 npm run test:e2e            # browser tests: Chromium against the real API + dashboard (docker compose up -d first)
+npm run test:load           # load test against a running API (npm run dev:server first; API_URL, DURATION_S, CONCURRENCY)
 npm run test:coverage       # server unit tests + coverage report in apps/server/coverage (HTML + lcov); fails below the thresholds
 
 # per package
@@ -89,12 +90,24 @@ While the bug exists the suite stays green. **When you fix a bug, its test start
 
 1. **build-and-verify:** `npm audit --omit=dev` (fails on any known vulnerability in shipped dependencies), migration checks, `npm run format:check` (Prettier), `npm run lint`, server typecheck, builds (the server bundle is checked for unresolved aliases), SDK conformance
 2. **unit-tests:** `npm test`, then server coverage (uploaded as the `server-coverage` artifact). It fails below the thresholds in `apps/server/vitest.config.ts` (statements 80 %, branches 86 %, functions 79 %, lines 80 %): a ratchet just under the 2026-12-11 baseline (80.5 % lines). Raise them when coverage grows; never lower them to make a change pass
-3. **integration-tests:** Postgres, Mongo, Redis and RabbitMQ service containers, then `npm run test:integration`
+3. **integration-tests:** Postgres, Mongo, Redis and RabbitMQ service containers, then `npm run test:integration`, then a 20-second load test against the built server
 4. **browser-tests:** the same service containers, Playwright's Chromium, then `npm run test:e2e`; the report and traces are uploaded when it fails
 5. **docker-image:** builds the server and web images and validates the production compose file
+
+## Load test
+
+`scripts/load-test.mjs` signs up a fresh account, then for `DURATION_S` seconds runs `CONCURRENCY` workers that mix ingest batches (60 %), browser-analytics batches (25 %) and dashboard reads (15 %). It prints throughput and p50/p95/p99 per scenario and per read endpoint, waits for the queue to drain, and checks that every accepted log reached the Logs page and the Overview totals and every page view reached Web Analytics. It fails on any 5xx or network error, an unexpected 4xx, p95 above 500 ms for ingest and browser analytics or 1500 ms for reads (`MAX_*_P95_MS` to change), or any lost or duplicated data. 429s from the per-project rate limit are reported but are not failures.
+
+Measured on 2026-12-11 (one API process with its workers, all stores in Docker on an Apple-silicon laptop, rate limits raised):
+
+| Load | Ingest p95 | Reads p95 | Result |
+|---|---|---|---|
+| 16 workers, default rate limit | 39 ms | 265 ms | passes; the limiter caps ingest at 60,000 events/min, data exact |
+| 32 workers, no rate limit (~7,000 log events/s + 700 page views/s) | 37 ms | 3.3 s | no errors, no data lost, queue drained 24 s after the load; reads miss the 1.5 s target |
+
+At the second level a single process is saturated: even trivial reads (insights, 3 ms idle) take ~500 ms, because ingest, the in-process workers and the dashboard share one event loop. Capacity grows by running more replicas (see [backend.md](../architecture/backend.md#running-several-replicas)) and, later, by splitting the API from the workers (todo, restructure). The Logs page summary is an index-only scan (`logs_summary_covering`), checked by an integration test.
 
 ## Not covered yet
 
 - Browser tests for the remaining pages (analytics, settings, billing)
-- Load tests (k6; plan Phase 3)
 - Python SDK against a live server

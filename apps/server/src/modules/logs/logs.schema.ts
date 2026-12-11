@@ -38,9 +38,14 @@ const ApiLogSchema = new Schema<IApiLog>(
 );
 
 // Optimization: Compound indexes for fast dashboard drill-downs
+export const SUMMARY_INDEX = 'logs_summary_covering';
+
 ApiLogSchema.index({ projectId: 1, timestamp: -1 });
 ApiLogSchema.index({ projectId: 1, endpoint: 1, timestamp: -1 });
 ApiLogSchema.index({ projectId: 1, statusCode: 1, timestamp: -1 });
+// Covers the Logs page summary (count, errors, average latency) for the time, status and method
+// filters, so it is answered from the index without reading documents (LogsRepository).
+ApiLogSchema.index({ projectId: 1, timestamp: -1, statusCode: 1, method: 1, latencyMs: 1 }, { name: SUMMARY_INDEX });
 
 // Retention: Mongo deletes request logs LOG_RETENTION_DAYS after their timestamp.
 ApiLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: LOG_RETENTION_DAYS * DAY_SECONDS });

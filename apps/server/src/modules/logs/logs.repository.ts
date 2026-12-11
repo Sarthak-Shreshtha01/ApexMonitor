@@ -1,4 +1,4 @@
-import { ApiLog, IApiLog } from './logs.schema';
+import { ApiLog, IApiLog, SUMMARY_INDEX } from './logs.schema';
 import { LogsQuery } from './dto/logs-query.dto';
 
 export interface LogListItem {
@@ -26,28 +26,15 @@ export class LogsRepository {
     const match = this.buildFilter(query);
     const skip = (query.page - 1) * query.limit;
 
-    const [logs, total, aggregateSummary] = await Promise.all([
+    // One scan: the summary's count is also the pagination total.
+    const [logs, aggregateSummary] = await Promise.all([
       ApiLog.find(match).sort({ timestamp: -1 }).skip(skip).limit(query.limit).lean<IApiLog[]>(),
-      ApiLog.countDocuments(match),
-      ApiLog.aggregate([
-        { $match: match },
-        {
-          $group: {
-            _id: null,
-            total: { $sum: 1 },
-            errors: {
-              $sum: {
-                $cond: [{ $gte: ['$statusCode', 400] }, 1, 0],
-              },
-            },
-            avgLatency: { $avg: '$latencyMs' },
-          },
-        },
-      ]),
+      this.summaryAggregate(query, match),
     ]);
 
     const summaryRow = aggregateSummary[0] as { total: number; errors: number; avgLatency: number } | undefined;
     const totalForSummary = summaryRow?.total ?? 0;
+    const total = totalForSummary;
     const errors = summaryRow?.errors ?? 0;
 
     return {
@@ -71,6 +58,34 @@ export class LogsRepository {
         avgLatency: Number((summaryRow?.avgLatency ?? 0).toFixed(2)),
       },
     };
+  }
+
+  /** The summary's query plan, for tests: it must be index-only for the dashboard's filters. */
+  async explainSummary(query: LogsQuery): Promise<unknown> {
+    const match = this.buildFilter(query);
+    return this.summaryAggregate(query, match).explain('executionStats');
+  }
+
+  /**
+   * Count, errors and average latency over every matching log. Only indexed fields are read, so
+   * with no text filters MongoDB answers it from SUMMARY_INDEX alone (a covered scan).
+   */
+  private summaryAggregate(query: LogsQuery, match: Record<string, unknown>) {
+    const aggregate = ApiLog.aggregate([
+      { $match: match },
+      { $project: { _id: 0, statusCode: 1, latencyMs: 1 } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          errors: { $sum: { $cond: [{ $gte: ['$statusCode', 400] }, 1, 0] } },
+          avgLatency: { $avg: '$latencyMs' },
+        },
+      },
+    ]);
+    // The planner may otherwise pick a narrower index and read every document.
+    if (!query.endpoint && !query.search) aggregate.hint(SUMMARY_INDEX);
+    return aggregate;
   }
 
   private buildFilter(query: LogsQuery): Record<string, unknown> {

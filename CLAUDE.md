@@ -45,6 +45,7 @@ npm run test:coverage                      # server unit tests + coverage; fails
 npm test                                   # all suites that need no services (server unit, web, SDKs, Python SDK)
 npm run test:integration                   # server against real infra (docker compose up -d first; uses isolated *_test DBs)
 npm run test:e2e                           # Playwright: Chromium vs real API (:3100) + dashboard build (:3101); isolated *_e2e stores
+npm run test:load                          # load + data-integrity test against a running API (API_URL, DURATION_S, CONCURRENCY)
 ```
 
 Testing rules (details: `docs/guides/testing-strategy.md`):

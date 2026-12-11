@@ -98,6 +98,15 @@ jobs:
       - run: npm ci
       # Creates isolated test databases / vhost, applies migrations, boots the API + workers in-process.
       - run: npm run test:integration
+      # The built server under concurrent ingest, browser analytics and dashboard reads; fails on
+      # any 5xx, slow p95 or lost/duplicated data (scripts/load-test.mjs).
+      - name: Load test
+        run: |
+          cp .env.example .env
+          npm run build --workspace=apps/server
+          (cd apps/server && node dist/bootstrap.js > ../../server.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf localhost:3000/health >/dev/null && break; sleep 1; done
+          DURATION_S=20 CONCURRENCY=8 npm run test:load || (tail -50 server.log; exit 1)
 
   browser-tests:
     runs-on: ubuntu-latest
