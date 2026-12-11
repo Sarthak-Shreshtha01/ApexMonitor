@@ -2,11 +2,11 @@
 
 | Package | Path | Registry | Version | Status |
 |---|---|---|---|---|
-| `@apexmonitor/sdk` | `packages/sdk` | npm | 0.1.0 | Ingest, read APIs, alert rules; every path is checked against the server in tests |
+| `@apexmonitor/sdk` | `packages/sdk` | npm | 0.1.0 | Request monitor (Express/Connect/Node `http`), ingest, read APIs, alert rules; every path is checked against the server in tests |
 | `@apexmonitor/browser-sdk` | `packages/browser-sdk` | npm | 0.1.0 | Sends the server's RUM schema; `trackError`/`trackCustom` removed (no server storage yet) |
-| `apexmonitor-sdk` | `packages/python-sdk` | PyPI | 0.1.0 | Ingest, read APIs, key management |
+| `apexmonitor-sdk` | `packages/python-sdk` | PyPI | 0.1.0 | Request monitor (ASGI: FastAPI/Starlette; WSGI: Flask/Django), ingest, read APIs, key management |
 
-All three are thin API clients. None auto-instruments a framework yet: callers build log entries themselves.
+The server SDKs include a request monitor: one middleware records every request and sends batches in the background (see each package's README, "Monitor your API's requests"). A failed batch is retried with the same idempotency key, so it is stored once; at most `maxQueue` / `max_queue` requests (10 000) wait while the API is unreachable. `npm run demo:app` runs a sample shop instrumented this way.
 
 ## TypeScript: `@apexmonitor/sdk`
 
@@ -115,6 +115,6 @@ Auth `{"type": "rumKey", "key": …}` sends `x-rum-key`; `{"type": "apiKey", …
 
 ## Roadmap
 
-- Framework middleware: Express/Fastify/Nest/Next (Node), Flask/FastAPI/Django (Python).
+- Framework middleware beyond Express/Connect/Node `http` and ASGI/WSGI: Fastify and Next route handlers (use `monitor.record` meanwhile).
 - Automatic web-vitals collection (`PerformanceObserver`), SPA route tracking, error capture.
 - OTLP export so SDKs and the OpenTelemetry Collector are interchangeable (ADR-0005).

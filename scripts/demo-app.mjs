@@ -19,7 +19,7 @@
  */
 import http from 'node:http';
 import express from 'express';
-import { ApexClient } from '../packages/sdk/dist/index.js';
+import { ApexClient, createRequestMonitor } from '../packages/sdk/dist/index.js';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 const KEY = process.env.APEX_API_KEY;
@@ -39,45 +39,31 @@ const inIncident = () => INCIDENT_AFTER_S > 0 && elapsed() >= INCIDENT_AFTER_S &
 
 // ---- the instrumentation: what a user adds to their own app ---------------------------------
 const apex = new ApexClient({ baseUrl: API_URL, auth: { type: 'apiKey', key: KEY } });
-let buffer = [];
 const stats = { sent: 0, failedBatches: 0 };
-
-function apexMiddleware(req, res, next) {
-  const start = process.hrtime.bigint();
-  res.on('finish', () => {
-    buffer.push({
-      method: req.method,
-      endpoint: req.originalUrl.split('?')[0],
-      statusCode: res.statusCode,
-      latencyMs: Number(process.hrtime.bigint() - start) / 1e6,
-      timestamp: new Date().toISOString(),
-      ip: req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '127.0.0.1',
-      userAgent: req.headers['user-agent'] ?? 'unknown',
-    });
-  });
-  next();
-}
-
-async function flush() {
-  if (buffer.length === 0) return;
-  const logs = buffer.splice(0, 500);
-  try {
-    await apex.ingest.batch({ logs });
-    stats.sent += logs.length;
-  } catch (error) {
+// Counting wrapper for the progress line; a real app passes `apex` directly.
+const counted = {
+  ingest: {
+    batch: async (body, options) => {
+      const result = await apex.ingest.batch(body, options);
+      stats.sent += body.logs.length;
+      return result;
+    },
+  },
+};
+const monitor = createRequestMonitor(counted, {
+  flushIntervalMs: 1000,
+  onError: (error) => {
     stats.failedBatches += 1;
-    buffer.unshift(...logs); // keep them for the next try
     console.warn(`ingest failed (${error.code ?? error.status ?? error.message}); retrying with the next flush`);
-  }
-}
-const flushTimer = setInterval(flush, 1000);
+  },
+});
 
 // ---- the shop ------------------------------------------------------------------------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = (base, spread) => base + Math.random() * spread;
 
 const app = express();
-app.use(apexMiddleware);
+app.use(monitor.middleware);
 app.use(express.json());
 
 app.get('/api/products', async (_req, res) => {
@@ -157,8 +143,7 @@ const server = http.createServer(app).listen(0, '127.0.0.1', () => {
     clearInterval(driver);
     clearInterval(report);
     await sleep(500);
-    clearInterval(flushTimer);
-    await flush();
+    await monitor.close();
     server.close();
     console.log(`done: ${stats.sent} requests reported`);
     process.exit(0);

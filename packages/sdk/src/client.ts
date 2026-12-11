@@ -242,7 +242,8 @@ export function createApexClient(options: ApexClientOptions): ApexClient {
   return new ApexClient(options);
 }
 
-function newIdempotencyKey(): string {
+/** @internal */
+export function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
