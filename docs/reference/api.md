@@ -234,7 +234,7 @@ Reads need project membership; writes need the **owner** role (rules send data t
 | Method | Path | Auth | Body / Query | Notes |
 |---|---|---|---|---|
 | GET | `/rules` | JWT+P [query] | `?projectId` | `{projectId, rules[]}` |
-| POST | `/rules` | JWT+O [body] | `{projectId, name, conditionType, threshold, windowMinutes?, endpointFilter?, notifyWebhook?, notifyEmail?, isActive?}` | `201 {rule}` |
+| POST | `/rules` | JWT+O [body] | `{projectId, name, conditionType, threshold, windowMinutes?, endpointFilter?, notifyWebhook?, notifyEmail?, notifySlack?, isActive?}` | `201 {rule}` |
 | PATCH | `/rules/:ruleId` | JWT+O [query] | `?projectId`; any subset of the create fields except `projectId` | `200 {rule}`; `404` if not in this project |
 | DELETE | `/rules/:ruleId` | JWT+O [query] | `?projectId` | `204`; `404` if not in this project |
 | GET | `/events` | JWT+P [query] | `?projectId&ruleId?&limit?` (1–200, default 50) | `{projectId, events[]}`, newest first |
@@ -245,7 +245,10 @@ Rule fields:
 - `windowMinutes`: 1–1440, default 5. Evaluated over raw logs whose `timestamp` falls in the last N minutes.
 - `endpointFilter`: a normalised endpoint such as `/orders/:id`.
 - `notifyWebhook`: must be `https://` to a public host. It receives `{eventId, text, source, status: "triggered" | "resolved", rule: {id, name, condition, threshold, windowMinutes}, projectId, value}` with header `X-ApexMonitor-Event-Id: <eventId>`. Delivery is at least once (retried with backoff for about 3 hours when the receiver fails or is down), so a receiver may see the same `eventId` twice and should ignore repeats. Any 2xx counts as delivered.
-- `notifyEmail`: stored but not sent yet.
+- `notifyEmail`: an address of the project's owner or a member who has confirmed it (else `400`); stored lower-case. Checked again at send time, so someone who left the project stops getting mail. Subject `[Firing] <rule>` / `[Resolved] <rule>`, body with the measured value and a link to Alerts.
+- `notifySlack`: a Slack incoming-webhook URL (`https://hooks.slack.com/services/…`). Receives `{text}` with the message and a link to Alerts.
+- Setting `notifyEmail`, `notifySlack` or `notifyWebhook` needs a confirmed email address: otherwise `403 EMAIL_NOT_VERIFIED`. Rules without channels work for everyone (shown in the dashboard and header).
+- All channels are delivered through the outbox, at least once, with the same retry schedule.
 
 Response fields add `state` (`ok` | `firing`), `lastValue`, `lastEvaluatedAt`, `lastTriggeredAt`, `lastResolvedAt`, `createdAt` and `updatedAt`.
 

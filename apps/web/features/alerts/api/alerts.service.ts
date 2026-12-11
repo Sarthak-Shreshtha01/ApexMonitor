@@ -15,6 +15,7 @@ export interface AlertRule {
   endpointFilter: string | null;
   notifyWebhook: string | null;
   notifyEmail: string | null;
+  notifySlack: string | null;
   isActive: boolean;
   state: 'ok' | 'firing';
   lastValue: number | null;
@@ -43,6 +44,8 @@ export interface NewAlertRule {
   windowMinutes: number;
   endpointFilter?: string | null;
   notifyWebhook?: string | null;
+  notifyEmail?: string | null;
+  notifySlack?: string | null;
   isActive?: boolean;
 }
 
@@ -89,6 +92,8 @@ export function alertsErrorMessage(error: unknown): string {
     );
     if (fieldErrors.length > 0) return fieldErrors.join('; ');
     if (body?.details?.formErrors?.length) return body.details.formErrors.join('; ');
+    if ((error.response?.data as { error?: string } | undefined)?.error === 'EMAIL_NOT_VERIFIED')
+      return 'Confirm your email address before adding notifications (use the link we sent, or resend it from Settings).';
     if (error.response?.status === 403) return 'Only project owners can change alert rules.';
     if (body?.message) return body.message;
   }

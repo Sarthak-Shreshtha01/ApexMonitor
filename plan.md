@@ -144,7 +144,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [x] CRUD API for alert rules (`/api/v1/alerts`), wire `AlertRuleBuilder` + `TriggerHistory` UI. (KI-18)
 - [ ] Evaluate against 1-min rollups (not hourly); support `for` duration, cooldown, and resolve notifications.
 - [ ] Alert states: `ok → pending → firing → resolved`; dedupe keys; silence/mute windows.
-- [ ] Notification channels: email (SMTP/Resend/SES), Slack, Discord, Microsoft Teams, PagerDuty, generic signed webhook (HMAC header).
+- [ ] Notification channels: email (SMTP/Resend/SES), Slack, Discord, Microsoft Teams, PagerDuty, generic signed webhook (HMAC header). _Email and Slack done 2026-12-12._
 - [ ] Conditions: error rate, p95/p99 latency, throughput drop, Apdex, RUM LCP, no-data.
 
 ### 4c. Telemetry breadth

@@ -19,6 +19,16 @@ const WebhookUrl = z
     }
   });
 
+/** A Slack incoming-webhook URL (Slack → Apps → Incoming Webhooks). */
+const SlackWebhookUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .regex(
+    /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9/_-]+$/,
+    'Use a Slack incoming-webhook URL (https://hooks.slack.com/services/…)',
+  );
+
 const RuleFields = z.object({
   name: z.string().trim().min(1).max(100),
   conditionType: z.enum(ALERT_CONDITIONS),
@@ -27,8 +37,9 @@ const RuleFields = z.object({
   windowMinutes: z.number().int().min(1).max(1440).default(5),
   endpointFilter: z.string().trim().min(1).max(512).nullable().optional(),
   notifyWebhook: WebhookUrl.nullable().optional(),
-  /** Stored for when email delivery exists; nothing is sent yet. */
-  notifyEmail: z.string().trim().email().max(255).nullable().optional(),
+  /** Must belong to a member of the project who has confirmed it (checked by the controller and again at send time). */
+  notifyEmail: z.string().trim().toLowerCase().email().max(255).nullable().optional(),
+  notifySlack: SlackWebhookUrl.nullable().optional(),
   isActive: z.boolean().default(true),
 });
 

@@ -53,9 +53,9 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 
 | Table | Key columns |
 |---|---|
-| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold` (% or ms), `window_minutes`, `notify_email` (not sent yet), `notify_webhook`, `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at` |
+| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold` (% or ms), `window_minutes`, `notify_email` (a confirmed member's address), `notify_webhook`, `notify_slack` (v16, Slack incoming-webhook URL), `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at` |
 | `alert_events` | `alert_rule_id` → alert_rules (CASCADE), `project_id`, `kind` (`triggered`/`resolved`, v8), `message`, `value`, `metadata`, `triggered_at` (time of the event) |
-| `outbox` | `topic` (`alert.realtime`, `alert.webhook`, `email.send` with `project_id` NULL), `project_id` → projects (CASCADE, nullable), `payload` JSONB, `available_at`, `locked_until` (lease), `attempts`, `last_error`, `delivered_at`, `failed_at`; v12. Partial index on due rows. Delivered rows deleted after 7 days; failed rows kept (ADR-0006) |
+| `outbox` | `topic` (`alert.realtime`, `alert.webhook`, `alert.slack`, `alert.email`; `email.send` with `project_id` NULL), `project_id` → projects (CASCADE, nullable), `payload` JSONB, `available_at`, `locked_until` (lease), `attempts`, `last_error`, `delivered_at`, `failed_at`; v12. Partial index on due rows. Delivered rows deleted after 7 days; failed rows kept (ADR-0006) |
 | `insights` | `project_id`, `endpoint`, `severity`, `type` (`latency_spike`, …), `message`, `metadata`, `is_read` |
 
 ## MongoDB

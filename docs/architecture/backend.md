@@ -90,7 +90,7 @@ Publishing (`publish()`) uses a separate confirm channel and resolves only when 
 | `AnomalyWorker` | `anomaly_queue` | 50 | Counts each request into a per-minute latency histogram for its method + endpoint (by the request's timestamp, so batching doesn't matter). For recent minutes: p99 vs the p99s of up to 30 earlier minutes (≥5 minutes with ≥3 requests each); a spike (z > 3, ≥1.5× and ≥50 ms above normal) → `insights` row + `anomaly.detected`, then a 5-minute cooldown per endpoint. Tuning: `ANOMALY` in `shared/utils/anomaly.utils.ts` |
 | `RumWorker` | `rum_queue` | 150 | Writes `rum_raw_events` (Mongo, 7-day TTL), aggregates into `hourly_rum_metrics`, HyperLogLog for uniques |
 | `AlertWorker` | n/a (interval 60 s) | n/a | One replica per minute (Redis lock `alerts:evaluation-pass`); evaluates active `alert_rules` over raw logs; a transition records the event and queues its notifications in `outbox` in the same statement |
-| `OutboxRelay` | n/a (poll 2 s, woken after a transition) | 50 per claim | Every replica. Claims due `outbox` rows (`FOR UPDATE SKIP LOCKED`, 60 s lease), delivers them (`alert.realtime` → `alert.triggered` event, `alert.webhook` → `sendWebhook`), retries failures with backoff, deletes delivered rows after 7 days. See [Transactional outbox](#transactional-outbox) |
+| `OutboxRelay` | n/a (poll 2 s, woken after a transition) | 50 per claim | Every replica. Claims due `outbox` rows (`FOR UPDATE SKIP LOCKED`, 60 s lease), delivers them (`alert.realtime` → `alert.triggered` event, `alert.webhook` and `alert.slack` → `sendWebhook`, `alert.email` and `email.send` → mailer), retries failures with backoff, deletes delivered rows after 7 days. See [Transactional outbox](#transactional-outbox) |
 
 ## Event bus
 

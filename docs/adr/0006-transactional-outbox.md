@@ -11,7 +11,7 @@ When an alert rule changes state, the alert worker commits the new state and the
 ## Decision
 
 - Side effects that must follow a database write are written to an `outbox` table **in the same statement or transaction** as the write. The alert transition is a single SQL statement; it inserts the state change, the `alert_events` row and the outbox rows together.
-- One outbox row per effect (`alert.realtime`, `alert.webhook`), so a failing webhook never repeats the realtime event.
+- One outbox row per effect (`alert.realtime`, `alert.webhook`, `alert.slack`, `alert.email`), so a failing webhook never repeats the realtime event.
 - A relay in every replica claims due rows with `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED) RETURNING`, setting a lease (`locked_until`). Replicas never deliver the same row at the same time, and a crashed replica's lease expires so another picks the row up.
 - Delivery is **at least once**. Failures retry with exponential backoff (30 s doubling, capped at 1 h) up to 10 attempts (about 3 hours), then the row is marked `failed_at` with `last_error` and kept for inspection. Errors retrying can't fix (a URL the SSRF guard refuses) fail at once. Delivered rows are deleted after 7 days.
 - Receivers deduplicate by message id: webhooks carry `X-ApexMonitor-Event-Id` and `eventId` in the body.

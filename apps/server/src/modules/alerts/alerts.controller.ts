@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
+import { assertEmailVerified } from '@shared/auth/email-verified';
 import { AlertRule, AlertsRepository } from './alerts.repository';
 import {
   AlertEventsQueryDto,
@@ -23,6 +24,7 @@ export function toRuleView(rule: AlertRule) {
     endpointFilter: rule.endpoint_filter,
     notifyWebhook: rule.notify_webhook,
     notifyEmail: rule.notify_email,
+    notifySlack: rule.notify_slack,
     isActive: rule.is_active,
     state: rule.state,
     lastValue: rule.last_value,
@@ -52,6 +54,7 @@ export class AlertsController {
 
   createRule = async (req: Request, res: Response): Promise<void> => {
     const input = CreateAlertRuleDto.parse(req.body);
+    await this.checkChannels(req, input.projectId, input);
     const rule = await this.repo.createRule(input);
     this.audit(req, 'alert_rule.created', rule);
     res.status(201).json(successBody(res, { rule: toRuleView(rule) }));
@@ -67,6 +70,7 @@ export class AlertsController {
       res.status(404).json(errorBody(res, 'NOT_FOUND', 'Alert rule not found'));
       return;
     }
+    await this.checkChannels(req, projectId, patch);
     const merged = { conditionType: patch.conditionType ?? current.condition_type, threshold: patch.threshold ?? current.threshold };
     if (!thresholdInRange(merged)) {
       res.status(400).json(errorBody(res, 'VALIDATION_ERROR', 'An error-rate threshold is a percentage between 0 and 100'));
@@ -106,6 +110,19 @@ export class AlertsController {
     const events = await this.repo.listEvents(query.projectId, query.limit, query.ruleId);
     res.status(200).json(successBody(res, { projectId: query.projectId, events }));
   };
+
+  /** Setting any channel that contacts someone needs a confirmed account; email must go to a confirmed member. */
+  private async checkChannels(
+    req: Request,
+    projectId: string,
+    input: { notifyEmail?: string | null; notifySlack?: string | null; notifyWebhook?: string | null },
+  ): Promise<void> {
+    if (!input.notifyEmail && !input.notifySlack && !input.notifyWebhook) return;
+    await assertEmailVerified(req.user?.id);
+    if (input.notifyEmail && !(await this.repo.isConfirmedMemberEmail(projectId, input.notifyEmail))) {
+      throw new Error('ALERT_EMAIL_NOT_MEMBER');
+    }
+  }
 
   private audit(req: Request, action: string, rule: AlertRule, extra: Record<string, unknown> = {}): void {
     void auditLogService.recordSafe({

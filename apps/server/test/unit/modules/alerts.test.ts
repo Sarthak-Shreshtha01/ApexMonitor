@@ -97,7 +97,7 @@ describe('alert rules API (KI-18)', () => {
     expect(res.status).toBe(201);
     expect(res.body.data.rule.id).toBe(7);
     const insert = pg.calls.find((c) => c.sql.includes('INSERT INTO alert_rules'))!;
-    expect(insert.params).toEqual([PROJECT_A, 'Checkout errors', 'error_rate_high', 5, 5, null, null, null, true]);
+    expect(insert.params).toEqual([PROJECT_A, 'Checkout errors', 'error_rate_high', 5, 5, null, null, null, null, true]);
     expect(recordSafe).toHaveBeenCalledWith(expect.objectContaining({ action: 'alert_rule.created', projectId: PROJECT_A }));
   });
 
@@ -111,6 +111,7 @@ describe('alert rules API (KI-18)', () => {
     ['private-address webhook', { notifyWebhook: 'https://10.0.0.5/hook' }],
     ['metadata webhook', { notifyWebhook: 'https://169.254.169.254/latest' }],
     ['invalid email', { notifyEmail: 'not-an-email' }],
+    ['non-Slack URL as Slack channel', { notifySlack: 'https://hooks.example/x' }],
   ])('400 for %s', async (_label, override) => {
     const res = await request(await app)
       .post('/alerts/rules')
@@ -121,6 +122,7 @@ describe('alert rules API (KI-18)', () => {
   });
 
   it('accepts a p99 rule in milliseconds above 100 with an https webhook', async () => {
+    pg.respond([{ email_verified_at: new Date() }], /SELECT email_verified_at FROM users/);
     pg.respond([ruleRow({ condition_type: 'latency_p99_high', threshold: 800 })], /INSERT INTO alert_rules/);
     const res = await request(await app)
       .post('/alerts/rules')
@@ -133,6 +135,49 @@ describe('alert rules API (KI-18)', () => {
         notifyWebhook: 'https://hooks.slack.com/services/T/B/x',
       });
     expect(res.status).toBe(201);
+  });
+
+  describe('notification channels', () => {
+    const verified = () => pg.respond([{ email_verified_at: new Date() }], /SELECT email_verified_at FROM users/);
+
+    it('an account that has not confirmed its email cannot add channels (403), but can create plain rules', async () => {
+      pg.respond([{ email_verified_at: null }], /SELECT email_verified_at FROM users/);
+      const res = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send({ ...validRule, notifySlack: 'https://hooks.slack.com/services/T/B/x' });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('EMAIL_NOT_VERIFIED');
+      expect(pg.calls.some((c) => c.sql.includes('INSERT'))).toBe(false);
+    });
+
+    it('alert email must belong to a confirmed member of the project', async () => {
+      verified();
+      pg.respond([], /SELECT 1 FROM users u/);
+      const res = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send({ ...validRule, notifyEmail: 'Stranger@Example.com' });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/member of this project/);
+      const check = pg.calls.find((c) => c.sql.includes('SELECT 1 FROM users u'))!;
+      expect(check.params).toEqual([PROJECT_A, 'stranger@example.com']);
+    });
+
+    it('saves Slack and email channels for a confirmed member', async () => {
+      verified();
+      pg.respond([{ '?column?': 1 }], /SELECT 1 FROM users u/);
+      pg.respond(
+        [ruleRow({ notify_email: 'me@example.com', notify_slack: 'https://hooks.slack.com/services/T/B/x' })],
+        /INSERT INTO alert_rules/,
+      );
+      const res = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send({ ...validRule, notifyEmail: 'me@example.com', notifySlack: 'https://hooks.slack.com/services/T/B/x' });
+      expect(res.status).toBe(201);
+      expect(res.body.data.rule).toMatchObject({ notifyEmail: 'me@example.com', notifySlack: 'https://hooks.slack.com/services/T/B/x' });
+    });
   });
 
   it('only owners can create, change or delete rules; developers can read', async () => {

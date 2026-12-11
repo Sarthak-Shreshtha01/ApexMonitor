@@ -62,7 +62,9 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
                   {rule.lastEvaluatedAt
                     ? `Last check ${new Date(rule.lastEvaluatedAt).toLocaleTimeString()}: ${rule.lastValue === null ? 'no traffic' : `${rule.lastValue}${unit}`}`
                     : 'Not evaluated yet'}
-                  {rule.notifyWebhook ? ' · webhook' : ''}
+                  {[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).length > 0
+                    ? ` · notifies ${[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).join(', ')}`
+                    : ' · in the app only'}
                 </p>
               </div>
               {canManage && (

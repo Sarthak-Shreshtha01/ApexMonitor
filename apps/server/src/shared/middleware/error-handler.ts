@@ -8,6 +8,12 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
   INVALID_REFRESH_TOKEN: { status: 401, code: 'UNAUTHORIZED', message: 'Invalid refresh token' },
   INVALID_ACCOUNT_TOKEN: { status: 400, code: 'INVALID_TOKEN', message: 'This link is invalid, expired or already used' },
   USER_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'User not found' },
+  EMAIL_NOT_VERIFIED: { status: 403, code: 'EMAIL_NOT_VERIFIED', message: 'Confirm your email address first (Settings → Resend link)' },
+  ALERT_EMAIL_NOT_MEMBER: {
+    status: 400,
+    code: 'VALIDATION_ERROR',
+    message: 'Alert email can only go to a member of this project who has confirmed that address',
+  },
   PROJECT_ACCESS_DENIED: { status: 403, code: 'FORBIDDEN', message: 'Project access denied' },
   RATE_LIMITED: { status: 429, code: 'RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded (events per minute for this project)' },
   KEY_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Key not found' },

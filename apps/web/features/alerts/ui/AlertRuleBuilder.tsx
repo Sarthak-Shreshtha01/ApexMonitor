@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { userService } from '@/features/settings/api/user.service';
 import { Sliders, Webhook } from 'lucide-react';
 import { AlertCondition, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
@@ -21,6 +22,10 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
   const [windowMinutes, setWindowMinutes] = useState(5);
   const [endpointFilter, setEndpointFilter] = useState('');
   const [notifyWebhook, setNotifyWebhook] = useState('');
+  const [notifySlack, setNotifySlack] = useState('');
+  const [emailMe, setEmailMe] = useState(true);
+  const profile = useQuery({ queryKey: ['userProfile'], queryFn: () => userService.getProfile(), staleTime: 5 * 60 * 1000 });
+  const confirmed = !!profile.data?.emailVerifiedAt;
   const [saved, setSaved] = useState(false);
 
   const create = useMutation({
@@ -53,6 +58,8 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
       windowMinutes,
       endpointFilter: endpointFilter.trim() || null,
       notifyWebhook: notifyWebhook.trim() || null,
+      notifySlack: notifySlack.trim() || null,
+      notifyEmail: emailMe && confirmed && profile.data ? profile.data.email : null,
     });
   };
 
@@ -144,24 +151,60 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               Leave empty to watch all endpoints.
             </p>
           </div>
-          <div className="space-y-2">
-            <label htmlFor="alert-webhook" className={`${label} flex items-center gap-1`}>
-              <Webhook className="w-3 h-3" /> Webhook (optional)
-            </label>
-            <input
-              id="alert-webhook"
-              type="url"
-              className={`${field} font-mono`}
-              value={notifyWebhook}
-              placeholder="https://hooks.example.com/…"
-              onChange={(e) => setNotifyWebhook(e.target.value)}
-            />
-          </div>
         </div>
+
+        <fieldset className="space-y-3">
+          <legend className={label}>Notify</legend>
+          {confirmed ? (
+            <label className="flex items-center gap-2 text-sm text-on-surface">
+              <input type="checkbox" checked={emailMe} onChange={(e) => setEmailMe(e.target.checked)} className="accent-primary" />
+              Email me at <span className="font-medium">{profile.data?.email}</span>
+            </label>
+          ) : (
+            <p className="text-sm text-secondary">
+              Confirm your email address to get alerts by email, Slack or webhook. Until then they show here and in the header.
+            </p>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label htmlFor="alert-slack" className={label}>
+                Slack incoming webhook (optional)
+              </label>
+              <input
+                id="alert-slack"
+                type="url"
+                disabled={!confirmed}
+                className={`${field} font-mono disabled:opacity-50`}
+                value={notifySlack}
+                placeholder="https://hooks.slack.com/services/…"
+                aria-describedby="alert-slack-help"
+                onChange={(e) => setNotifySlack(e.target.value)}
+              />
+              <p id="alert-slack-help" className="text-[11px] text-secondary">
+                In Slack: Apps → Incoming Webhooks → Add to a channel, then paste the URL.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="alert-webhook" className={`${label} flex items-center gap-1`}>
+                <Webhook className="w-3 h-3" /> Webhook (optional)
+              </label>
+              <input
+                id="alert-webhook"
+                type="url"
+                disabled={!confirmed}
+                className={`${field} font-mono disabled:opacity-50`}
+                value={notifyWebhook}
+                placeholder="https://hooks.example.com/…"
+                onChange={(e) => setNotifyWebhook(e.target.value)}
+              />
+            </div>
+          </div>
+        </fieldset>
 
         <p className="text-xs text-secondary">
           The rule notifies once when it starts firing and once when it recovers. A window with no requests changes nothing, so an alert
-          doesn&apos;t clear just because traffic stopped. Webhooks must be public <span className="font-mono">https://</span> URLs.
+          doesn&apos;t clear just because traffic stopped. Webhooks must be public <span className="font-mono">https://</span> URLs; email
+          goes only to confirmed members of the project.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-4 border-t border-outline-variant/10 gap-4">

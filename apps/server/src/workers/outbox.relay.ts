@@ -21,7 +21,20 @@ interface AlertRealtimePayload {
 /** Payload of an `alert.webhook` row: the URL at the time of the alert, and the body to POST. */
 interface AlertWebhookPayload {
   url: string;
-  body: Record<string, unknown> & { eventId: number };
+  /** Rows queued before 2026-12-12 carry the event id inside `body`. */
+  eventId?: number;
+  body: Record<string, unknown> & { eventId?: number };
+}
+
+/** Slack incoming webhooks refuse anything but their own host; the SSRF guard applies too. */
+async function postWebhook(url: string, body: unknown, eventId: number | undefined): Promise<void> {
+  try {
+    // The event id lets receivers drop a repeat: delivery is at least once (ADR-0006).
+    await sendWebhook(url, body, { headers: eventId === undefined ? {} : { 'x-apexmonitor-event-id': String(eventId) } });
+  } catch (error) {
+    if (error instanceof UnsafeWebhookError) throw new PermanentDeliveryError(error.message);
+    throw error;
+  }
 }
 
 export const defaultOutboxHandlers: Record<string, OutboxHandler> = {
@@ -31,13 +44,16 @@ export const defaultOutboxHandlers: Record<string, OutboxHandler> = {
   },
   'alert.webhook': async ({ payload }) => {
     const p = payload as unknown as AlertWebhookPayload;
-    try {
-      // The event id lets receivers drop a repeat: delivery is at least once (ADR-0006).
-      await sendWebhook(p.url, p.body, { headers: { 'x-apexmonitor-event-id': String(p.body.eventId) } });
-    } catch (error) {
-      if (error instanceof UnsafeWebhookError) throw new PermanentDeliveryError(error.message);
-      throw error;
-    }
+    const eventId = p.eventId ?? p.body.eventId;
+    await postWebhook(p.url, { ...p.body, eventId }, eventId);
+  },
+  'alert.slack': async ({ payload }) => {
+    const p = payload as unknown as { url: string; text: string; eventId?: number };
+    await postWebhook(p.url, { text: p.text }, p.eventId);
+  },
+  'alert.email': async ({ payload }) => {
+    const p = payload as unknown as Mail;
+    await getMailTransport().send({ to: p.to, subject: p.subject, text: p.text });
   },
   // Account emails (password reset, verification); written with the token they carry.
   'email.send': async ({ payload }) => {

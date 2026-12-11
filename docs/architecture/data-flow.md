@@ -143,11 +143,11 @@ sequenceDiagram
 - Only transitions notify. A rule that stays breached is not re-sent every minute; it notifies again only after it has resolved.
 - The transition, its event row and its notifications (outbox rows) are one SQL statement that changes the rule only if it is still in the old state, so two evaluators (or replicas) can't both notify, and a crash can't commit the state change without its notifications (ADR-0006).
 - Notifications are delivered by the outbox relay at least once: a failed webhook is retried after 30 s, 1 min, 2 min … (capped at 1 h), 10 attempts in about 3 hours, then kept as failed with its last error. Receivers dedupe by `eventId` / `X-ApexMonitor-Event-Id`.
-- No traffic in the window never breaches, and resolves a firing rule.
+- No traffic in the window changes nothing: an `ok` rule stays `ok` and a firing rule stays firing (traffic stopping is often the outage itself).
 - Editing a rule's condition, threshold, window or endpoint, or disabling it, resets it to `ok`.
 - `eventBus.emit('alert.triggered')` (severity `critical` or `info`) updates live dashboards.
 - Webhooks go through the SSRF guard in `shared/net/webhook.ts` (https only, public addresses only, no redirects, 5 s timeout). A URL the guard refuses fails its row at once, without retries.
-- `notify_email` is stored, but no email is sent yet (notification channels are plan Phase 4b).
+- Email (`alert.email`, through the mailer) and Slack (`alert.slack`, `{text}` through the SSRF guard) are queued in the same statement as the webhook. Email only goes to a confirmed member of the project, checked when the alert fires.
 
 ## 6. Authentication
 

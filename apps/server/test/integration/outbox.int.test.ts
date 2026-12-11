@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createIngestKey, logEntry, mongoCount, pgQuery, registerTenant, Tenant, waitFor } from './harness';
+import { api, confirmEmail, createIngestKey, logEntry, mongoCount, pgQuery, registerTenant, Tenant, waitFor } from './harness';
 
 const uniq = () => `x${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 
@@ -21,6 +21,7 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
 
   beforeAll(async () => {
     t = await registerTenant('outbox');
+    await confirmEmail(t); // webhooks need a confirmed account
     key = (await createIngestKey(t)).key;
   });
 
@@ -74,7 +75,8 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     });
     expect(webhook.payload).toMatchObject({
       url: 'https://hooks.example/alerts',
-      body: { eventId: Number(event.id), status: 'triggered', projectId: t.projectId },
+      eventId: Number(event.id),
+      body: { status: 'triggered', projectId: t.projectId },
     });
     expect(rows.every((r) => r.delivered_at === null && r.attempts === 0)).toBe(true);
   });
@@ -114,7 +116,7 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
       'alert.realtime': defaultOutboxHandlers['alert.realtime'],
       'alert.webhook': async (m) => {
         if (fail) throw new Error('Webhook responded with HTTP 503');
-        sent.push(m.payload.body.eventId);
+        sent.push(m.payload.eventId);
       },
     });
 
@@ -137,7 +139,7 @@ describe('transactional outbox for alert notifications (real Postgres, ADR-0006)
     rows = await rowsFor(rule.id);
     expect(webhook()).toMatchObject({ attempts: 2, failed_at: null, last_error: null });
     expect(webhook().delivered_at).not.toBeNull();
-    expect(sent).toEqual([webhook().payload.body.eventId]);
+    expect(sent).toEqual([webhook().payload.eventId]);
     expect(emitted).toHaveLength(1); // the realtime event was not repeated by the webhook retry
     eventBus.off('alert.triggered', listener);
   });

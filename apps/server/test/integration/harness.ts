@@ -97,6 +97,11 @@ export async function registerTenant(tag = 'user'): Promise<Tenant> {
   return { email, password, userId: user.id, accessToken, refreshToken, projectId: projects.body.data.projects[0].id };
 }
 
+/** Marks the tenant's email as confirmed (as if they clicked the link); needed for outbound features. */
+export async function confirmEmail(t: Tenant): Promise<void> {
+  await pgQuery('UPDATE users SET email_verified_at = NOW() WHERE id = $1', [t.userId]);
+}
+
 export async function createIngestKey(t: Tenant, label = 'test'): Promise<{ key: string; keyId: number }> {
   const res = await api('POST', '/api/v1/keys', { token: t.accessToken, body: { projectId: t.projectId, label } });
   if (res.status !== 201) throw new Error(`create key failed: ${res.status} ${JSON.stringify(res.body)}`);

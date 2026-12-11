@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createIngestKey, logEntry, mongoCount, pgQuery, registerTenant, Tenant, waitFor } from './harness';
+import { api, confirmEmail, createIngestKey, logEntry, mongoCount, pgQuery, registerTenant, Tenant, waitFor } from './harness';
 
 // Unique path segments start with a letter so they are never mistaken for ids.
 const uniq = () => `x${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
@@ -11,6 +11,7 @@ describe('alert rules and evaluation (real stack, KI-18)', () => {
 
   beforeAll(async () => {
     t = await registerTenant('alerts');
+    await confirmEmail(t);
     key = (await createIngestKey(t)).key;
   });
 
@@ -56,6 +57,53 @@ describe('alert rules and evaluation (real stack, KI-18)', () => {
 
     expect((await api('DELETE', `/api/v1/alerts/rules/${rule.id}?projectId=${t.projectId}`, { token: t.accessToken })).status).toBe(204);
     expect((await api('DELETE', `/api/v1/alerts/rules/${rule.id}?projectId=${t.projectId}`, { token: t.accessToken })).status).toBe(404);
+  });
+
+  it('channels: unconfirmed accounts are refused; email only to confirmed members; a firing rule queues Slack and email', async () => {
+    const fresh = await registerTenant('alerts-unconfirmed');
+    const refused = await api('POST', '/api/v1/alerts/rules', {
+      token: fresh.accessToken,
+      body: {
+        projectId: fresh.projectId,
+        name: 'x',
+        conditionType: 'error_rate_high',
+        threshold: 5,
+        notifySlack: 'https://hooks.slack.com/services/T/B/x',
+      },
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe('EMAIL_NOT_VERIFIED');
+
+    const stranger = await api('POST', '/api/v1/alerts/rules', {
+      token: t.accessToken,
+      body: { projectId: t.projectId, name: 'x', conditionType: 'error_rate_high', threshold: 5, notifyEmail: fresh.email },
+    });
+    expect(stranger.status).toBe(400);
+
+    const endpoint = `/chan/${uniq()}`;
+    const rule = await createRule({
+      name: 'Channels',
+      conditionType: 'error_rate_high',
+      threshold: 10,
+      endpointFilter: endpoint,
+      notifyEmail: t.email.toUpperCase(),
+      notifySlack: 'https://hooks.slack.com/services/T000/B000/xyz',
+    });
+    expect(rule).toMatchObject({ notifyEmail: t.email.toLowerCase(), notifySlack: 'https://hooks.slack.com/services/T000/B000/xyz' });
+
+    const now = new Date().toISOString();
+    const logs = Array.from({ length: 4 }, () => logEntry({ endpoint, statusCode: 500, timestamp: now }));
+    expect((await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs } })).status).toBe(202);
+    await waitFor(async () => (await mongoCount('api_logs', { projectId: t.projectId, endpoint })) === 4, { label: 'raw logs' });
+    await evaluate();
+
+    const [event] = await pgQuery<{ id: number }>('SELECT id FROM alert_events WHERE alert_rule_id = $1', [rule.id]);
+    const queued = await pgQuery<{ topic: string; payload: any }>(
+      `SELECT topic, payload FROM outbox WHERE project_id = $1 AND (payload->>'eventId')::int = $2 ORDER BY id`,
+      [t.projectId, event.id],
+    );
+    expect(queued.map((q) => q.topic)).toEqual(['alert.realtime', 'alert.slack', 'alert.email']);
+    expect(queued[2].payload).toMatchObject({ to: t.email.toLowerCase(), subject: '[Firing] Channels' });
   });
 
   it("another tenant can neither see nor change this project's rules", async () => {

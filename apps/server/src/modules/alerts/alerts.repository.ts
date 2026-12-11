@@ -15,6 +15,7 @@ export interface AlertRule {
   window_minutes: number;
   notify_webhook: string | null;
   notify_email: string | null;
+  notify_slack: string | null;
   is_active: boolean;
   state: AlertState;
   last_value: number | null;
@@ -23,6 +24,12 @@ export interface AlertRule {
   last_resolved_at: Date | null;
   created_at: Date;
   updated_at: Date;
+}
+
+/** One outbox row to queue with an alert transition: `alert.realtime`, `alert.webhook`, `alert.slack` or `alert.email`. */
+export interface AlertNotification {
+  topic: string;
+  payload: Record<string, unknown>;
 }
 
 export interface WindowStats {
@@ -41,6 +48,7 @@ const EDITABLE: Array<[keyof UpdateAlertRuleInput, string]> = [
   ['endpointFilter', 'endpoint_filter'],
   ['notifyWebhook', 'notify_webhook'],
   ['notifyEmail', 'notify_email'],
+  ['notifySlack', 'notify_slack'],
   ['isActive', 'is_active'],
 ];
 
@@ -64,8 +72,8 @@ export class AlertsRepository {
   async createRule(input: CreateAlertRuleInput): Promise<AlertRule> {
     const { rows } = await this.db.query(
       `INSERT INTO alert_rules
-         (project_id, name, condition_type, threshold, window_minutes, endpoint_filter, notify_webhook, notify_email, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         (project_id, name, condition_type, threshold, window_minutes, endpoint_filter, notify_webhook, notify_email, notify_slack, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [
         input.projectId,
@@ -76,6 +84,7 @@ export class AlertsRepository {
         input.endpointFilter ?? null,
         input.notifyWebhook ?? null,
         input.notifyEmail ?? null,
+        input.notifySlack ?? null,
         input.isActive,
       ],
     );
@@ -165,16 +174,28 @@ export class AlertsRepository {
   }
 
   /**
-   * Moves a rule from `from` to `to` only if it is still in `from`, and records the event in
-   * the same statement. Returns false if another evaluation already made the transition.
+   * True if `email` belongs to the project's owner or a member, and that person has confirmed it.
+   * Alert email goes only to such addresses, so rules cannot be used to mail strangers.
    */
+  async isConfirmedMemberEmail(projectId: string, email: string): Promise<boolean> {
+    const { rows } = await this.db.query(
+      `SELECT 1 FROM users u
+        WHERE lower(u.email) = lower($2) AND u.email_verified_at IS NOT NULL
+          AND (u.id = (SELECT owner_user_id FROM projects WHERE id = $1)
+               OR u.id IN (SELECT user_id FROM project_members WHERE project_id = $1))
+        LIMIT 1`,
+      [projectId, email],
+    );
+    return rows.length > 0;
+  }
+
   /**
    * Moves a rule between states, records the event and queues its notifications, all in one
    * statement: either everything is committed or nothing is (ADR-0006). The conditional
    * UPDATE makes concurrent evaluators race safely; only the winner inserts anything.
    *
-   * `realtime` and `webhook` are the outbox payloads; the event id is added to both. Returns the
-   * new event id, or null if the rule was not in state `from` (someone else moved it).
+   * Each `notifications` entry becomes one outbox row with the new event id added to its
+   * payload. Returns the event id, or null if the rule was not in state `from`.
    */
   async transition(
     rule: AlertRule,
@@ -182,7 +203,7 @@ export class AlertsRepository {
     to: AlertState,
     message: string,
     value: number | null,
-    outbox: { realtime: Record<string, unknown>; webhook: { url: string; body: Record<string, unknown> } | null },
+    notifications: AlertNotification[],
   ): Promise<number | null> {
     const stamp = to === 'firing' ? 'last_triggered_at' : 'last_resolved_at';
     const { rows } = await this.db.query(
@@ -196,24 +217,11 @@ export class AlertsRepository {
          RETURNING id, project_id
        ), queued AS (
          INSERT INTO outbox (topic, project_id, payload)
-         SELECT 'alert.realtime', e.project_id, $7::jsonb || jsonb_build_object('eventId', e.id) FROM event e
-         UNION ALL
-         SELECT 'alert.webhook', e.project_id,
-                jsonb_build_object('url', $8::text, 'body', $9::jsonb || jsonb_build_object('eventId', e.id))
-           FROM event e WHERE $8::text IS NOT NULL
+         SELECT n->>'topic', e.project_id, (n->'payload') || jsonb_build_object('eventId', e.id)
+           FROM event e CROSS JOIN jsonb_array_elements($7::jsonb) AS n
        )
        SELECT id FROM event`,
-      [
-        rule.id,
-        from,
-        to,
-        to === 'firing' ? 'triggered' : 'resolved',
-        message,
-        value,
-        JSON.stringify(outbox.realtime),
-        outbox.webhook?.url ?? null,
-        JSON.stringify(outbox.webhook?.body ?? {}),
-      ],
+      [rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value, JSON.stringify(notifications)],
     );
     return rows.length > 0 ? Number(rows[0].id) : null;
   }

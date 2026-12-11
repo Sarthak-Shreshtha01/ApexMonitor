@@ -19,7 +19,13 @@ vi.mock('@modules/insights/insights.repository', () => ({
   },
 }));
 
-const alertsRepo = { getActiveRules: vi.fn(), getWindowStats: vi.fn(), recordEvaluation: vi.fn(), transition: vi.fn() };
+const alertsRepo = {
+  getActiveRules: vi.fn(),
+  getWindowStats: vi.fn(),
+  recordEvaluation: vi.fn(),
+  transition: vi.fn(),
+  isConfirmedMemberEmail: vi.fn(),
+};
 vi.mock('@modules/alerts/alerts.repository', () => ({
   AlertsRepository: class {
     constructor() {
@@ -39,6 +45,7 @@ const { AlertWorker, evaluateRule, ALERT_PASS_LOCK_KEY } = await import('@worker
 const { OutboxRelay, defaultOutboxHandlers } = await import('@workers/outbox.relay');
 const { OUTBOX_MAX_ATTEMPTS, PermanentDeliveryError, outboxRetryDelaySeconds } = await import('@shared/outbox/outbox');
 const { eventBus } = await import('@events/event-bus');
+const { setMailTransport } = await import('@shared/net/mailer');
 
 const log = (o: Record<string, unknown> = {}) => ({
   projectId: PROJECT_A,
@@ -392,7 +399,8 @@ describe('AlertWorker (KI-18)', () => {
   const healthy = { totalRequests: 100, totalErrors: 0, p99Ms: 10 };
   // singleton: false — the cluster-wide pass lock has its own tests below
   const worker = new AlertWorker({ singleton: false }) as unknown as { evaluateRules(): Promise<boolean>; start(): void; stop(): void };
-  const queued = () => alertsRepo.transition.mock.calls.at(-1)![5];
+  const queued = () => alertsRepo.transition.mock.calls.at(-1)![5] as Array<{ topic: string; payload: any }>;
+  const payloadOf = (topic: string) => queued().find((n) => n.topic === topic)?.payload;
 
   beforeEach(() => {
     Object.values(alertsRepo).forEach((f) => f.mockReset());
@@ -418,8 +426,8 @@ describe('AlertWorker (KI-18)', () => {
       6,
       expect.anything(),
     );
-    expect(queued().realtime).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
-    expect(queued().webhook).toEqual({
+    expect(payloadOf('alert.realtime')).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
+    expect(payloadOf('alert.webhook')).toEqual({
       url: 'https://hooks.example/x',
       body: expect.objectContaining({
         text: expect.stringContaining('Alert: r.'),
@@ -455,15 +463,40 @@ describe('AlertWorker (KI-18)', () => {
       0,
       expect.anything(),
     );
-    expect(queued().realtime).toMatchObject({ severity: 'info' });
-    expect(queued().webhook.body).toMatchObject({ status: 'resolved' });
+    expect(payloadOf('alert.realtime')).toMatchObject({ severity: 'info' });
+    expect(payloadOf('alert.webhook').body).toMatchObject({ status: 'resolved' });
   });
 
-  it('rules without a webhook queue only the realtime event', async () => {
+  it('rules without a channel queue only the realtime event', async () => {
     alertsRepo.getActiveRules.mockResolvedValue([rule()]);
     alertsRepo.getWindowStats.mockResolvedValue(breaching);
     await worker.evaluateRules();
-    expect(queued().webhook).toBeNull();
+    expect(queued().map((n) => n.topic)).toEqual(['alert.realtime']);
+  });
+
+  it('queues a Slack message and an email to a confirmed member, with a link to the dashboard', async () => {
+    alertsRepo.getActiveRules.mockResolvedValue([
+      rule({ notify_slack: 'https://hooks.slack.com/services/T/B/x', notify_email: 'oncall@example.com', endpoint_filter: '/pay' }),
+    ]);
+    alertsRepo.getWindowStats.mockResolvedValue(breaching);
+    alertsRepo.isConfirmedMemberEmail.mockResolvedValue(true);
+    await worker.evaluateRules();
+    expect(alertsRepo.isConfirmedMemberEmail).toHaveBeenCalledWith(PROJECT_A, 'oncall@example.com');
+    expect(queued().map((n) => n.topic)).toEqual(['alert.realtime', 'alert.slack', 'alert.email']);
+    expect(payloadOf('alert.slack')).toEqual({
+      url: 'https://hooks.slack.com/services/T/B/x',
+      text: expect.stringMatching(/^:rotating_light: Alert: r\. .*\n<http.*\/alerts\|Open alerts in ApexMonitor>$/s),
+    });
+    expect(payloadOf('alert.email')).toMatchObject({ to: 'oncall@example.com', subject: '[Firing] r' });
+    expect(payloadOf('alert.email').text).toContain('Rule: r on /pay');
+  });
+
+  it('skips the email when the address is no longer a confirmed member (checked at send time)', async () => {
+    alertsRepo.getActiveRules.mockResolvedValue([rule({ notify_email: 'left@example.com' })]);
+    alertsRepo.getWindowStats.mockResolvedValue(breaching);
+    alertsRepo.isConfirmedMemberEmail.mockResolvedValue(false);
+    await worker.evaluateRules();
+    expect(queued().map((n) => n.topic)).toEqual(['alert.realtime']);
   });
 
   // Traffic stopping is often the outage itself: no data must neither clear an alert nor raise one.
@@ -591,6 +624,41 @@ describe('OutboxRelay (ADR-0006)', () => {
     await expect(defaultOutboxHandlers['alert.webhook'](msg({ payload }))).rejects.not.toBeInstanceOf(PermanentDeliveryError);
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('alert.webhook reads the event id from the row (new shape) and puts it in the body', async () => {
+    sendWebhook.mockReset();
+    sendWebhook.mockResolvedValueOnce(200);
+    await defaultOutboxHandlers['alert.webhook'](
+      msg({ payload: { url: 'https://hooks.example/x', eventId: 42, body: { status: 'triggered' } } }),
+    );
+    expect(sendWebhook).toHaveBeenCalledWith(
+      'https://hooks.example/x',
+      { status: 'triggered', eventId: 42 },
+      { headers: { 'x-apexmonitor-event-id': '42' } },
+    );
+  });
+
+  it('alert.slack posts Slack-shaped JSON through the guarded sender; refused URLs are permanent', async () => {
+    sendWebhook.mockReset();
+    sendWebhook.mockResolvedValueOnce(200);
+    const payload = { url: 'https://hooks.slack.com/services/T/B/x', text: 'Alert: r.', eventId: 7 };
+    await defaultOutboxHandlers['alert.slack'](msg({ topic: 'alert.slack', payload }));
+    expect(sendWebhook).toHaveBeenCalledWith(payload.url, { text: 'Alert: r.' }, { headers: { 'x-apexmonitor-event-id': '7' } });
+    sendWebhook.mockRejectedValueOnce(new UnsafeWebhookError('nope'));
+    await expect(defaultOutboxHandlers['alert.slack'](msg({ topic: 'alert.slack', payload }))).rejects.toBeInstanceOf(
+      PermanentDeliveryError,
+    );
+  });
+
+  it('alert.email sends only to, subject and text through the mail transport', async () => {
+    const sent: unknown[] = [];
+    setMailTransport({ kind: 'log', send: async (m) => void sent.push(m) });
+    await defaultOutboxHandlers['alert.email'](
+      msg({ topic: 'alert.email', payload: { to: 'a@example.com', subject: '[Firing] r', text: 'body', eventId: 7 } }),
+    );
+    expect(sent).toEqual([{ to: 'a@example.com', subject: '[Firing] r', text: 'body' }]);
+    setMailTransport(undefined);
   });
 
   it('alert.realtime emits the alert to websocket clients', async () => {
