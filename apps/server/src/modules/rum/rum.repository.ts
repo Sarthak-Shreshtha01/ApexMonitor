@@ -33,11 +33,11 @@ export class RumRepository {
           COALESCE(SUM(avg_ttfb_ms * ttfb_samples) / NULLIF(SUM(ttfb_samples) FILTER (WHERE avg_ttfb_ms IS NOT NULL), 0), 0)::float AS avg_ttfb_ms,
           COALESCE(SUM(avg_fcp_ms * fcp_samples) / NULLIF(SUM(fcp_samples) FILTER (WHERE avg_fcp_ms IS NOT NULL), 0), 0)::float AS avg_fcp_ms,
           COALESCE(SUM(avg_lcp_ms * lcp_samples) / NULLIF(SUM(lcp_samples) FILTER (WHERE avg_lcp_ms IS NOT NULL), 0), 0)::float AS avg_lcp_ms,
-          (NOW() - $2::interval) AS window_start,
+          date_trunc('hour', NOW() - $2::interval, 'UTC') AS window_start,
           NOW() AS window_end
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
       `,
       [query.projectId, interval],
     );
@@ -83,7 +83,7 @@ export class RumRepository {
           COALESCE(AVG(avg_lcp_ms), 0)::float AS avg_lcp_ms
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY hour_bucket
         ORDER BY hour_bucket ASC
       `,
@@ -106,7 +106,7 @@ export class RumRepository {
           COALESCE(AVG(avg_ttfb_ms), 0)::float AS avg_ttfb_ms
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY path
         ORDER BY page_views DESC
         LIMIT $3
@@ -129,7 +129,7 @@ export class RumRepository {
           COALESCE(AVG(avg_lcp_ms), 0)::float AS avg_lcp_ms
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY device_type, browser_name
         ORDER BY page_views DESC
       `,
@@ -151,7 +151,7 @@ export class RumRepository {
           COALESCE(AVG(avg_lcp_ms), 0)::float AS avg_lcp_ms
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY country_code, region_code
         ORDER BY page_views DESC
         LIMIT $3
@@ -172,7 +172,7 @@ export class RumRepository {
           SUM(page_views)::int AS page_views
         FROM hourly_rum_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY referrer_source
         ORDER BY page_views DESC
         LIMIT $3

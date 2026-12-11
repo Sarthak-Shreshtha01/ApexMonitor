@@ -323,3 +323,36 @@ describe('ingest → workers → query APIs (real stack)', () => {
     }
   });
 });
+
+// Every page uses the same window: "last N hours" starts at the top of the hour N hours ago, so
+// Overview (hourly aggregates), Logs (raw rows) and Web Analytics agree. Before, Overview's
+// "last hour" dropped the previous hour's bucket and could show a minute of data.
+describe('time windows are the same on every page (real stack)', () => {
+  it('a request at the start of the oldest hour counts on Overview and the Logs page alike', async () => {
+    const t = await registerTenant('windows');
+    const key = (await createIngestKey(t)).key;
+    const now = Date.now();
+    const windowStart = new Date(Math.floor((now - 3_600_000) / 3_600_000) * 3_600_000); // top of the hour 1 h ago
+    const logs = [
+      logEntry({ endpoint: '/oldest', timestamp: windowStart.toISOString() }),
+      logEntry({ endpoint: '/newest', timestamp: new Date(now - 1000).toISOString() }),
+    ];
+    expect((await api('POST', '/api/v1/ingest', { apiKey: key, body: { sdkVersion: '1.2.3', logs } })).status).toBe(202);
+    await waitFor(
+      async () =>
+        (await pgQuery('SELECT SUM(request_count)::int AS n FROM hourly_metrics WHERE project_id = $1', [t.projectId]))[0].n === 2,
+      {
+        label: 'both aggregated',
+      },
+    );
+
+    const overview = await api('GET', `/api/v1/metrics/overview?projectId=${t.projectId}&timeframe=1h`, { token: t.accessToken });
+    expect(overview.body.data.summary.totalRequests).toBe(2);
+    const listed = await api(
+      'GET',
+      `/api/v1/logs?projectId=${t.projectId}&from=${encodeURIComponent(windowStart.toISOString())}&to=${encodeURIComponent(new Date().toISOString())}`,
+      { token: t.accessToken },
+    );
+    expect(listed.body.data.total).toBe(2);
+  });
+});

@@ -1,4 +1,5 @@
 import { getPg } from '@infrastructure/db/postgres';
+import { windowStart } from '@shared/utils/time-window';
 import { MetricsQuery } from './dto/metrics-query.dto';
 import { ApiLog } from '@modules/logs/logs.schema';
 import { SQL_AVG_LATENCY_MS, sqlLatencyPercentile } from '@shared/utils/latency-sql';
@@ -40,7 +41,7 @@ export class MetricsRepository {
           COALESCE(SUM(frustrated_count), 0)::int AS frustrated_count
         FROM hourly_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
       `,
         [query.projectId, interval],
       ),
@@ -55,7 +56,7 @@ export class MetricsRepository {
           ${SQL_AVG_LATENCY_MS}::float AS avg_latency
         FROM hourly_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY endpoint, method
         ORDER BY requests DESC
         LIMIT 10
@@ -71,7 +72,7 @@ export class MetricsRepository {
           ${SQL_AVG_LATENCY_MS}::float AS avg_latency
         FROM hourly_metrics
         WHERE project_id = $1
-          AND hour_bucket >= NOW() - $2::interval
+          AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         GROUP BY hour_bucket
         ORDER BY hour_bucket ASC
       `,
@@ -148,7 +149,7 @@ export class MetricsRepository {
         ${SQL_AVG_LATENCY_MS}                   AS avg_ms
       FROM hourly_metrics
       WHERE project_id = $1
-        AND hour_bucket >= NOW() - $2::interval
+        AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')
         AND ($3::text IS NULL OR endpoint = $3)
       GROUP BY endpoint, method
       ORDER BY SUM(request_count) DESC
@@ -290,8 +291,6 @@ export class MetricsRepository {
   }
 
   private timeframeToDate(timeframe: MetricsQuery['timeframe']): Date {
-    const now = Date.now();
-    const hours = this.timeframeToHours(timeframe);
-    return new Date(now - hours * 60 * 60 * 1000);
+    return windowStart(this.timeframeToHours(timeframe));
   }
 }

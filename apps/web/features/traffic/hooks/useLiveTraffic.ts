@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getTimeRange } from '@/shared/time/timeRange';
 import { useQuery } from '@tanstack/react-query';
 import { connectProjectSocket } from '@/shared/realtime/projectSocket';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -95,20 +96,5 @@ export function useLiveTraffic() {
     criticalTotal,
     mergedInsights,
     geo: geoQuery.data ?? [],
-  };
-}
-
-function getTimeRange(timeframe: '1h' | '6h' | '24h' | '7d') {
-  const now = new Date();
-  const from = new Date(now);
-
-  if (timeframe === '1h') from.setHours(from.getHours() - 1);
-  if (timeframe === '6h') from.setHours(from.getHours() - 6);
-  if (timeframe === '24h') from.setHours(from.getHours() - 24);
-  if (timeframe === '7d') from.setDate(from.getDate() - 7);
-
-  return {
-    from: from.toISOString(),
-    to: now.toISOString(),
   };
 }

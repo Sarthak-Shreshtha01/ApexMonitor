@@ -182,6 +182,8 @@ RUM `projectId` query param must match `^proj_[A-Za-z0-9_-]{16,}$`.
 
 ## Metrics: `/api/v1/metrics`
 
+A `timeframe` of N hours covers from the top of the UTC hour N hours ago until now (e.g. `1h` at 11:41 covers 10:00–11:41), here and in `/rum`. The dashboard sends the same span as `from`/`to` to `/logs` and `/traces`, so the pages agree.
+
 All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|POST|PUT|DELETE|PATCH), `page` (1), `limit` (1–200, 50).
 
 | Method | Path | Returns |

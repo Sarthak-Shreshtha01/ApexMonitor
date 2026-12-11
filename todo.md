@@ -50,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-11: One time window everywhere: "last N hours" starts at the top of the UTC hour N hours ago on every page. Before, Overview and Web Analytics dropped the oldest hour ("last hour" at 11:01 showed one minute) and disagreed with the Logs page's totals; the dashboard had three copies of the range code in local time
 - [x] 2026-12-11: Load test (`npm run test:load`, also in CI): concurrent ingest, browser analytics and dashboard reads with exact data-integrity checks (no loss, no duplicates under 7,000 events/s). Found and fixed: the Logs page scanned every log in its window twice; now once, from a covering index (2.6× less work, index-only scan pinned by an integration test). Capacity per process documented in testing-strategy.md
 - [x] 2026-12-11: Dependency security: production `npm audit` went from 20 findings (5 critical: mongodb, mongoose, next, proxy-addr IP spoofing, cross-spawn) to 0 (Next 16.5.1, socket.io-client 4.8.4, `ws` 8.23.2 override, patch updates); CI now fails on any vulnerable shipped dependency. Lint tooling and esbuild updated; `rimraf` replaced with `fs.rmSync`
 - [x] 2026-12-11: Subscription periods (KI-7, part): a payment buys 30 days of PRO instead of PRO forever; paying early extends the period; an ended period counts as FREE everywhere the plan is read (no job needed), and the cached tier never outlives it. Existing PRO rows keep 30 days from their last payment (migration 0014). Billing shows "Paid until"

@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { getTimeRange } from '@/shared/time/timeRange';
 import { formatLatency } from '@/shared/format/metrics';
 import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { useQuery } from '@tanstack/react-query';
@@ -250,21 +251,6 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
       </div>
     </div>
   );
-}
-
-function getTimeRange(timeframe: '1h' | '6h' | '24h' | '7d') {
-  const now = new Date();
-  const from = new Date(now);
-
-  if (timeframe === '1h') from.setHours(from.getHours() - 1);
-  if (timeframe === '6h') from.setHours(from.getHours() - 6);
-  if (timeframe === '24h') from.setHours(from.getHours() - 24);
-  if (timeframe === '7d') from.setDate(from.getDate() - 7);
-
-  return {
-    from: from.toISOString(),
-    to: now.toISOString(),
-  };
 }
 
 function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; onToggle: () => void }) {

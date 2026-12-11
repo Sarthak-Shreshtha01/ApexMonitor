@@ -149,3 +149,13 @@ describe('anomaly.utils.detectLatencySpike', () => {
     expect(detectLatencySpike(1000, noisy)).not.toBeNull();
   });
 });
+
+describe('windowStart', () => {
+  it('starts a window at the top of the UTC hour N hours ago', async () => {
+    const { windowStart } = await import('@shared/utils/time-window');
+    const now = Date.parse('2026-12-11T11:41:35.000Z');
+    expect(windowStart(1, now).toISOString()).toBe('2026-12-11T10:00:00.000Z');
+    expect(windowStart(24, now).toISOString()).toBe('2026-12-10T11:00:00.000Z');
+    expect(windowStart(1, Date.parse('2026-12-11T11:00:00.000Z')).toISOString()).toBe('2026-12-11T10:00:00.000Z');
+  });
+});
