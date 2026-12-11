@@ -73,11 +73,29 @@ Before broad launch:
 4. Dogfood the product with one real tenant before broader rollout.
 5. Confirm audit logs, alerts, and incident routing work in the live environment.
 
-## Free Usage Policy
+## Plans and billing
 
-The product stays free for now.
+- Every project starts on the free plan; usage limits protect the service and never block onboarding.
+- PRO is a one-off 30-day payment (Razorpay). A project is PRO only while `current_period_end` is in the future; paying again extends the period.
+- Not built yet: autopay/renewal reminders, invoices and GST details, organisations. Until they exist, sell PRO to a few known customers by hand, not through self-serve checkout at scale.
 
-- No paid-plan enforcement gate is enabled.
-- Default project creation remains on the `free` plan.
-- Usage controls exist for safety and abuse prevention, not monetization.
-- Billing can remain available as a future capability, but it should not block onboarding or telemetry collection during the free launch phase.
+## Readiness assessment (2026-12-11)
+
+What was checked, end to end:
+
+- **Every suite green:** server unit (with coverage gate), integration against real Postgres/Mongo/Redis/RabbitMQ, web, SDK conformance, Python SDK, Playwright e2e (incl. a developer-role test), lint, format, dependency audit (production: 0 advisories).
+- **Data correctness:** with seeded traffic, every dashboard number (requests, errors, top endpoints, status split, page views, sessions, visitors, countries) was compared with the raw databases and matched; percentiles are within histogram precision. All pages use the same hour-aligned window.
+- **Load:** `npm run test:load` accepted ~7k events/s on one process with no loss and no duplicates. Reads slow down near saturation (p95 around 3 s), so run several replicas for real traffic.
+- **Broker outage drill:** RabbitMQ stopped for 15 s mid-load. Ingest answered 503 (nothing accepted that could not be queued), the SDKs retry 503, and after recovery every accepted log and page view was stored exactly once. Dashboard reads stayed up.
+- **First run:** sign up → create key from the Overview onboarding → paste the curl snippet → the page fills in by itself within seconds.
+- **Roles:** developers see keys and alert rules read-only; owner-only actions are not offered.
+
+Open before selling widely:
+
+1. Email verification and password reset (no outbound email exists yet; alerts send webhooks only).
+2. Billing gaps above (autopay, invoices, orgs).
+3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
+4. A real deployment: backups with a tested restore, failure drills for Postgres/Mongo/Redis, an uptime monitor and status page.
+5. Dev-tool advisories that need Vitest 4 (test-only; coverage needs re-baselining with sign-off).
+
+Verdict: ready for a free beta and hand-sold early customers; not yet for self-serve paid sign-ups.
