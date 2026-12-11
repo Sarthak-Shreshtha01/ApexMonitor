@@ -25,9 +25,9 @@ _None open._
 
 ## P1
 
-### KI-7 Billing has no subscription lifecycle
-`modules/billing/*`: one successful payment upgrades the user to PRO forever. There is no billing period, renewal, expiry or downgrade, and billing is per user, not per org. (Configuration was fixed: no sandbox fallbacks, production guard, redirect from `FRONTEND_URL`, 401 on bad signatures.)
-**Fix:** plan Phase 5 (real subscriptions).
+### KI-7 Billing is prepaid, per user, with no invoices
+`modules/billing/*`: a payment buys 30 days of PRO (renewals extend it, and it ends on its own), but renewal is manual (no autopay mandate), billing is per user rather than per org, and there are no invoices, tax fields or payment reminders. Paid plans aren't offered in the dashboard yet.
+**Fix:** plan Phase 5 (orgs, recurring billing, invoices).
 
 ---
 

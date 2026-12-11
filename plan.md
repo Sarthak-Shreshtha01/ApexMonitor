@@ -175,7 +175,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] Usage metering: count events/spans/log bytes per org per day (Redis counters flushed to `usage_daily`).
 - [ ] Plans defined in DB (`plans` table: limits, retention, seats, price), not code constants.
 - [ ] Enforce quotas: soft limit warnings (email at 80/100%), hard limit behaviour documented (drop vs overage).
-- [ ] Subscriptions per **org**, recurring billing with renewal/expiry/downgrade. Add Stripe alongside PhonePe/Razorpay if selling outside India.
+- [ ] Subscriptions per **org**, recurring billing (autopay). Done: prepaid 30-day periods per user with renewal, expiry and downgrade (migration 0014). Add Stripe alongside PhonePe/Razorpay if selling outside India.
 - [ ] Idempotent, signature-verified webhooks with event log table; reconcile job.
 - [ ] Invoices, GST/tax fields, billing email, billing UI.
 - [ ] Self-hosted licensing (if selling self-hosted): license key verification, feature flags per edition.

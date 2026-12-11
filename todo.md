@@ -16,7 +16,7 @@ _All done (see Done)._
 
 ## Next: launch blockers (P1)
 
-_KI-7 subscription lifecycle, planned for Phase 5. Design reference: the billing episodes (12–15) of CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse): subscription state machine, integer money, gap-free invoice numbers, proration, payment webhooks, dunning as a durable workflow._
+_KI-7 recurring billing (autopay), per-org subscriptions and invoices, planned for Phase 5 (subscription periods are done). Design reference: the billing episodes (12–15) of CodeWise "Go Microservices: Build a SaaS Backend From Scratch" (code: github.com/dev-marker/pulse): subscription state machine, integer money, gap-free invoice numbers, proration, payment webhooks, dunning as a durable workflow._
 
 ## Soon: UI/UX before inviting users (P2)
 
@@ -50,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-11: Subscription periods (KI-7, part): a payment buys 30 days of PRO instead of PRO forever; paying early extends the period; an ended period counts as FREE everywhere the plan is read (no job needed), and the cached tier never outlives it. Existing PRO rows keep 30 days from their last payment (migration 0014). Billing shows "Paid until"
 - [x] 2026-12-11: Terms of service and privacy policy (KI-51) at `/terms` and `/privacy`, written from what the code actually collects and keeps; linked from the footer and sign-up; operator name and contact from `NEXT_PUBLIC_OPERATOR_NAME`/`_CONTACT`, with a visible note when unset. A starting point to review before launch, not legal advice. Footer section links now work from every page
 - [x] 2026-12-11: Request-log client IPs are hashed with a server-keyed HMAC; the previous unkeyed `sha256(ip:project:date)` could be reversed by trying every IPv4 address
 - [x] 2026-12-11: Server unit coverage 80.5 % lines (outbox store, RUM key routes, project rename); thresholds raised to 80/86/79/80 %

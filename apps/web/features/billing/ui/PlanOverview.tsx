@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
+import { formatDate } from '@/shared/format/dates';
 
 const formatPlan = (plan: string): string => plan.charAt(0).toUpperCase() + plan.slice(1).toLowerCase();
 
@@ -41,6 +42,9 @@ export function PlanOverview() {
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Plan</dt>
               <dd className="mt-1 text-sm text-white">{formatPlan(project.plan)}</dd>
+              {project.planExpiresAt && (
+                <dd className="mt-1 text-[11px] text-neutral-400">Paid until {formatDate(project.planExpiresAt)}</dd>
+              )}
             </div>
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Ingest rate limit</dt>

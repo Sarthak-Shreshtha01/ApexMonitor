@@ -250,10 +250,20 @@ describe('IngestService.processBatch', () => {
   });
 
   it('looks up owner + tier and caches them', async () => {
-    pg.respond([{ owner_user_id: 'usr_owner' }], /FROM projects/).respond([{ plan_tier: 'PRO' }], /FROM subscriptions/);
+    pg.respond([{ owner_user_id: 'usr_owner' }], /FROM projects/).respond([{ tier: 'PRO', seconds_left: '600.5' }], /FROM subscriptions/);
     await service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never });
     expect(redis.store.get(`project_owner:${PROJECT_A}`)).toBe('usr_owner');
     expect(redis.store.get('tier:usr_owner')).toBe('PRO');
+    // KI-7: a cached PRO tier expires with the paid period, not an hour later.
+    expect(redis.ttl.get('tier:usr_owner')).toBe(600);
+    expect(pg.calls.find((c) => /FROM subscriptions/.test(c.sql))!.sql).toMatch(/current_period_end > NOW\(\)/);
+  });
+
+  it('an owner with no subscription row is FREE, cached for an hour', async () => {
+    pg.respond([{ owner_user_id: 'usr_none' }], /FROM projects/).respond([], /FROM subscriptions/);
+    await service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs: [logEntry()] as never });
+    expect(redis.store.get('tier:usr_none')).toBe('FREE');
+    expect(redis.ttl.get('tier:usr_none')).toBe(3600);
   });
 
   it('PRO tier gets 10x the FREE limit', async () => {

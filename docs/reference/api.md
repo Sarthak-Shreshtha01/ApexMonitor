@@ -102,7 +102,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 
 | Method | Path | Auth | Body | Notes |
 |---|---|---|---|---|
-| GET | `/` | JWT | n/a | Projects the user belongs to, with role |
+| GET | `/` | JWT | n/a | Projects the user belongs to, with role, the owner's `plan` (`free`/`pro`), `planExpiresAt` (end of the paid period on Pro, else `null`) and `rateLimitRpm` |
 | POST | `/` | JWT | `{name(2–100)}` | |
 | PATCH | `/:projectId` | JWT+O [params] | `{name(2–100)}` | Rename; returns `{project}`; audited as `project.renamed` |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
@@ -216,7 +216,7 @@ Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | POST | `/checkout` | JWT | Returns `{url}` (PhonePe pay page). `503` when billing is not configured |
-| POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback `{response: base64}`. `200` once handled (also for replays/unknown transactions), `401` bad signature, `400` payload not base64 JSON, `503` billing not configured |
+| POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback `{response: base64}`. A successful payment adds 30 days of Pro to the end of the current period (or from now). `200` once handled (also for replays/unknown transactions), `401` bad signature, `400` payload not base64 JSON, `503` billing not configured |
 
 ## Alerts: `/api/v1/alerts`
 

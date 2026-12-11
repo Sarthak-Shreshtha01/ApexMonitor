@@ -1,4 +1,4 @@
-import { ingestLimitForTier } from '@shared/rate-limit/ingest-limit';
+import { ingestLimitForTier, sqlEffectiveTier, tierCacheSeconds } from '@shared/rate-limit/ingest-limit';
 import crypto from 'crypto';
 import { config } from '@config';
 import { getRedis } from '@infrastructure/redis';
@@ -72,15 +72,20 @@ export class IngestService {
       if (ownerId) await redis.setex(ownerCacheKey, 3600, ownerId);
     }
 
-    // 1b. Determine the tier (cached for 1 hour, including FREE; billing deletes the key on upgrade)
+    // 1b. Determine the tier (cached up to 1 hour, including FREE, but never past the end of a
+    //     paid period; billing deletes the key on upgrade)
     let limit = ingestLimitForTier('FREE'); // events per minute
     if (ownerId) {
       const tierKey = `tier:${ownerId}`;
       let tier = await redis.get(tierKey);
       if (tier === null) {
-        const { rows } = await pg.query(`SELECT plan_tier FROM subscriptions WHERE user_id = $1`, [ownerId]);
-        tier = (rows[0]?.plan_tier as string | undefined) ?? 'FREE';
-        await redis.setex(tierKey, 3600, tier);
+        const { rows } = await pg.query(
+          `SELECT ${sqlEffectiveTier('s')} AS tier, EXTRACT(EPOCH FROM s.current_period_end - NOW()) AS seconds_left
+             FROM subscriptions s WHERE s.user_id = $1`,
+          [ownerId],
+        );
+        tier = (rows[0]?.tier as string | undefined) ?? 'FREE';
+        await redis.setex(tierKey, tierCacheSeconds(tier, rows[0]?.seconds_left), tier);
       }
       limit = ingestLimitForTier(tier);
     }

@@ -54,7 +54,7 @@ Useful endpoints: `GET /ready` (dependency status), `GET /metrics/system` (queue
 ## Ingest 429s for a customer
 
 - **Check:** the limit is **events per minute** (sliding window): `RATE_LIMIT_RPM` for FREE, 10× for PRO; RUM uses `RUM_RATE_LIMIT_RPM`. Current usage: `redis-cli --scan --pattern 'rate:ingest:<projectId>:*'` then `GET` the newest two keys. Owner tier: `GET tier:<ownerId>`.
-- **Act:** clients should honour `Retry-After` (the SDKs do). Upgrade path: `subscriptions.plan_tier = 'PRO'` then `DEL tier:<ownerId>`.
+- **Act:** clients should honour `Retry-After` (the SDKs do). Manual upgrade: `UPDATE subscriptions SET plan_tier = 'PRO', current_period_end = NOW() + INTERVAL '30 days' WHERE user_id = '<ownerId>'` then `DEL tier:<ownerId>`. PRO without a future `current_period_end` counts as FREE.
 
 ## Alert flapping (triggered / resolved over and over)
 

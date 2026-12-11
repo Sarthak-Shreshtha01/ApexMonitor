@@ -26,7 +26,7 @@ erDiagram
 | `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone` | v2 + v4 migrations |
 | `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `log_retention_days` is written from `LOG_RETENTION_DAYS` (`shared/constants/retention.ts`) and shown on Billing. `plan` and `rate_limit_rpm` are stored defaults only: the API reports (and ingest enforces) the owner's subscription tier and `ingestLimitForTier()` (`RATE_LIMIT_RPM`, ×10 for PRO) |
 | `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
-| `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status` | Per user, not per org |
+| `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status`, `current_period_end` | Per user, not per org. PRO is in effect only while `current_period_end > NOW()` (`sqlEffectiveTier` in `shared/rate-limit/ingest-limit.ts`); read it through that, never `plan_tier` alone |
 | `billing_checkouts` | `merchant_transaction_id` PK, `user_id` → users (CASCADE), `plan_tier`, `amount_paise`, `status` (`PENDING`/`SUCCESS`/`FAILED`), `gateway_code`, `completed_at` | v5. The payment webhook finds the user here |
 | `schema_migrations` | `version` PK, `name`, `checksum` (sha256 of the file), `applied_at` | Written by the migration runner |
 | `audit_logs` | `actor_user_id`, `project_id`, `action`, `resource_type`, `resource_id`, `metadata` jsonb, `ip_address`, `user_agent` | Written by `shared/services/audit-log.service.ts` |
@@ -75,7 +75,7 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | `rum_key:cache:<sha256(key)>` | JSON `{projectId, allowedOrigins}` | 300 s | auth/key-cache |
 | `rum_key:ref:<keyId>`, `rum_key:revoked:<keyId>` | as for API keys | 300 / 600 s | auth/key-cache |
 | `project_owner:<projectId>` | string | 3600 s | ingest.service |
-| `tier:<userId>` | string | 3600 s | ingest.service; deleted by billing webhook |
+| `tier:<userId>` | string (effective tier) | 3600 s, or until the paid period ends if sooner | ingest.service; deleted by billing webhook |
 | `alerts:evaluation-pass` | instance id of the replica running this minute's alert pass | 55 s | AlertWorker |
 | pub/sub `apexmonitor:events` | JSON `{origin, event, payload}` relayed between replicas | n/a | events/event-bus |
 | `rate:ingest:<projectId>:<minute index>` | events counted in that minute (sliding window uses this + the previous minute) | 120 s | shared/rate-limit/sliding-window |

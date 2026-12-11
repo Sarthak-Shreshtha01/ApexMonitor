@@ -270,6 +270,28 @@ describe('RUM routes', () => {
     }
   });
 
+  it('behind a trusted proxy, reads Vercel headers, and defaults when the proxy sends none', async () => {
+    const restore = await behindProxy(1);
+    try {
+      await request(await app)
+        .post('/rum')
+        .set('x-rum-key', 'rum-a')
+        .set('x-vercel-ip-country', ' fr ')
+        .set('x-vercel-ip-country-region', 'idf')
+        .send({ events: [ev()] });
+      expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'FR', regionCode: 'IDF' });
+      channel.published.length = 0;
+      await request(await app)
+        .post('/rum')
+        .set('x-rum-key', 'rum-a')
+        .set('cf-ipcountry', '  ')
+        .send({ events: [ev()] });
+      expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
+    } finally {
+      restore();
+    }
+  });
+
   it('without a trusted proxy, ignores client-sent IP and country headers', async () => {
     const restore = await behindProxy(false);
     try {

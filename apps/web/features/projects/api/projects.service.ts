@@ -7,6 +7,8 @@ export interface ProjectSummary {
   ownerUserId: string;
   role: string;
   plan: string;
+  /** End of the paid period while on Pro, else null. */
+  planExpiresAt: string | null;
   rateLimitRpm: number;
   logRetentionDays: number;
   createdAt: string;

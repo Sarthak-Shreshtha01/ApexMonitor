@@ -1,4 +1,5 @@
 import { LOG_RETENTION_DAYS } from '@shared/constants/retention';
+import { sqlEffectiveTier } from '@shared/rate-limit/ingest-limit';
 import { getPg } from '@infrastructure/db/postgres';
 
 interface CreateUserWithDefaultProjectInput {
@@ -22,6 +23,7 @@ export interface UserProjectRecord {
   log_retention_days: number;
   /** The owner's subscription tier; null when they have no subscription row (FREE). */
   owner_plan_tier: string | null;
+  owner_plan_expires_at: Date | null;
   role: string;
   created_at: string;
   updated_at: string;
@@ -87,7 +89,8 @@ export class UserRepository {
          p.plan,
          p.rate_limit_rpm,
          p.log_retention_days,
-         s.plan_tier AS owner_plan_tier,
+         ${sqlEffectiveTier('s')} AS owner_plan_tier,
+         CASE WHEN ${sqlEffectiveTier('s')} = 'PRO' THEN s.current_period_end END AS owner_plan_expires_at,
          pm.role,
          p.created_at,
          p.updated_at

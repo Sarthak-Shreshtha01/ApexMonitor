@@ -48,6 +48,11 @@ describe('data retention (real stack)', () => {
         `INSERT INTO subscriptions (user_id, plan_tier) VALUES ($1, 'PRO') ON CONFLICT (user_id) DO UPDATE SET plan_tier = 'PRO'`,
         [t.userId],
       );
+      // PRO without a paid period is not in effect (KI-7).
+      const unpaid = await api('GET', '/api/v1/projects', { token: t.accessToken });
+      expect(unpaid.body.data.projects[0]).toMatchObject({ plan: 'free', rateLimitRpm: 1234 });
+
+      await pgQuery(`UPDATE subscriptions SET current_period_end = NOW() + INTERVAL '1 day' WHERE user_id = $1`, [t.userId]);
       const pro = await api('GET', '/api/v1/projects', { token: t.accessToken });
       expect(pro.body.data.projects[0]).toMatchObject({ plan: 'pro', rateLimitRpm: 12340 });
     } finally {

@@ -31,3 +31,19 @@ test('landing pricing only offers what exists: free during beta (KI-46)', async 
   await pricing.getByRole('link', { name: 'Get started free' }).click();
   await expect(page).toHaveURL(/\/register$/);
 });
+
+test('a Pro plan shows when its paid period ends (KI-7)', async ({ page }) => {
+  await registerViaUi(page);
+  // Paid plans can't be bought from the dashboard yet, so the API's answer is stubbed here;
+  // the period itself is covered by the server's billing integration test.
+  await page.route('**/api/v1/projects', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.projects = body.data.projects.map((p: object) => ({ ...p, plan: 'pro', planExpiresAt: '2027-01-10T12:00:00.000Z' }));
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/billing');
+  const plan = page.getByRole('region', { name: 'Current plan' });
+  await expect(plan.getByText('Pro', { exact: true })).toBeVisible();
+  await expect(plan.getByText(/Paid until .*2027/)).toBeVisible();
+});

@@ -26,6 +26,8 @@ export interface UserProjectSummary {
   ownerUserId: string;
   role: string;
   plan: string;
+  /** End of the paid period while on PRO (ISO), else null. */
+  planExpiresAt: string | null;
   rateLimitRpm: number;
   logRetentionDays: number;
   createdAt: string;
@@ -353,6 +355,7 @@ export class UserService {
       role: record.role,
       // What ingest enforces (owner's tier and RATE_LIMIT_RPM), not the stored defaults (KI-53).
       plan: normalizeTier(record.owner_plan_tier).toLowerCase(),
+      planExpiresAt: record.owner_plan_expires_at ? new Date(record.owner_plan_expires_at).toISOString() : null,
       rateLimitRpm: ingestLimitForTier(record.owner_plan_tier),
       logRetentionDays: record.log_retention_days,
       createdAt: record.created_at,

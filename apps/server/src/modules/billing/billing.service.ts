@@ -3,8 +3,8 @@ import { getRedis } from '@infrastructure/redis';
 import { PhonePeUtils } from '@shared/utils/phonepe.utils';
 import { config, isBillingEnabled } from '@config';
 
-/** PRO plan: ₹2999/month. */
-export const PRO_PLAN = { tier: 'PRO', amountPaise: 299900 } as const;
+/** PRO plan: ₹2999 for 30 days, prepaid. Paying again before the period ends extends it. */
+export const PRO_PLAN = { tier: 'PRO', amountPaise: 299900, periodDays: 30 } as const;
 
 type WebhookOutcome = 'upgraded' | 'failed' | 'ignored';
 
@@ -84,13 +84,15 @@ export class BillingService {
             WHERE merchant_transaction_id = $1 AND status = 'PENDING' AND amount_paise = $3
         RETURNING user_id, plan_tier, merchant_transaction_id
          )
-         INSERT INTO subscriptions (user_id, plan_tier, last_tx_id, payment_status)
-         SELECT user_id, plan_tier, merchant_transaction_id, 'SUCCESS' FROM done
+         INSERT INTO subscriptions (user_id, plan_tier, last_tx_id, payment_status, current_period_end)
+         SELECT user_id, plan_tier, merchant_transaction_id, 'SUCCESS', NOW() + make_interval(days => $4) FROM done
          ON CONFLICT (user_id) DO UPDATE SET
            plan_tier = EXCLUDED.plan_tier, last_tx_id = EXCLUDED.last_tx_id,
-           payment_status = 'SUCCESS', updated_at = NOW()
+           payment_status = 'SUCCESS', updated_at = NOW(),
+           -- A renewal adds a period to the end of the current one; after it ended, from now.
+           current_period_end = GREATEST(COALESCE(subscriptions.current_period_end, NOW()), NOW()) + make_interval(days => $4)
          RETURNING user_id`,
-        [txId, code, Number(decodedPayload.data?.amount)],
+        [txId, code, Number(decodedPayload.data?.amount), PRO_PLAN.periodDays],
       );
 
       const userId: string | undefined = rows[0]?.user_id;

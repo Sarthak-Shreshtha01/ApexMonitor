@@ -50,3 +50,14 @@ describe('sliding-window rate limit (KI-19)', () => {
     expect(err.decision).toMatchObject({ allowed: false, limit: 100 });
   });
 });
+
+describe('tierCacheSeconds (KI-7)', () => {
+  it('caches FREE for an hour and PRO no longer than its period has left', async () => {
+    const { tierCacheSeconds } = await import('@shared/rate-limit/ingest-limit');
+    expect(tierCacheSeconds('FREE', null)).toBe(3600);
+    expect(tierCacheSeconds('PRO', '90.9')).toBe(90);
+    expect(tierCacheSeconds('PRO', 86_400)).toBe(3600);
+    expect(tierCacheSeconds('PRO', '0.2')).toBe(1);
+    expect(tierCacheSeconds('PRO', null)).toBe(3600);
+  });
+});

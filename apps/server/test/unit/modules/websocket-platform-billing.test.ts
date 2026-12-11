@@ -238,7 +238,8 @@ describe('billing', () => {
     expect(res.status).toBe(200);
     const upgrade = pg.calls.find((c) => c.sql.includes('INSERT INTO subscriptions'))!;
     expect(upgrade.sql).toContain("WHERE merchant_transaction_id = $1 AND status = 'PENDING' AND amount_paise = $3");
-    expect(upgrade.params).toEqual(['TX1', 'PAYMENT_SUCCESS', 299900]);
+    expect(upgrade.params).toEqual(['TX1', 'PAYMENT_SUCCESS', 299900, 30]);
+    expect(upgrade.sql).toMatch(/current_period_end = GREATEST\(COALESCE\(subscriptions\.current_period_end, NOW\(\)\), NOW\(\)\)/);
     expect(redis.store.has(`tier:${realUserId}`)).toBe(false);
   });
 

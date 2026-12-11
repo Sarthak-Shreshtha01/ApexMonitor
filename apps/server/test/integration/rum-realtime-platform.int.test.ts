@@ -250,6 +250,44 @@ describe('billing (real stack)', () => {
     expect(await plan()).toEqual({ plan_tier: 'PRO', last_tx_id: txId });
   });
 
+  // KI-7: a payment buys one 30-day period; paying early extends it; when it ends the owner is FREE again.
+  it('a payment buys a 30-day period, renewing extends it, and an ended period downgrades', async () => {
+    const DAY = 86_400_000;
+    const periodEnd = async () =>
+      new Date(
+        (await pgQuery<{ current_period_end: string }>('SELECT current_period_end FROM subscriptions WHERE user_id = $1', [t.userId]))[0]
+          .current_period_end,
+      ).getTime();
+    const projectPlan = async () => {
+      const res = await api('GET', '/api/v1/projects', { token: t.accessToken });
+      return res.body.data.projects.find((p: { id: string }) => p.id === t.projectId);
+    };
+
+    // The earlier test paid once; that period runs ~30 days from now.
+    const first = await periodEnd();
+    expect(Math.abs(first - (Date.now() + 30 * DAY))).toBeLessThan(5 * 60_000);
+    const pro = await projectPlan();
+    expect(pro).toMatchObject({ plan: 'pro', planExpiresAt: new Date(first).toISOString() });
+
+    // Renewing early adds 30 days to the end of the current period, not to today.
+    const txId = await checkout();
+    await webhook({ code: 'PAYMENT_SUCCESS', data: { merchantTransactionId: txId, amount: 299900 } });
+    expect(Math.abs((await periodEnd()) - (first + 30 * DAY))).toBeLessThan(1000);
+
+    // Once the period is over the owner is back on FREE, with no job having to run.
+    await pgQuery(`UPDATE subscriptions SET current_period_end = NOW() - INTERVAL '1 minute' WHERE user_id = $1`, [t.userId]);
+    const free = await projectPlan();
+    expect(free).toMatchObject({ plan: 'free', planExpiresAt: null });
+    const freePro = await projectPlan();
+    expect(freePro.rateLimitRpm).toBeLessThan(pro.rateLimitRpm);
+
+    // Paying after it ended starts a new period from now.
+    const again = await checkout();
+    await webhook({ code: 'PAYMENT_SUCCESS', data: { merchantTransactionId: again, amount: 299900 } });
+    expect(Math.abs((await periodEnd()) - (Date.now() + 30 * DAY))).toBeLessThan(5 * 60_000);
+    expect((await projectPlan()).plan).toBe('pro');
+  });
+
   it('a wrong amount or an unknown transaction never upgrades anyone', async () => {
     const before = await plan();
     const txId = await checkout();
