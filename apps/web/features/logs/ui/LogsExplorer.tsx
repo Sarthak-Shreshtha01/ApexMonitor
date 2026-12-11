@@ -13,6 +13,7 @@ import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { logsService, LogsQuery, LogItem, StatusClass } from '../api/logs.service';
 import { ROUTES } from '@/shared/routes/routes';
 import { formatDateTime } from '@/shared/format/dates';
+import { PageContainer } from '@/shared/ui/Page';
 
 const PAGE_SIZE = 25;
 
@@ -85,22 +86,26 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
   const canNext = page < totalPages;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-400 mx-auto w-full space-y-5 sm:space-y-6">
+    <PageContainer>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
         <div>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-1">Logs Explorer</h2>
-          <p className="text-on-surface-variant text-sm font-medium">
+          <h1 className="text-2xl font-semibold tracking-tight text-on-surface">Logs</h1>
+          <p className="mt-1 text-secondary text-sm">
             {activeProject ? `Every request in ${activeProject.name}, newest first.` : 'Select a project to view logs.'}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full md:w-auto">
-          <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant/10 min-w-0">
-            <p className="text-[10px] uppercase tracking-widest text-secondary font-bold mb-1">Error Rate</p>
-            <p className="text-2xl font-semibold text-error tracking-tight">{logsQuery.data?.summary.errorRate ?? 0}%</p>
+          <div className="bg-surface px-4 py-3 rounded-xl border border-outline-variant min-w-0">
+            <p className="text-xs text-secondary mb-1">Error rate</p>
+            <p
+              className={`text-xl font-semibold tracking-tight tabular-nums ${(logsQuery.data?.summary.errorRate ?? 0) > 0 ? 'text-warning' : 'text-on-surface'}`}
+            >
+              {logsQuery.data?.summary.errorRate ?? 0}%
+            </p>
           </div>
-          <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant/10 min-w-0">
-            <p className="text-[10px] uppercase tracking-widest text-secondary font-bold mb-1">Avg Latency</p>
-            <p className="text-2xl font-semibold text-secondary tracking-tight">
+          <div className="bg-surface px-4 py-3 rounded-xl border border-outline-variant min-w-0">
+            <p className="text-xs text-secondary mb-1">Avg latency</p>
+            <p className="text-xl font-semibold text-on-surface tracking-tight tabular-nums">
               {logsQuery.data ? formatLatency(logsQuery.data.summary.avgLatency) : '—'}
             </p>
           </div>
@@ -117,7 +122,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             aria-label="Method"
             value={draft.method}
             onChange={(e) => setDraft((prev) => ({ ...prev, method: e.target.value as DraftFilters['method'] }))}
-            className="bg-transparent border-none p-0 text-primary focus:ring-0 text-xs font-bold cursor-pointer outline-none"
+            className="bg-transparent border-none p-0 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
           >
             <option value="">ALL</option>
             <option value="GET">GET</option>
@@ -135,7 +140,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             aria-label="Status"
             value={draft.statusClass}
             onChange={(e) => setDraft((prev) => ({ ...prev, statusClass: e.target.value as DraftFilters['statusClass'] }))}
-            className="bg-transparent border-none p-0 text-secondary focus:ring-0 text-xs font-bold cursor-pointer outline-none"
+            className="bg-transparent border-none p-0 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
           >
             <option value="">ANY</option>
             <option value="2xx">2xx</option>
@@ -152,7 +157,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             value={draft.endpoint}
             onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
             placeholder="e.g. /api/users"
-            className="bg-transparent border-none p-0 text-on-surface placeholder:text-outline focus:ring-0 text-xs font-bold outline-none w-full"
+            className="bg-transparent border-none p-0 text-on-surface placeholder:text-muted focus:ring-0 text-xs font-bold outline-none w-full"
           />
         </div>
 
@@ -163,15 +168,12 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             value={draft.search}
             onChange={(e) => setDraft((prev) => ({ ...prev, search: e.target.value }))}
             type="text"
-            className="bg-transparent border-none p-0 text-xs w-full focus:ring-0 text-on-surface outline-none placeholder:text-outline-variant"
+            className="bg-transparent border-none p-0 text-xs w-full focus:ring-0 text-on-surface outline-none placeholder:text-muted"
             placeholder="Search endpoint, IP, user-agent"
           />
         </div>
 
-        <button
-          type="submit"
-          className="bg-primary text-on-primary font-bold px-4 py-2 rounded-lg text-xs hover:shadow-[0_0_20px_rgba(255,69,0,0.4)] transition-all w-full sm:w-auto"
-        >
+        <button type="submit" className="bg-primary text-on-primary font-bold px-4 py-2 rounded-lg text-xs transition-all w-full sm:w-auto">
           Apply Filters
         </button>
       </form>
@@ -182,10 +184,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
             <thead>
               <tr className="bg-surface-container-low border-b border-outline-variant/10">
                 {['Status', 'Method', 'Path', 'Duration', 'Timestamp', 'Action'].map((header) => (
-                  <th
-                    key={header}
-                    className={`px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-secondary ${header === 'Action' ? 'text-right' : ''}`}
-                  >
+                  <th key={header} className={`px-6 py-4 text-xs font-bold text-secondary ${header === 'Action' ? 'text-right' : ''}`}>
                     {header}
                   </th>
                 ))}
@@ -249,7 +248,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }
 
@@ -298,11 +297,11 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
               <div className="flex justify-between items-start mb-4 border-b border-outline-variant/10 pb-4">
                 <div className="flex gap-8">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] uppercase text-muted font-bold">Request ID</span>
+                    <span className="text-xs text-muted font-bold">Request ID</span>
                     <span className="text-primary">{log.reqId}</span>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] uppercase text-muted font-bold">Client (hashed IP)</span>
+                    <span className="text-xs text-muted font-bold">Client (hashed IP)</span>
                     <span className="text-secondary">{log.ip}</span>
                   </div>
                 </div>
@@ -317,11 +316,11 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
                   <Copy className="w-4 h-4" /> Copy JSON
                 </button>
                 <Link
-                  href={ROUTES.dashboard.traceDetail(log.reqId)}
+                  href={ROUTES.dashboard.requestDetail(log.reqId)}
                   onClick={(event) => event.stopPropagation()}
                   className="text-secondary hover:text-primary transition-colors text-xs font-bold"
                 >
-                  View Trace
+                  View request
                 </Link>
               </div>
               <pre className="text-secondary/90">{JSON.stringify(log, null, 2)}</pre>

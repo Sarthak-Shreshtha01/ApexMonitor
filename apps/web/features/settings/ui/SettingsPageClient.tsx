@@ -20,7 +20,7 @@ export function SettingsPageClient() {
   const [addMemberFormData, setAddMemberFormData] = useState<{ email: string; role: ProjectRole }>({ email: '', role: 'developer' });
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] ">
+    <div>
       <SettingsContent
         projectId={projectId}
         isEditProfileOpen={isEditProfileOpen}

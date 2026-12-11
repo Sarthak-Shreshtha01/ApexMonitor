@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createProjectAndKeyViaUi, ingest, registerViaUi, selectProject } from './helpers';
 
-test('logs list ingested requests, filter by status, and open the trace of a request', async ({ page }) => {
+test('logs list ingested requests, filter by status, and open one request', async ({ page }) => {
   await registerViaUi(page);
   const projectName = `Logs ${Date.now()}`;
   const apiKey = await createProjectAndKeyViaUi(page, projectName, 'logs key');
@@ -28,29 +28,31 @@ test('logs list ingested requests, filter by status, and open the trace of a req
   await expect(row).toContainText('POST');
 
   await row.click();
-  await page.getByRole('link', { name: 'View Trace' }).click();
-  await expect(page).toHaveURL(/\/traces\/[^/]+$/);
-  const traceId = new URL(page.url()).pathname.split('/').pop()!;
-  await expect(page.getByRole('heading', { name: traceId })).toBeVisible();
-  await expect(page.getByText('POST /api/payments').first()).toBeVisible();
-  await expect(page.getByText('Status: 502')).toBeVisible();
+  await page.getByRole('link', { name: 'View request' }).click();
+  await expect(page).toHaveURL(/\/requests\/[^/]+$/);
+  const requestId = decodeURIComponent(new URL(page.url()).pathname.split('/').pop()!);
+  await expect(page.getByRole('heading', { name: /POST\s*\/api\/payments/ })).toBeVisible();
+  await expect(page.getByText(requestId, { exact: true })).toBeVisible();
+  await expect(page.getByText('502').first()).toBeVisible();
   // Only the measured request is shown, never invented app/DB/network spans (KI-25).
-  await expect(page.getByText('Request Detail', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Database Query|Application Handler|Response Transfer|postgres/)).toHaveCount(0);
-  await expect(page.getByText(/Only the request itself is recorded/)).toBeVisible();
 
-  // The trace explorer lists the same requests.
-  await page.getByRole('link', { name: 'Back to Trace Explorer' }).click();
-  await expect(page).toHaveURL(/\/traces$/);
-  await expect(page.getByRole('row', { name: /\/api\/payments/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /\/api\/catalog/ })).toBeVisible();
+  // Back to the list it came from.
+  await page.getByRole('link', { name: 'Back to logs' }).click();
+  await expect(page).toHaveURL(/\/logs$/);
+
+  // Links from before the rename still land in the right place.
+  await page.goto(`/traces/${encodeURIComponent(requestId)}`);
+  await expect(page).toHaveURL(/\/requests\/[^/]+$/);
+  await page.goto('/traces');
+  await expect(page).toHaveURL(/\/logs$/);
 });
 
-test('an unknown request id shows Request Not Found', async ({ page }) => {
+test('an unknown request id shows Request not found', async ({ page }) => {
   await registerViaUi(page);
   const lookup = page.waitForResponse((r) => r.url().includes('/api/v1/traces/00000000-0000-4000-8000-000000000000'));
-  await page.goto('/traces/00000000-0000-4000-8000-000000000000');
+  await page.goto('/requests/00000000-0000-4000-8000-000000000000');
   // The page must actually ask the API (it used to give up without a request).
   expect((await lookup).status()).toBe(404);
-  await expect(page.getByRole('heading', { name: 'Request Not Found' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request not found' })).toBeVisible();
 });

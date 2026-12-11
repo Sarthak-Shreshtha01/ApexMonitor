@@ -39,7 +39,7 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold tracking-tight text-white">Rules</h2>
+      <h2 className="text-xl font-bold tracking-tight text-on-surface">Rules</h2>
       <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 divide-y divide-outline-variant/10">
         {rulesQuery.isLoading && <p className="p-6 text-sm text-secondary">Loading rules…</p>}
         {rulesQuery.isError && <p className="p-6 text-sm text-error">{alertsErrorMessage(rulesQuery.error)}</p>}
@@ -51,12 +51,12 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
           return (
             <div key={rule.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
               <span
-                className={`inline-flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-[10px] font-bold uppercase tracking-wider ${badge.className}`}
+                className={`inline-flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-xs font-bold ${badge.className}`}
               >
                 <Icon className="w-3 h-3" /> {badge.text}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white truncate">{rule.name}</p>
+                <p className="text-sm font-bold text-on-surface truncate">{rule.name}</p>
                 <p className="text-xs text-secondary truncate">{describe(rule)}</p>
                 <p className="text-[11px] text-secondary/80 mt-0.5">
                   {rule.lastEvaluatedAt

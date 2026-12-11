@@ -48,11 +48,11 @@ export default function LoginPage() {
   return (
     <main className="relative z-10 w-full max-w-md px-4 sm:px-6">
       <div className="flex flex-col items-center mb-10">
-        <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center shadow-[0_0_15px_2px_rgba(255,69,0,0.3)] mb-6 group transition-all duration-300">
+        <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-6 group transition-all duration-300">
           <Activity className="text-on-primary w-6 h-6 font-bold" />
         </div>
-        <h1 className="text-2xl font-extrabold tracking-tighter text-on-surface mb-2">ApexMonitor</h1>
-        <p className="text-sm font-medium text-outline uppercase tracking-widest opacity-60">Sign in to your dashboard</p>
+        <h1 className="text-2xl font-extrabold text-on-surface mb-2">ApexMonitor</h1>
+        <p className="text-sm font-medium text-secondary">Sign in to your dashboard</p>
       </div>
 
       <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
@@ -60,19 +60,19 @@ export default function LoginPage() {
 
         <header className="mb-8">
           <h2 className="text-xl font-bold text-on-surface tracking-tight">Sign In</h2>
-          <p className="text-sm text-outline-variant mt-1">Access your telemetry dashboard</p>
+          <p className="text-sm text-secondary mt-1">Access your telemetry dashboard</p>
         </header>
 
         {error && <div className="mb-6 p-3 bg-error/10 border border-error/30 rounded-lg text-error text-sm font-medium">{error}</div>}
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div className="space-y-2">
-            <label htmlFor="login-email" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold px-1">
+            <label htmlFor="login-email" className="text-xs text-on-surface-variant font-semibold px-1">
               Email Address
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Mail className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
+                <Mail className="w-5 h-5 text-secondary group-focus-within:text-primary transition-colors" />
               </div>
               <input
                 id="login-email"
@@ -81,7 +81,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
+                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
                 placeholder="you@company.com"
               />
             </div>
@@ -89,13 +89,13 @@ export default function LoginPage() {
 
           <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
-              <label htmlFor="login-password" className="text-xs uppercase tracking-widest text-on-surface-variant font-semibold">
+              <label htmlFor="login-password" className="text-xs text-on-surface-variant font-semibold">
                 Password
               </label>
             </div>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Unlock className="w-5 h-5 text-outline-variant group-focus-within:text-primary transition-colors" />
+                <Unlock className="w-5 h-5 text-secondary group-focus-within:text-primary transition-colors" />
               </div>
               <input
                 id="login-password"
@@ -104,7 +104,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
+                className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-3 pl-10 pr-4 text-on-surface placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all text-sm"
                 placeholder="••••••••"
               />
             </div>
@@ -113,7 +113,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-4 bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold rounded-lg shadow-[0_0_30px_-5px_rgba(255,69,0,0.15)] hover:shadow-[0_0_40px_-5px_rgba(255,69,0,0.25)] hover:scale-[0.98] transition-all duration-200 text-sm uppercase tracking-widest disabled:opacity-70 disabled:hover:scale-100"
+            className="w-full py-4 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg hover:scale-[0.98] transition-all duration-200 text-sm disabled:opacity-70 disabled:hover:scale-100"
           >
             {isLoading ? 'Authenticating...' : 'Sign In'}
           </button>
@@ -122,7 +122,7 @@ export default function LoginPage() {
         </form>
 
         <footer className="mt-8 text-center">
-          <p className="text-sm text-outline-variant">
+          <p className="text-sm text-secondary">
             Don&apos;t have an account?{' '}
             <Link
               href={ROUTES.auth.register}

@@ -2,59 +2,76 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-app: #000000;
-  --color-background: #000000;
-  --color-surface: #050505;
-  --color-surface-variant: #0a0a0a;
-  --color-surface-container-lowest: #000000;
-  --color-surface-container-low: #050505;
-  --color-surface-container: #0a0a0a;
-  --color-surface-container-high: #141414;
-  --color-surface-container-highest: #1a1a1a;
-
-  --color-primary: #ff4500;
-  --color-primary-foreground: #ffffff;
-  --color-on-primary: #000000;
-  --color-primary-container: #cc3600;
+  /* Design tokens: slate surfaces, one blue accent, colour reserved for status. Contrast checked
+     against WCAG AA (text ≥ 4.5:1 on every surface; buttons use dark text on the accent). */
+  --color-app: #0b0e14;
+  --color-background: #0b0e14;
+  --color-surface: #11151d;
+  --color-surface-variant: #161b26;
+  --color-surface-container-lowest: #0b0e14;
+  --color-surface-container-low: #11151d;
+  --color-surface-container: #161b26;
+  --color-surface-container-high: #1d2431;
+  --color-surface-container-highest: #252d3c;
+  --color-primary: #5b8cff;
+  --color-primary-foreground: #e6e9ef;
+  --color-on-primary: #0b0e14;
+  --color-primary-container: #3b6ef5;
   --color-on-primary-container: #ffffff;
-
-  --color-secondary: #a3a3a3;
-  --color-tertiary: #f59e0b;
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
-  --color-muted: #8c8c8c; /* ≥ 4.5:1 on the dark surfaces (WCAG AA) */
-
-  --color-on-surface: #ffffff;
-  --color-on-surface-variant: #a3a3a3;
-  --color-outline: #333333;
-  --color-outline-variant: #262626;
-  --color-danger-text: #ef4444;
-  --color-warning-text: #f59e0b;
+  --color-secondary: #9ba5b7;
+  --color-tertiary: #f5a524;
+  --color-success: #2fbf71;
+  --color-warning: #f5a524;
+  --color-error: #f2555a;
+  --color-info: #5b8cff;
+  --color-muted: #8a94a6;
+  --color-on-surface: #e6e9ef;
+  --color-on-surface-variant: #9ba5b7;
+  --color-outline: #2e3747;
+  --color-outline-variant: #232a37;
+  --color-danger-text: #f2555a;
+  --color-warning-text: #f5a524;
+  --color-chart-1: #5b8cff;
+  --color-chart-2: #a78bfa;
+  --color-chart-3: #2dd4bf;
+  --color-chart-4: #f5a524;
+  --color-chart-5: #f472b6;
 }
 
 @layer base {
   html,
   body {
-    background: #000000;
-    color: #ffffff;
+    background: var(--color-app);
+    color: var(--color-on-surface);
+    font-feature-settings: 'cv11', 'ss01';
   }
 
   * {
-    border-color: #262626;
+    border-color: var(--color-outline-variant);
   }
 
   ::selection {
-    background: rgba(255, 69, 0, 0.2);
+    background: rgba(91, 140, 255, 0.25);
     color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums,
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer utilities {
   .grid-blueprint {
     background-image:
-      linear-gradient(to right, rgba(38, 38, 38, 0.25) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(38, 38, 38, 0.25) 1px, transparent 1px);
+      linear-gradient(to right, rgba(46, 55, 71, 0.35) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(46, 55, 71, 0.35) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
@@ -73,12 +90,12 @@
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: #050505;
+    background: var(--color-surface);
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #262626;
-    border-radius: 2px;
+    background: var(--color-outline);
+    border-radius: 4px;
   }
 
   .geo-ip-map .leaflet-pane,
@@ -88,14 +105,14 @@
   }
 
   .geo-ip-map .leaflet-tooltip {
-    background: rgba(5, 5, 5, 0.9);
+    background: rgba(17, 21, 29, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #ffffff;
     box-shadow: none;
   }
 
   .geo-ip-map .leaflet-tooltip-top:before {
-    border-top-color: rgba(5, 5, 5, 0.9);
+    border-top-color: rgba(17, 21, 29, 0.95);
   }
 
   .geo-point-glow {
@@ -103,7 +120,7 @@
   }
 
   .geo-point-core {
-    filter: drop-shadow(0 0 4px rgba(255, 98, 46, 0.75));
+    filter: drop-shadow(0 0 4px rgba(91, 140, 255, 0.75));
   }
 
   @keyframes geo-pulse {

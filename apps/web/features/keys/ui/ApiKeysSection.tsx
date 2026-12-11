@@ -9,6 +9,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { keysService } from '../api/keys.service';
+import { BUTTON } from '@/shared/ui/Page';
 
 export function ApiKeysSection() {
   const queryClient = useQueryClient();
@@ -140,8 +141,8 @@ export function ApiKeysSection() {
     <section className="space-y-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div className="min-w-0">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">API Keys</h1>
-          <p className="text-secondary max-w-xl text-sm">
+          <h1 className="text-2xl font-semibold tracking-tight text-on-surface">API Keys</h1>
+          <p className="mt-1 text-secondary max-w-xl text-sm">
             Keys your backend services use to send requests to ApexMonitor. Replace a key if it may have leaked.
           </p>
         </div>
@@ -150,7 +151,7 @@ export function ApiKeysSection() {
             createProjectMutation.reset();
             setProjectDialogOpen(true);
           }}
-          className="border border-outline-variant hover:bg-surface-container-high text-white px-4 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-colors"
+          className={BUTTON.secondary}
           type="button"
         >
           <Plus className="w-4 h-4" />
@@ -173,8 +174,8 @@ export function ApiKeysSection() {
           <section key={group.projectId} className="relative">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                <h2 className="text-xl font-bold font-mono tracking-tighter uppercase">{group.projectName}</h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold border uppercase bg-surface-container-high text-secondary border-outline-variant">
+                <h2 className="text-xl font-bold">{group.projectName}</h2>
+                <span className="px-2 py-0.5 rounded text-xs font-bold border bg-surface-container-high text-secondary border-outline-variant">
                   {group.plan === 'pro' ? 'Pro' : 'Free'} plan
                 </span>
               </div>
@@ -186,7 +187,7 @@ export function ApiKeysSection() {
                     createKeyMutation.reset();
                     setKeyDialogProjectId(group.projectId);
                   }}
-                  className="text-xs font-medium text-secondary hover:text-white flex items-center gap-1.5 transition-colors"
+                  className="text-xs font-medium text-secondary hover:text-on-surface flex items-center gap-1.5 transition-colors"
                   type="button"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -196,11 +197,9 @@ export function ApiKeysSection() {
             </div>
 
             <div className="grid grid-cols-1 gap-px bg-outline-variant border border-outline-variant rounded-xl overflow-hidden shadow-2xl shadow-black/40">
-              <div className="md:hidden bg-surface-container px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-secondary">
-                Key details
-              </div>
+              <div className="md:hidden bg-surface-container px-4 py-3 text-xs font-bold text-secondary">Key details</div>
 
-              <div className="hidden md:grid grid-cols-12 bg-surface-container px-6 py-3 text-[11px] font-bold uppercase tracking-widest text-secondary">
+              <div className="hidden md:grid grid-cols-12 bg-surface-container px-6 py-3 text-xs font-bold text-secondary">
                 <div className="col-span-3">Key Name</div>
                 <div className="col-span-4">Access Key</div>
                 <div className="col-span-2">Created</div>
@@ -221,7 +220,7 @@ export function ApiKeysSection() {
                       <div className="md:hidden space-y-4">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <span className="font-semibold text-white block wrap-break-word">{key.label}</span>
+                            <span className="font-semibold text-on-surface block wrap-break-word">{key.label}</span>
                           </div>
                           {group.role === 'owner' && (
                             <button
@@ -237,7 +236,7 @@ export function ApiKeysSection() {
                         </div>
 
                         <div className="rounded-lg border border-outline-variant bg-app px-3 py-2">
-                          <div className="text-[10px] uppercase tracking-widest text-secondary mb-1">Access Key</div>
+                          <div className="text-xs text-secondary mb-1">Access Key</div>
                           <div className="flex items-center gap-2 min-w-0">
                             <code className="font-mono text-[11px] text-primary-foreground break-all min-w-0 flex-1">
                               {isVisible ? plaintextMap[key.id] : masked}
@@ -273,11 +272,11 @@ export function ApiKeysSection() {
 
                         <div className="grid grid-cols-2 gap-3 text-xs font-mono text-secondary">
                           <div>
-                            <div className="text-[10px] uppercase tracking-widest mb-1">Created</div>
+                            <div className="text-xs mb-1">Created</div>
                             <div>{formatDate(key.createdAt)}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] uppercase tracking-widest mb-1">Last Used</div>
+                            <div className="text-xs mb-1">Last Used</div>
                             <div>{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}</div>
                           </div>
                         </div>
@@ -285,7 +284,7 @@ export function ApiKeysSection() {
 
                       <div className="hidden md:grid grid-cols-12 items-center">
                         <div className="col-span-3">
-                          <span className="font-semibold text-white block">{key.label}</span>
+                          <span className="font-semibold text-on-surface block">{key.label}</span>
                         </div>
                         <div className="col-span-4 flex items-center gap-3">
                           <code className="font-mono text-sm text-primary-foreground bg-app px-3 py-1.5 rounded border border-outline-variant">
@@ -346,7 +345,7 @@ export function ApiKeysSection() {
       </div>
 
       <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-6">
-        <div className="text-secondary uppercase text-[10px] font-bold tracking-[0.2em]">Active keys</div>
+        <div className="text-secondary text-xs font-bold">Active keys</div>
         <div className="text-4xl font-mono font-bold">{totalKeys}</div>
         <p className="text-xs text-secondary">
           Across {groupedKeys.length} project(s). {createdInWindow} created in the last {timeframe}.
@@ -357,7 +356,7 @@ export function ApiKeysSection() {
         <DialogShell title="Create Project" onClose={() => setProjectDialogOpen(false)}>
           <form onSubmit={onCreateProject} className="space-y-4">
             <div>
-              <label htmlFor="project-name" className="block text-xs uppercase tracking-widest text-secondary mb-2">
+              <label htmlFor="project-name" className="block text-xs text-secondary mb-2">
                 Project Name
               </label>
               <input
@@ -380,13 +379,13 @@ export function ApiKeysSection() {
               <button
                 type="button"
                 onClick={() => setProjectDialogOpen(false)}
-                className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary"
+                className="px-4 py-2 border border-outline-variant rounded-md text-xs text-secondary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold"
+                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs font-bold"
                 disabled={createProjectMutation.isPending}
               >
                 {createProjectMutation.isPending ? 'Creating...' : 'Create Project'}
@@ -400,7 +399,7 @@ export function ApiKeysSection() {
         <DialogShell title="Generate API Key" onClose={() => setKeyDialogProjectId(null)}>
           <form onSubmit={onCreateKey} className="space-y-4">
             <div>
-              <label htmlFor="key-label" className="block text-xs uppercase tracking-widest text-secondary mb-2">
+              <label htmlFor="key-label" className="block text-xs text-secondary mb-2">
                 Key Label
               </label>
               <input
@@ -425,13 +424,13 @@ export function ApiKeysSection() {
               <button
                 type="button"
                 onClick={() => setKeyDialogProjectId(null)}
-                className="px-4 py-2 border border-outline-variant rounded-md text-xs uppercase tracking-widest text-secondary"
+                className="px-4 py-2 border border-outline-variant rounded-md text-xs text-secondary"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs uppercase tracking-widest font-bold"
+                className="px-4 py-2 bg-primary text-on-primary rounded-md text-xs font-bold"
                 disabled={createKeyMutation.isPending}
               >
                 {createKeyMutation.isPending ? 'Generating...' : 'Generate Key'}
@@ -455,10 +454,10 @@ function DialogShell({ title, onClose, children }: { title: string; onClose: () 
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id="dialog-title" className="text-lg font-bold text-white">
+          <h3 id="dialog-title" className="text-lg font-bold text-on-surface">
             {title}
           </h3>
-          <button onClick={onClose} className="text-secondary hover:text-white" type="button" aria-label="Close dialog">
+          <button onClick={onClose} className="text-secondary hover:text-on-surface" type="button" aria-label="Close dialog">
             <X className="w-4 h-4" />
           </button>
         </div>

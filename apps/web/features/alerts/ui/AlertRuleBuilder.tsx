@@ -10,7 +10,7 @@ const DEFAULT_THRESHOLD: Record<AlertCondition, string> = { error_rate_high: '5'
 
 const field =
   'bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3 text-sm font-medium w-full outline-none focus:border-secondary/60';
-const label = 'text-[10px] font-bold uppercase tracking-[0.1em] text-secondary';
+const label = 'text-xs font-bold tracking-[0.1em] text-secondary';
 
 /** Creates an alert rule for the active project (owners only; the API enforces it). */
 export function AlertRuleBuilder({ projectId }: { projectId: string }) {
@@ -60,7 +60,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Sliders className="text-secondary w-5 h-5" />
-        <h2 className="text-xl font-bold tracking-tight text-white">Alert Rule Builder</h2>
+        <h2 className="text-xl font-bold tracking-tight text-on-surface">Alert Rule Builder</h2>
       </div>
 
       <form onSubmit={onSubmit} className="bg-surface-container-low rounded-2xl p-6 sm:p-8 border border-outline-variant/10 space-y-6">

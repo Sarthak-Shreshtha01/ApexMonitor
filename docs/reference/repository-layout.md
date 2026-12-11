@@ -72,7 +72,7 @@ Every top-level path and the files that matter. For the planned layout see [../a
 | `AGENTS.md`, `CLAUDE.md` | Next.js 16 caveats for AI assistants |
 | `app/layout.tsx`, `app/page.tsx` | Root layout, landing page |
 | `app/(auth)/` | login, register, oauth/callback |
-| `app/(dashboard)/` | overview, live-traffic, logs, traces, traces/[id], analytics, ai-insights, keys, settings, billing |
+| `app/(dashboard)/` | overview, live-traffic, logs, requests/[id], analytics, insights, keys, settings, billing |
 | `app/(marketing)/about/` | About page |
 | `app/providers/` | AppProviders, QueryProvider |
 | `features/<domain>/` | api / hooks / state / ui per domain |

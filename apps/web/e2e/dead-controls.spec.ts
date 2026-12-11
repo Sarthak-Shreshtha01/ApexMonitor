@@ -75,7 +75,8 @@ test.describe('dashboard', () => {
 
   test('header bell goes to Alerts; help opens the docs; no dead buttons', async ({ page }) => {
     const header = page.locator('header');
-    await expect(header.getByRole('link', { name: 'Docs and help' })).toHaveAttribute('href', /github\.com\/.+\/docs/);
+    // Help lives at the foot of the sidebar.
+    await expect(page.getByRole('link', { name: 'Docs and help' })).toHaveAttribute('href', /github\.com\/.+\/docs/);
     await header.getByRole('link', { name: 'Alerts' }).click();
     await expect(page).toHaveURL(/\/alerts$/);
     expect(await deadLinks(page)).toEqual([]);
@@ -87,7 +88,8 @@ test.describe('dashboard', () => {
   });
 
   test('Insights lists the anomalies the server detected', async ({ page }) => {
-    await page.goto('/ai-insights');
+    await page.goto('/ai-insights'); // the old address redirects
+    await expect(page).toHaveURL(/\/insights$/);
     await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible();
     await expect(page.getByText(/coming soon/i)).toHaveCount(0);
     await expect(page.getByText('No anomalies detected in this project yet.')).toBeVisible();

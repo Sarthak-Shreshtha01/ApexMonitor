@@ -7,6 +7,7 @@ const oneDecimal = (value: number): string => value.toLocaleString('en-US', { ma
 export function formatRequestRate(perMinute: number): string {
   if (!Number.isFinite(perMinute) || perMinute <= 0) return 'No requests';
   if (perMinute >= 1) return `${oneDecimal(perMinute)} req/min`;
+  if (perMinute * 60 < 0.1) return '< 0.1 req/hour';
   return `${oneDecimal(perMinute * 60)} req/hour`;
 }
 

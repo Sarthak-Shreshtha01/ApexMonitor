@@ -5,10 +5,10 @@ import { ROUTES } from '@/shared/routes/routes';
 export function PricingAndCta() {
   return (
     <>
-      <section id="pricing" aria-labelledby="pricing-heading" className="py-32 relative bg-[#0D1117] border-y border-white/5">
+      <section id="pricing" aria-labelledby="pricing-heading" className="py-32 relative bg-surface border-y border-outline-variant">
         <div className="max-w-3xl mx-auto px-8">
           <div className="text-center mb-16">
-            <h2 id="pricing-heading" className="text-5xl font-black mb-4 tracking-tighter text-white">
+            <h2 id="pricing-heading" className="text-5xl font-semibold mb-4 text-on-surface">
               Pricing
             </h2>
             <p className="text-secondary text-lg">
@@ -18,9 +18,9 @@ export function PricingAndCta() {
 
           <div className="bg-surface-container/40 rounded-3xl p-10 border border-primary/40 flex flex-col">
             <div className="mb-8">
-              <h3 className="text-secondary text-[11px] uppercase tracking-widest font-bold mb-2">Free during beta</h3>
+              <h3 className="text-secondary text-xs font-bold mb-2">Free during beta</h3>
               <div className="flex items-baseline gap-1">
-                <span className="text-5xl font-black text-white">$0</span>
+                <span className="text-5xl font-semibold text-on-surface">$0</span>
               </div>
             </div>
             <ul className="space-y-4 mb-12 flex-grow">
@@ -48,16 +48,16 @@ export function PricingAndCta() {
 
       <section className="py-40 max-w-5xl mx-auto px-8 text-center relative overflow-hidden">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] -z-10"></div>
-        <h2 className="text-6xl font-black mb-8 tracking-tighter text-white">The command center you&apos;ve been waiting for.</h2>
+        <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight mb-6 text-on-surface">See your first request in five minutes.</h2>
         <p className="text-xl text-secondary mb-12 max-w-2xl mx-auto">
-          Create a project, add an SDK and see your first requests in minutes.
+          Create a free account, paste one snippet into your API, and the dashboard fills in by itself.
         </p>
         <div className="flex justify-center gap-6">
           <Link
             href={ROUTES.auth.register}
-            className="bg-primary text-on-primary px-12 py-6 rounded-2xl text-2xl font-black transition-all hover:scale-[1.05] shadow-[0_0_50px_-10px_rgba(255,69,0,0.2)]"
+            className="bg-primary text-on-primary px-8 py-4 rounded-xl text-lg font-semibold transition-colors hover:bg-primary/90"
           >
-            Deploy ApexMonitor Now
+            Create a free account
           </Link>
         </div>
       </section>

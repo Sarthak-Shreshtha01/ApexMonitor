@@ -1,190 +1,95 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { OverviewMetricsResponse } from '@/features/metrics/api/metrics.service';
+import type { Timeframe } from '@/shared/time/timeRange';
+import { fillHourly } from '@/shared/time/timeRange';
 import { formatDateTime } from '@/shared/format/dates';
-import { formatLatency, formatPercent } from '@/shared/format/metrics';
+import { formatAxisTime, formatLatency, formatPercent } from '@/shared/format/metrics';
+import { Panel, StatCard } from '@/shared/ui/Page';
+import { TimeSeriesChart } from '@/shared/ui/charts/TimeSeriesChart';
+import { CHART } from '@/shared/ui/charts/chartColors';
 
-interface LiveThroughputCardProps {
+interface Props {
   summary: OverviewMetricsResponse['summary'] | undefined;
   series: OverviewMetricsResponse['series'];
   liveRps?: number;
-  timeframe: string;
+  timeframe: Timeframe;
 }
 
-export function LiveThroughputCard({ summary, series, liveRps, timeframe }: LiveThroughputCardProps) {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
-  const chart = useMemo(() => {
-    const maxReq = Math.max(...series.map((point) => point.requestCount), 1);
-    const maxLat = Math.max(...series.map((point) => point.avgLatency), 1);
-    const maxErr = Math.max(...series.map((point) => (point.requestCount > 0 ? (point.errorCount / point.requestCount) * 100 : 0)), 0.01);
-
-    const points = series.map((point, index) => {
-      const x = series.length > 1 ? (index / (series.length - 1)) * 1000 : 500;
-      const velocityY = 360 - (point.requestCount / maxReq) * 300;
-      const latencyY = 360 - (point.avgLatency / maxLat) * 260;
-      const errorRatio = point.requestCount > 0 ? (point.errorCount / point.requestCount) * 100 : 0;
-      const errorY = 380 - (errorRatio / maxErr) * 70;
-
-      return {
-        x,
-        velocityY,
-        latencyY,
-        errorY,
-        errorRatio,
-        ...point,
-      };
-    });
-
-    const pathFor = (selector: (point: (typeof points)[number]) => number) => {
-      if (points.length === 0) return '';
-      return `M ${points[0].x} ${selector(points[0])} ${points
-        .slice(1)
-        .map((point) => `L ${point.x} ${selector(point)}`)
-        .join(' ')}`;
-    };
-
-    return {
-      points,
-      velocityPath: pathFor((point) => point.velocityY),
-      latencyPath: pathFor((point) => point.latencyY),
-      errorPath: pathFor((point) => point.errorY),
-    };
-  }, [series]);
-
-  const activePoint = chart.points.length > 0 ? chart.points[hoveredIndex ?? chart.points.length - 1] : null;
-  const activeXPercent = activePoint ? (activePoint.x / 1000) * 100 : 0;
-  const tooltipLeftPercent = Math.min(86, Math.max(8, activeXPercent));
+/** Headline numbers plus volume and latency charts, each on its own labelled axis. */
+export function LiveThroughputCard({ summary, series, liveRps, timeframe }: Props) {
+  const hours = useMemo(
+    () => fillHourly(series, timeframe, (bucket) => ({ bucket, requestCount: 0, errorCount: 0, avgLatency: 0 })),
+    [series, timeframe],
+  );
 
   // Requests per minute: the live rate when connected, else the timeframe average (KI-49).
   const requestsPerMinute = liveRps !== undefined ? liveRps * 60 : (summary?.requestsPerMinute ?? 0);
-  // Every tile but throughput covers the selected timeframe. The live pulse's error rate is
-  // for the last minute only, so it read 0.00% next to "60 errors" in a quiet minute.
-  const totalRequests = summary?.totalRequests ?? 0;
+  const totalErrors = summary?.totalErrors ?? 0;
+  const formatX = (t: string | number) => formatAxisTime(t, timeframe);
 
   return (
-    <section className="flex-1 bg-surface min-w-0 border-r border-outline-variant flex flex-col">
-      <div className="grid grid-cols-2 md:grid-cols-4 border-b border-outline-variant bg-app">
-        <StatTile
-          title="Throughput"
-          value={requestsPerMinute.toLocaleString('en-US', { maximumFractionDigits: 1 })}
-          unit="req/min"
-          note={liveRps !== undefined ? 'last minute' : `${timeframe} average`}
-        />
-        <StatTile
-          title="Avg latency"
-          value={summary ? formatLatency(summary.avgLatency) : '—'}
-          note={summary ? `p99 ${formatLatency(summary.p99Latency)}` : ''}
-        />
-        <StatTile
-          title="Error rate"
-          value={summary ? formatPercent(summary.errorRate) : '—'}
-          note={`${(summary?.totalErrors ?? 0).toLocaleString('en-US')} errors`}
-        />
-        <StatTile title="Requests" value={totalRequests.toLocaleString('en-US')} note={`last ${timeframe}`} />
-      </div>
-
-      <div className="flex-1 bg-surface relative overflow-hidden flex flex-col">
-        <div className="p-3 sm:p-4 border-b border-outline-variant flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-app">
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-            <h2 className="text-[10px] font-bold text-white uppercase tracking-widest">Traffic, last {timeframe}</h2>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-mono">
-              <span className="flex items-center gap-1.5 text-primary">
-                <div className="w-2 h-0.5 bg-primary"></div> REQUESTS
-              </span>
-              <span className="flex items-center gap-1.5 text-primary-foreground">
-                <div className="w-2 h-0.5 bg-primary-foreground"></div> AVG LATENCY
-              </span>
-              <span className="flex items-center gap-1.5 text-tertiary">
-                <div className="w-2 h-0.5 bg-tertiary"></div> ERROR RATE
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 relative p-4 grid-blueprint overflow-hidden" onMouseLeave={() => setHoveredIndex(null)}>
-          {chart.points.length === 0 ? (
-            <div className="h-full w-full grid place-items-center text-secondary text-sm">No requests in the last {timeframe}.</div>
-          ) : (
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Throughput"
+          value={
             <>
-              <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 400">
-                <path
-                  d={chart.velocityPath}
-                  fill="none"
-                  stroke="#FF4500"
-                  strokeWidth="2"
-                  className="transition-all duration-300 ease-out"
-                />
-                <path
-                  d={chart.latencyPath}
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeDasharray="4"
-                  strokeWidth="1.5"
-                  className="opacity-70 transition-all duration-300 ease-out"
-                />
-                <path
-                  d={chart.errorPath}
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="1.5"
-                  className="opacity-80 transition-all duration-300 ease-out"
-                />
-                <line x1="0" y1="380" x2="1000" y2="380" stroke="#242424" strokeWidth="0.6" />
-                <line x1="0" y1="300" x2="1000" y2="300" stroke="#242424" strokeWidth="0.6" />
-                <line x1="0" y1="200" x2="1000" y2="200" stroke="#242424" strokeWidth="0.6" />
-                <line x1="0" y1="100" x2="1000" y2="100" stroke="#242424" strokeWidth="0.6" />
-              </svg>
-
-              {activePoint ? (
-                <>
-                  <div
-                    className="absolute top-0 bottom-0 w-px bg-primary/70 transition-all duration-150"
-                    style={{ left: `${activeXPercent}%` }}
-                  />
-                  <div
-                    className="absolute top-3 bg-surface-container border border-outline-variant px-2 py-1 rounded-md text-[10px] font-mono z-20 max-w-38 wrap-break-word transition-all duration-150"
-                    style={{ left: `calc(${tooltipLeftPercent}% - 48px)` }}
-                  >
-                    <div className="text-primary">REQ: {activePoint.requestCount}</div>
-                    <div className="text-primary-foreground">LAT: {formatLatency(activePoint.avgLatency)}</div>
-                    <div className="text-secondary">{formatDateTime(activePoint.bucket)}</div>
-                    <div className="text-tertiary">ERR: {formatPercent(activePoint.errorRatio)}</div>
-                  </div>
-                </>
-              ) : null}
-
-              <div className="absolute inset-4 grid" style={{ gridTemplateColumns: `repeat(${chart.points.length}, minmax(0, 1fr))` }}>
-                {chart.points.map((point, index) => (
-                  <button
-                    key={point.bucket}
-                    type="button"
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onMouseLeave={() => setHoveredIndex(null)}
-                    onFocus={() => setHoveredIndex(index)}
-                    className="h-full w-full"
-                    aria-label={`Traffic point ${formatDateTime(point.bucket)}`}
-                  />
-                ))}
-              </div>
+              {requestsPerMinute.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+              <span className="ml-1.5 text-sm font-normal text-secondary">req/min</span>
             </>
-          )}
-        </div>
+          }
+          hint={liveRps !== undefined ? 'Last minute' : `${timeframe} average`}
+        />
+        <StatCard
+          label="Avg latency"
+          value={summary ? formatLatency(summary.avgLatency) : '—'}
+          hint={summary ? `p99 ${formatLatency(summary.p99Latency)}` : undefined}
+        />
+        <StatCard
+          label="Error rate"
+          value={summary ? formatPercent(summary.errorRate) : '—'}
+          hint={`${totalErrors.toLocaleString('en-US')} errors`}
+          tone={totalErrors === 0 ? 'neutral' : (summary?.errorRate ?? 0) >= 5 ? 'bad' : 'warn'}
+        />
+        <StatCard label="Requests" value={(summary?.totalRequests ?? 0).toLocaleString('en-US')} hint={`Last ${timeframe}`} />
       </div>
-    </section>
-  );
-}
 
-function StatTile({ title, value, unit, note }: { title: string; value: string; unit?: string; note: string }) {
-  return (
-    <div className="p-3 sm:p-4 border-r border-outline-variant flex flex-col min-w-0">
-      <span className="text-[10px] font-bold text-secondary uppercase tracking-widest mb-1">{title}</span>
-      <div className="flex items-baseline gap-2">
-        <span className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tighter">{value}</span>
-        {unit ? <span className="text-[11px] font-mono text-secondary">{unit}</span> : null}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <Panel id="live-requests" title="Requests per hour" description="Errors (4xx and 5xx) in red">
+          <TimeSeriesChart
+            kind="bar"
+            integer
+            height={180}
+            ariaLabel="Requests per hour"
+            data={hours.map((h) => ({ t: h.bucket, values: { ok: Math.max(0, h.requestCount - h.errorCount), errors: h.errorCount } }))}
+            series={[
+              { key: 'ok', label: 'Successful', color: CHART.primary },
+              { key: 'errors', label: 'Errors', color: CHART.error },
+            ]}
+            formatX={formatX}
+            tooltipExtra={(p) => {
+              const total = (p.values.ok ?? 0) + (p.values.errors ?? 0);
+              return [
+                { label: 'Error rate', value: total > 0 ? formatPercent(((p.values.errors ?? 0) / total) * 100) : '—' },
+                { label: 'At', value: formatDateTime(String(p.t)) },
+              ];
+            }}
+          />
+        </Panel>
+        <Panel id="live-latency" title="Average latency per hour" description="Hours without requests show as 0">
+          <TimeSeriesChart
+            kind="area"
+            height={180}
+            ariaLabel="Average latency per hour"
+            data={hours.map((h) => ({ t: h.bucket, values: { avg: h.avgLatency } }))}
+            series={[{ key: 'avg', label: 'Avg latency', color: CHART.redirect }]}
+            formatX={formatX}
+            formatY={formatLatency}
+          />
+        </Panel>
       </div>
-      <span className="text-[11px] font-mono text-secondary mt-1">{note}</span>
-    </div>
+    </>
   );
 }

@@ -15,7 +15,7 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
 
   await page.goto('/live-traffic');
   await expect(page.getByText('Throughput', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('REQ/MIN')).toBeVisible();
+  await expect(page.getByText('req/min', { exact: true })).toBeVisible();
   await expect(page.getByText(/Compute Load|Detection Confidence|CORE v2/i)).toHaveCount(0);
 
   await page.goto('/analytics');
@@ -57,7 +57,7 @@ test('with traffic, the overview shows request share per SDK version', async ({ 
 });
 
 // KI-49: headline numbers stay meaningful for a quiet project, and errors count against Apdex.
-test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regions say so', async ({ page }) => {
+test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regions are hidden', async ({ page }) => {
   await registerViaUi(page);
   const projectName = `Quiet ${Date.now()}`;
   const apiKey = await createProjectAndKeyViaUi(page, projectName);
@@ -84,7 +84,7 @@ test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regi
   await expect(apdex).toContainText('0.75');
   await expect(apdex).toContainText('Needs attention');
 
-  // API requests aren't geolocated: say so instead of one "Unknown" (or raw XX) bar.
-  await expect(page.getByText(/No locations yet\. API requests are not geolocated/)).toBeVisible();
+  // API requests aren't geolocated: no empty region panel, and never one "Unknown" (or raw XX) bar.
+  await expect(page.getByRole('region', { name: 'Requests by region' })).toHaveCount(0);
   await expect(page.getByText('XX', { exact: true })).toHaveCount(0);
 });

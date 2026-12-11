@@ -29,18 +29,7 @@ test('dashboard pages have no WCAG violations', async ({ page }) => {
   test.setTimeout(120_000);
   await registerViaUi(page);
   const found: Record<string, unknown> = {};
-  for (const path of [
-    '/overview',
-    '/analytics',
-    '/live-traffic',
-    '/logs',
-    '/traces',
-    '/keys',
-    '/alerts',
-    '/ai-insights',
-    '/billing',
-    '/settings',
-  ]) {
+  for (const path of ['/overview', '/analytics', '/live-traffic', '/logs', '/keys', '/alerts', '/insights', '/billing', '/settings']) {
     await page.goto(path);
     await page.waitForLoadState('load');
     await page.waitForTimeout(500); // let client data settle into its final state

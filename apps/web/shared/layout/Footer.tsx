@@ -9,7 +9,7 @@ export function Footer() {
     <footer className="bg-surface-container-lowest py-16 px-6 border-t border-outline-variant/10">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-12">
         <div className="max-w-xs">
-          <div className="text-2xl font-black text-white tracking-tighter mb-4">ApexMonitor</div>
+          <div className="text-2xl font-semibold text-on-surface mb-4">ApexMonitor</div>
           <p className="text-on-surface-variant text-sm leading-relaxed">
             Self-hostable monitoring for HTTP APIs and websites: requests, logs, web analytics and alerts.
           </p>
@@ -17,7 +17,7 @@ export function Footer() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-12">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Product</h2>
+            <h2 className="text-xs font-bold text-primary-foreground mb-6">Product</h2>
             <ul className="space-y-4">
               <li>
                 <Link href="/#features" className={linkClass}>
@@ -32,7 +32,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Resources</h2>
+            <h2 className="text-xs font-bold text-primary-foreground mb-6">Resources</h2>
             <ul className="space-y-4">
               <li>
                 <a href={EXTERNAL_LINKS.docs} target="_blank" rel="noopener noreferrer" className={linkClass}>
@@ -52,7 +52,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary-foreground mb-6">Account</h2>
+            <h2 className="text-xs font-bold text-primary-foreground mb-6">Account</h2>
             <ul className="space-y-4">
               <li>
                 <Link href={ROUTES.auth.login} className={linkClass}>

@@ -1,86 +1,51 @@
-type DeviceRow = {
-  device_type: string;
-  browser_name: string;
-  page_views: number;
-};
+import { Panel } from '@/shared/ui/Page';
 
-type DeviceStatsProps = {
-  rows: DeviceRow[];
-};
+type DeviceRow = { device_type: string; browser_name: string; page_views: number };
 
-export function DeviceStats({ rows }: DeviceStatsProps) {
-  const totalViews = Math.max(
+function Shares({ title, rows, total }: { title: string; rows: [string, number][]; total: number }) {
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-on-surface-variant mb-3">{title}</h3>
+      {rows.length === 0 ? <p className="text-sm text-secondary">No data yet.</p> : null}
+      <ul className="space-y-3">
+        {rows.map(([label, views]) => {
+          const percent = Math.round((views / total) * 100);
+          return (
+            <li key={label}>
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-on-surface capitalize">{label}</span>
+                <span className="text-secondary tabular-nums">{percent}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(percent, 2)}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function DeviceStats({ rows }: { rows: DeviceRow[] }) {
+  const total = Math.max(
     rows.reduce((sum, row) => sum + row.page_views, 0),
     1,
   );
-
-  const byDevice = rows.reduce<Record<string, number>>((acc, row) => {
-    const key = row.device_type.toUpperCase();
-    acc[key] = (acc[key] ?? 0) + row.page_views;
-    return acc;
-  }, {});
-
-  const byBrowser = rows.reduce<Record<string, number>>((acc, row) => {
-    const key = row.browser_name;
-    acc[key] = (acc[key] ?? 0) + row.page_views;
-    return acc;
-  }, {});
-
-  const deviceRows = Object.entries(byDevice)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
-
-  const browserRows = Object.entries(byBrowser)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4);
+  const sum = (key: 'device_type' | 'browser_name') =>
+    Object.entries(
+      rows.reduce<Record<string, number>>((acc, row) => {
+        acc[row[key]] = (acc[row[key]] ?? 0) + row.page_views;
+        return acc;
+      }, {}),
+    ).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="bg-[#131313] border border-[#242424] p-6 flex flex-col gap-8 rounded-lg">
-      <div>
-        <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-6">Device Distribution</h3>
-        <div className="space-y-4">
-          {deviceRows.map(([label, views], index) => {
-            const percent = Math.round((views / totalViews) * 100);
-            return (
-              <div key={label}>
-                <div className="flex justify-between text-[10px] font-mono text-zinc-400 mb-1">
-                  <span>{label}</span>
-                  <span>{percent}%</span>
-                </div>
-                <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden">
-                  <div
-                    className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-600' : 'h-full bg-zinc-800'}
-                    style={{ width: `${Math.max(percent, 2)}%` }}
-                  ></div>
-                </div>
-              </div>
-            );
-          })}
-          {deviceRows.length === 0 ? <p className="text-xs text-zinc-400">No device data.</p> : null}
-        </div>
+    <Panel id="devices" title="Devices and browsers">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <Shares title="Device" rows={sum('device_type').slice(0, 3)} total={total} />
+        <Shares title="Browser" rows={sum('browser_name').slice(0, 4)} total={total} />
       </div>
-
-      <div>
-        <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-6">Top Browsers</h3>
-        <div className="space-y-4">
-          {browserRows.map(([label, views], index) => {
-            const percent = Math.round((views / totalViews) * 100);
-            return (
-              <div key={label} className="flex items-center gap-4">
-                <span className="text-xs font-mono text-zinc-400 w-16 truncate">{label}</span>
-                <div className="flex-1 h-1 bg-zinc-900 rounded-full overflow-hidden">
-                  <div
-                    className={index === 0 ? 'h-full bg-[#FF4500]' : index === 1 ? 'h-full bg-zinc-700' : 'h-full bg-zinc-800'}
-                    style={{ width: `${Math.max(percent, 2)}%` }}
-                  ></div>
-                </div>
-                <span className="text-xs font-mono text-white">{percent}%</span>
-              </div>
-            );
-          })}
-          {browserRows.length === 0 ? <p className="text-xs text-zinc-400">No browser data.</p> : null}
-        </div>
-      </div>
-    </div>
+    </Panel>
   );
 }

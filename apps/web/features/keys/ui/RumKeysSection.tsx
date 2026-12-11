@@ -82,7 +82,7 @@ export function RumKeysSection() {
   return (
     <section aria-labelledby="rum-keys-heading" className="space-y-4">
       <div>
-        <h2 id="rum-keys-heading" className="text-lg font-bold text-white">
+        <h2 id="rum-keys-heading" className="text-lg font-bold text-on-surface">
           Browser (RUM) keys
         </h2>
         <p className="text-sm text-secondary">
@@ -94,7 +94,7 @@ export function RumKeysSection() {
       {canManage && (
         <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-3 items-start">
           <div>
-            <label htmlFor="rum-key-label" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">
+            <label htmlFor="rum-key-label" className="block text-xs text-secondary mb-1">
               Label
             </label>
             <input
@@ -102,11 +102,11 @@ export function RumKeysSection() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. Marketing site"
-              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-white"
+              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-on-surface"
             />
           </div>
           <div>
-            <label htmlFor="rum-key-origins" className="block text-[10px] uppercase tracking-widest text-secondary mb-1">
+            <label htmlFor="rum-key-origins" className="block text-xs text-secondary mb-1">
               Allowed origins
             </label>
             <input
@@ -115,7 +115,7 @@ export function RumKeysSection() {
               onChange={(e) => setOrigins(e.target.value)}
               placeholder="https://shop.example.com"
               aria-describedby="rum-key-origins-help"
-              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-white font-mono"
+              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-on-surface font-mono"
             />
             <p id="rum-key-origins-help" className="mt-1 text-[11px] text-secondary">
               e.g. https://shop.example.com, separated by commas. Leave empty to accept any site (not recommended).
@@ -124,7 +124,7 @@ export function RumKeysSection() {
           <button
             type="submit"
             disabled={createMutation.isPending}
-            className="md:mt-[1.1rem] px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-60"
+            className="md:mt-[1.1rem] px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold disabled:opacity-60"
           >
             {createMutation.isPending ? 'Generating…' : 'Generate browser key'}
           </button>
@@ -139,7 +139,7 @@ export function RumKeysSection() {
 
       {createdKey ? (
         <div role="status" className="rounded-lg border border-primary/40 bg-surface-container-low p-4 space-y-3">
-          <p className="text-sm text-white">
+          <p className="text-sm text-on-surface">
             Copy this key now. It won&apos;t be shown again: <code className="font-mono break-all">{createdKey}</code>
           </p>
           <pre tabIndex={0} className="overflow-x-auto rounded bg-app border border-outline-variant p-3 text-xs text-primary-foreground">
@@ -157,7 +157,7 @@ export function RumKeysSection() {
 
       <div className="relative overflow-x-auto rounded-lg border border-outline-variant">
         <table className="w-full text-left text-xs">
-          <thead className="text-[10px] uppercase tracking-widest text-secondary">
+          <thead className="text-xs text-secondary">
             <tr>
               <th className="p-3">Label</th>
               <th className="p-3">Key</th>
@@ -171,7 +171,7 @@ export function RumKeysSection() {
           <tbody>
             {keys.map((key) => (
               <tr key={key.id} className="border-t border-outline-variant">
-                <td className="p-3 text-white">{key.label}</td>
+                <td className="p-3 text-on-surface">{key.label}</td>
                 <td className="p-3 font-mono text-secondary">{key.keyPrefix}…</td>
                 <td className="p-3 font-mono text-secondary">
                   {key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : <span className="text-tertiary">Any site</span>}

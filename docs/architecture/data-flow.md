@@ -90,7 +90,7 @@ sequenceDiagram
 | Metrics overview / latency / operations | PG `hourly_metrics` (+ Redis cache) | `metrics` |
 | RUM overview / series / paths / devices / geo / referrers | PG `hourly_rum_metrics` | `rum` |
 | Logs | Mongo `api_logs` | `logs` |
-| Traces (list, detail) | Mongo `api_logs` | `traces` |
+| Request details (`/requests/:id`) | Mongo `api_logs` | `traces` |
 | Insights | PG `insights` | `insights` |
 
 ## 4. Live traffic (WebSocket)

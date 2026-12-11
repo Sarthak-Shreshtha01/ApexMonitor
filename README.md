@@ -1,6 +1,6 @@
 # ApexMonitor
 
-Self-hostable application performance monitoring: API request metrics, browser Real User Monitoring, raw logs, request traces, anomaly insights, alerts, and a live traffic view, with SDKs for Node.js, the browser, and Python.
+Self-hostable application performance monitoring: API request metrics, browser Real User Monitoring, raw request logs, anomaly insights, alerts, and a live traffic view, with SDKs for Node.js, the browser, and Python.
 
 > **Status: pre-release.** Core flows work locally, but there are known security and correctness issues to fix before production use. See [`docs/known-issues.md`](docs/known-issues.md) and the roadmap in [`plan.md`](plan.md).
 
@@ -11,7 +11,7 @@ Self-hostable application performance monitoring: API request metrics, browser R
 | Ingest | Batched HTTP request logs via API key; idempotency keys; tier-based rate limits | Working |
 | RUM | Page views and web vitals (TTFB/FCP/LCP) with device, browser, geo, referrer breakdowns | Working |
 | Metrics | Hourly p50/p95/p99, error rate, Apdex per endpoint | Working; merge math wrong (KI-8) |
-| Logs and traces | Searchable raw request logs; per-request detail view | Working (no distributed spans yet) |
+| Logs | Searchable raw request logs; per-request detail view | Working (no distributed tracing yet) |
 | Live traffic | RPS, error rate, top endpoints over WebSocket every 2 s | Working |
 | Insights | Latency spike detection against a rolling 30-minute baseline, per method + endpoint | Working (basic) |
 | Alerts | Error-rate / p99 rules with webhook delivery | Working: dashboard page, API, triggered/resolved webhooks; email not sent yet |

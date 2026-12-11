@@ -25,7 +25,7 @@ const TILE_ATTRIBUTION = process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION?.trim() ||
 const GeoIpLeafletMapClient = dynamic(() => import('./GeoIpLeafletMapClient').then((module) => module.GeoIpLeafletMapClient), {
   ssr: false,
   loading: () => (
-    <div className="h-44 sm:h-52 w-full rounded border border-white/10 bg-[#0A0A0A] grid place-items-center text-[10px] font-mono text-zinc-400">
+    <div className="h-44 sm:h-52 w-full rounded border border-outline-variant bg-surface grid place-items-center text-[10px] font-mono text-secondary">
       Loading map…
     </div>
   ),
@@ -66,11 +66,11 @@ function CountryBreakdown({ data, loading = false, compact = false, title = 'Pag
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400">{title}</p>
-        <span className="text-[10px] font-mono text-zinc-400">{loading ? 'Loading…' : `${viewsByCountry(data).length} countries`}</span>
+        {title ? <p className="text-sm font-medium text-on-surface-variant">{title}</p> : null}
+        <span className="text-[10px] font-mono text-secondary">{loading ? 'Loading…' : `${viewsByCountry(data).length} countries`}</span>
       </div>
       {loading ? null : rows.length === 0 ? (
-        <p className="text-xs text-zinc-400">No page views with a known country yet.</p>
+        <p className="text-xs text-secondary">No page views with a known country yet.</p>
       ) : (
         <ul className="space-y-2">
           {rows.map((row) => {
@@ -78,8 +78,8 @@ function CountryBreakdown({ data, loading = false, compact = false, title = 'Pag
             return (
               <li key={row.code}>
                 <div className="flex justify-between text-xs">
-                  <span className="text-white">{row.name}</span>
-                  <span className="font-mono text-zinc-400">
+                  <span className="text-on-surface">{row.name}</span>
+                  <span className="font-mono text-secondary">
                     {row.views.toLocaleString('en-US')} · {Math.round(share)}%
                   </span>
                 </div>

@@ -197,6 +197,6 @@ describe('routes', () => {
   it('public paths include auth and legal pages but no dashboard pages', () => {
     expect(PUBLIC_PATHS).toEqual(expect.arrayContaining([ROUTES.home, ROUTES.auth.login, ROUTES.auth.register, ROUTES.legal.privacy]));
     expect(PUBLIC_PATHS).not.toEqual(expect.arrayContaining([ROUTES.dashboard.overview]));
-    expect(ROUTES.dashboard.traceDetail('t1')).toBe('/traces/t1');
+    expect(ROUTES.dashboard.requestDetail('t1')).toBe('/requests/t1');
   });
 });

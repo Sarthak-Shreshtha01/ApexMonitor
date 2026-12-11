@@ -31,7 +31,7 @@ export function AiInsightsSection() {
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 blur-[100px] -z-10"></div>
 
       <div className="max-w-4xl mx-auto text-center mb-12">
-        <h2 id="insights-heading" className="text-4xl sm:text-5xl font-black mb-6 tracking-tight text-white">
+        <h2 id="insights-heading" className="text-4xl sm:text-5xl font-semibold mb-6 tracking-tight text-on-surface">
           Know when something changes
         </h2>
         <p className="text-lg sm:text-xl text-secondary">
@@ -41,12 +41,15 @@ export function AiInsightsSection() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {CARDS.map(({ icon: Icon, label, title, body }) => (
-          <div key={label} className="bg-surface-container/60 backdrop-blur-xl p-6 rounded-2xl border border-white/10 flex flex-col h-full">
+          <div
+            key={label}
+            className="bg-surface-container/60 backdrop-blur-xl p-6 rounded-2xl border border-outline-variant flex flex-col h-full"
+          >
             <div className="flex justify-between items-center mb-6">
-              <span className="font-mono text-[10px] uppercase text-secondary">{label}</span>
+              <span className="text-xs text-secondary">{label}</span>
               <Icon className="text-primary w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="font-bold text-white mb-2">{title}</h3>
+            <h3 className="font-bold text-on-surface mb-2">{title}</h3>
             <p className="text-sm text-secondary leading-relaxed">{body}</p>
           </div>
         ))}

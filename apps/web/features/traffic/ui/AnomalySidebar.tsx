@@ -1,61 +1,58 @@
-import { AlertTriangle, ShieldAlert, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import type { InsightItem } from '../api/insights.service';
 import type { RumGeoRow } from '@/features/analytics/api/analytics.service';
 import { GeoIpLeafletMap } from '@/shared/ui/GeoIpLeafletMap';
 import { formatDateTime } from '@/shared/format/dates';
+import { Panel } from '@/shared/ui/Page';
+import { ROUTES } from '@/shared/routes/routes';
 
-interface AnomalySidebarProps {
+interface Props {
   insights: InsightItem[];
   isLoading: boolean;
   geo: RumGeoRow[];
   isGeoLoading: boolean;
 }
 
-export function AnomalySidebar({ insights, isLoading, geo, isGeoLoading }: AnomalySidebarProps) {
+export function AnomalySidebar({ insights, isLoading, geo, isGeoLoading }: Props) {
   return (
-    <aside className="w-full lg:w-80 xl:w-96 flex flex-col bg-surface-container border-t lg:border-t-0 lg:border-l border-outline-variant">
-      <div className="p-3 sm:p-4 border-b border-outline-variant flex items-center justify-between gap-3">
-        <span className="text-[10px] font-bold text-white uppercase tracking-widest flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
-          Anomaly Detection
-        </span>
-        <span className="text-[8px] text-secondary">p99 vs 30-min baseline</span>
-      </div>
+    <div className="space-y-4 min-w-0">
+      <Panel
+        id="anomalies"
+        title="Anomalies"
+        description="p99 latency against its 30-minute baseline"
+        actions={
+          <Link href={ROUTES.dashboard.insights} className="text-xs font-medium text-primary hover:underline">
+            View all
+          </Link>
+        }
+      >
+        {isLoading ? <p className="text-sm text-secondary">Loading anomalies…</p> : null}
+        {!isLoading && insights.length === 0 ? <p className="text-sm text-secondary">No anomalies detected for this project yet.</p> : null}
+        <ul className="space-y-3">
+          {insights.slice(0, 5).map((insight) => {
+            const critical = insight.severity === 'critical';
+            const Icon = critical ? ShieldAlert : AlertTriangle;
+            return (
+              <li key={`${insight.id}-${insight.createdAt}`} className="rounded-lg border border-outline-variant bg-surface-container p-3">
+                <p className={`flex items-center gap-2 text-sm font-medium capitalize ${critical ? 'text-error' : 'text-warning'}`}>
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {insight.type.replaceAll('_', ' ')}
+                </p>
+                <p className="mt-1 text-sm text-on-surface-variant wrap-break-word">{insight.message}</p>
+                <p className="mt-1 text-xs text-muted">
+                  {formatDateTime(insight.createdAt)}
+                  {insight.endpoint ? ` · ${insight.endpoint}` : ''}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
 
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 custom-scrollbar">
-        {isLoading ? <div className="text-secondary text-xs">Loading anomaly feed...</div> : null}
-
-        {!isLoading && insights.length === 0 ? (
-          <div className="bg-app border border-outline-variant p-3 rounded-sm text-[10px] text-secondary wrap-break-word">
-            No anomalies detected for this project yet.
-          </div>
-        ) : null}
-
-        {insights.map((insight) => {
-          const tone =
-            insight.severity === 'critical' ? 'text-primary' : insight.severity === 'warning' ? 'text-tertiary' : 'text-secondary';
-
-          return (
-            <div
-              key={`${insight.id}-${insight.createdAt}`}
-              className="bg-app border border-outline-variant p-3 rounded-sm space-y-2 wrap-break-word"
-            >
-              <div className={`flex items-center gap-2 ${tone}`}>
-                {insight.severity === 'critical' ? <ShieldAlert className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                <span className="text-[10px] font-bold uppercase tracking-tight">{insight.type.replaceAll('_', ' ')}</span>
-              </div>
-              <p className="text-[10px] text-secondary leading-relaxed font-mono wrap-break-word">{insight.message}</p>
-              <div className="text-[9px] font-mono text-muted">
-                {formatDateTime(insight.createdAt)} {insight.endpoint ? `· ${insight.endpoint}` : ''}
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="pt-4 border-t border-outline-variant">
-          <GeoIpLeafletMap data={geo} loading={isGeoLoading} compact title="Website visitors by country" />
-        </div>
-      </div>
-    </aside>
+      <Panel id="visitors-by-country" title="Website visitors by country" description="From the browser SDK">
+        <GeoIpLeafletMap data={geo} loading={isGeoLoading} compact title="" />
+      </Panel>
+    </div>
   );
 }

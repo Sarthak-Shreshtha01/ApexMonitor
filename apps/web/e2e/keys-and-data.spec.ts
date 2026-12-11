@@ -31,6 +31,7 @@ test('create a project and key, send traffic, see it on the overview, revoke the
   // Revoking the key stops ingest immediately.
   await page.goto('/keys');
   const section = page.locator('section', { has: page.getByRole('heading', { name: projectName }) }).last();
+  page.once('dialog', (dialog) => void dialog.accept()); // revoking asks first
   await section.getByRole('button', { name: 'Revoke key e2e key' }).locator('visible=true').first().click();
   // Scoped to this project: the default project's section shows the same empty message.
   await expect(section.getByText('No keys yet for this project.')).toBeVisible();

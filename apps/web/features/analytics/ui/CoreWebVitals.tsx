@@ -1,87 +1,63 @@
-type CoreWebVitalsProps = {
-  ttfbMs: number;
-  fcpMs: number;
-  lcpMs: number;
-  /** False when there are no page views in the timeframe. */
-  hasData: boolean;
-};
+import { Badge, Panel, type Tone } from '@/shared/ui/Page';
 
-const quality = (metric: 'ttfb' | 'fcp' | 'lcp', value: number): 'GOOD' | 'NEEDS IMPROVEMENT' | 'POOR' => {
-  if (metric === 'ttfb') {
-    if (value <= 800) return 'GOOD';
-    if (value <= 1800) return 'NEEDS IMPROVEMENT';
-    return 'POOR';
-  }
+type Grade = 'Good' | 'Needs improvement' | 'Poor';
 
-  if (metric === 'fcp') {
-    if (value <= 1800) return 'GOOD';
-    if (value <= 3000) return 'NEEDS IMPROVEMENT';
-    return 'POOR';
-  }
+/** Google's published thresholds (good ≤ first, poor > second), in ms. */
+export const VITALS = {
+  ttfb: { name: 'TTFB', long: 'Time to First Byte', good: 800, poor: 1800 },
+  fcp: { name: 'FCP', long: 'First Contentful Paint', good: 1800, poor: 3000 },
+  lcp: { name: 'LCP', long: 'Largest Contentful Paint', good: 2500, poor: 4000 },
+} as const;
 
-  if (value <= 2500) return 'GOOD';
-  if (value <= 4000) return 'NEEDS IMPROVEMENT';
-  return 'POOR';
-};
+export function grade(metric: keyof typeof VITALS, ms: number): Grade {
+  const t = VITALS[metric];
+  if (ms <= t.good) return 'Good';
+  if (ms <= t.poor) return 'Needs improvement';
+  return 'Poor';
+}
 
-const toneClass = (state: 'GOOD' | 'NEEDS IMPROVEMENT' | 'POOR' | 'NO DATA') => {
-  if (state === 'NO DATA') return 'text-zinc-400';
-  if (state === 'GOOD') return 'text-emerald-500';
-  if (state === 'NEEDS IMPROVEMENT') return 'text-amber-500';
-  return 'text-error';
-};
+const TONE: Record<Grade, Tone> = { Good: 'good', 'Needs improvement': 'warn', Poor: 'bad' };
+const fmt = (ms: number) => (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(2)}s`);
 
-export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: CoreWebVitalsProps) {
-  // With no page views there is nothing to grade: show "No data", not a green "GOOD" for 0 ms.
-  const ttfbState = hasData ? quality('ttfb', ttfbMs) : 'NO DATA';
-  const fcpState = hasData ? quality('fcp', fcpMs) : 'NO DATA';
-  const lcpState = hasData ? quality('lcp', lcpMs) : 'NO DATA';
-
+function Vital({ metric, ms, hasData }: { metric: keyof typeof VITALS; ms: number; hasData: boolean }) {
+  const t = VITALS[metric];
+  const g = hasData ? grade(metric, ms) : null;
+  // The scale runs to 1.5× the "poor" threshold; the marker shows where the value falls.
+  const max = t.poor * 1.5;
+  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
   return (
-    <section className="bg-[#131313] border border-[#242424] p-1 flex flex-col md:flex-row items-stretch rounded-lg overflow-hidden">
-      <div className="flex-1 p-6 border-b md:border-b-0 md:border-r border-[#242424]">
-        <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">TTFB (Time to First Byte)</h3>
-          <span className={`${toneClass(ttfbState)} text-[10px] font-mono font-bold`}>
-            {ttfbState === 'NO DATA' ? 'No data' : ttfbState}
-          </span>
-        </div>
-        <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${Math.round(ttfbMs)}ms` : '—'}</p>
-        <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div
-            className="h-full bg-emerald-500"
-            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (ttfbMs / 3000) * 100))}%` : '0%' }}
-          ></div>
-        </div>
+    <div className="p-5 min-w-0">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="text-sm text-secondary">
+          <span className="font-medium text-on-surface">{t.name}</span> · {t.long}
+        </h3>
+        {g ? <Badge tone={TONE[g]}>{g}</Badge> : <span className="text-xs text-secondary">No data</span>}
       </div>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-on-surface tabular-nums">{hasData ? fmt(ms) : '—'}</p>
+      <div className="relative mt-4 h-1.5 rounded-full overflow-hidden flex" aria-hidden="true">
+        <div className="bg-success/60" style={{ width: pct(t.good) }} />
+        <div className="bg-warning/60" style={{ width: `calc(${pct(t.poor)} - ${pct(t.good)})` }} />
+        <div className="bg-error/60 flex-1" />
+      </div>
+      <div className="relative h-3">
+        {hasData ? <span className="absolute -top-3 w-0.5 h-4 rounded bg-on-surface" style={{ left: pct(ms) }} aria-hidden="true" /> : null}
+      </div>
+      <p className="text-xs text-muted">
+        Good ≤ {fmt(t.good)} · Poor &gt; {fmt(t.poor)}
+      </p>
+    </div>
+  );
+}
 
-      <div className="flex-1 p-6 border-b md:border-b-0 md:border-r border-[#242424]">
-        <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">FCP (First Contentful Paint)</h3>
-          <span className={`${toneClass(fcpState)} text-[10px] font-mono font-bold`}>{fcpState === 'NO DATA' ? 'No data' : fcpState}</span>
-        </div>
-        <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(fcpMs / 1000).toFixed(2)}s` : '—'}</p>
-        <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div
-            className="h-full bg-emerald-500"
-            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (fcpMs / 5000) * 100))}%` : '0%' }}
-          ></div>
-        </div>
+export function CoreWebVitals({ ttfbMs, fcpMs, lcpMs, hasData }: { ttfbMs: number; fcpMs: number; lcpMs: number; hasData: boolean }) {
+  // With no page views there is nothing to grade: show "No data", not a green "Good" for 0 ms.
+  return (
+    <Panel id="web-vitals" title="Core Web Vitals" description="Average over all page views in the timeframe" bodyClassName="">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant">
+        <Vital metric="ttfb" ms={ttfbMs} hasData={hasData} />
+        <Vital metric="fcp" ms={fcpMs} hasData={hasData} />
+        <Vital metric="lcp" ms={lcpMs} hasData={hasData} />
       </div>
-
-      <div className="flex-1 p-6">
-        <div className="flex justify-between items-end mb-4">
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">LCP (Largest Contentful Paint)</h3>
-          <span className={`${toneClass(lcpState)} text-[10px] font-mono font-bold`}>{lcpState === 'NO DATA' ? 'No data' : lcpState}</span>
-        </div>
-        <p className="text-2xl font-mono font-bold text-white mb-2">{hasData ? `${(lcpMs / 1000).toFixed(2)}s` : '—'}</p>
-        <div className="h-1 w-full bg-zinc-900 overflow-hidden rounded-full">
-          <div
-            className="h-full bg-amber-500"
-            style={{ width: hasData ? `${Math.max(5, Math.min(100, 100 - (lcpMs / 6000) * 100))}%` : '0%' }}
-          ></div>
-        </div>
-      </div>
-    </section>
+    </Panel>
   );
 }

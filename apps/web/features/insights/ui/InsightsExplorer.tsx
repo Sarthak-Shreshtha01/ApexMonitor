@@ -8,6 +8,7 @@ import { insightsService, type InsightItem } from '@/features/traffic/api/insigh
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { logsSearchUrl } from '@/shared/routes/routes';
+import { PageContainer, PageHeader } from '@/shared/ui/Page';
 
 const ms = (value: unknown): string => (typeof value === 'number' ? formatLatency(value) : '—');
 
@@ -31,14 +32,11 @@ export function InsightsExplorer() {
   const insights = insightsQuery.data ?? [];
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 min-w-0 w-full">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Insights</h1>
-        <p className="mt-1 text-sm text-secondary max-w-3xl">
-          Latency anomalies found automatically. Every minute, each endpoint&apos;s p99 is compared with its own 30-minute baseline; a jump
-          well outside that baseline and above a noise floor is recorded here (at most once per endpoint every 5 minutes).
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Insights"
+        description="Latency anomalies found automatically. Every minute, each endpoint's p99 is compared with its own 30-minute baseline; a jump well outside that baseline and above a noise floor is recorded here (at most once per endpoint every 5 minutes)."
+      />
 
       <section
         aria-labelledby="insights-heading"
@@ -55,7 +53,7 @@ export function InsightsExplorer() {
         {/* relative: the sr-only header label is absolutely positioned and widened the page. */}
         <div className="relative overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-[10px] uppercase tracking-widest text-secondary">
+            <thead className="text-xs text-secondary">
               <tr>
                 <th className="p-3">Detected</th>
                 <th className="p-3">Endpoint</th>
@@ -73,13 +71,13 @@ export function InsightsExplorer() {
                 return (
                   <tr key={insight.id} className="border-t border-outline-variant">
                     <td className="p-3 text-secondary whitespace-nowrap">{when(insight.createdAt)}</td>
-                    <td className="p-3 font-mono text-white break-all">
+                    <td className="p-3 font-mono text-on-surface break-all">
                       {meta.method ? <span className="mr-2 text-secondary">{meta.method}</span> : null}
                       {insight.endpoint ?? '—'}
                     </td>
                     <td className="p-3 text-right font-mono text-error">{ms(meta.currentP99)}</td>
                     <td className="p-3 text-right font-mono text-secondary">{ms(meta.baselineP99)}</td>
-                    <td className="p-3 text-right font-mono text-white">{change(insight)}</td>
+                    <td className="p-3 text-right font-mono text-on-surface">{change(insight)}</td>
                     <td className="p-3 text-right">
                       {insight.endpoint ? (
                         <Link href={logsSearchUrl(insight.endpoint)} className="font-bold text-primary hover:underline">
@@ -101,6 +99,6 @@ export function InsightsExplorer() {
           </table>
         </div>
       </section>
-    </div>
+    </PageContainer>
   );
 }

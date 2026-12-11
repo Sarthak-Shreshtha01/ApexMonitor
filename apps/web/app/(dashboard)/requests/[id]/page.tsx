@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import { TraceDetailPageClient } from '@/features/traces/ui/TraceDetailPageClient';
+import { RequestDetailPageClient } from '@/features/traces/ui/RequestDetailPageClient';
 
 export const metadata: Metadata = {
-  title: 'Request Detail',
-  description: 'Inspect distributed trace spans, timing waterfalls, and request metadata.',
+  title: 'Request details',
+  description: 'Status, duration and metadata of one request.',
 };
 
 // Route params are a Promise in this Next.js version; reading `params.id` directly gives undefined.
-export default async function TraceDetailView({ params }: { params: Promise<{ id: string }> }) {
+export default async function RequestDetailView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <TraceDetailPageClient traceId={decodeURIComponent(id)} />;
+  return <RequestDetailPageClient requestId={decodeURIComponent(id)} />;
 }

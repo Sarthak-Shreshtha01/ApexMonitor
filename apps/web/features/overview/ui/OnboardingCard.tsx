@@ -37,7 +37,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
     <section aria-labelledby="onboarding-heading" className="rounded-lg border border-primary/40 bg-surface-container p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h3 id="onboarding-heading" className="text-base font-bold text-white">
+          <h3 id="onboarding-heading" className="text-base font-bold text-on-surface">
             Send your first request
           </h3>
           <p className="mt-1 text-sm text-secondary">
@@ -52,10 +52,10 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
 
       <ol className="space-y-5 text-sm">
         <li className="space-y-2">
-          <p className="font-bold text-white">1. Create an ingest key</p>
+          <p className="font-bold text-on-surface">1. Create an ingest key</p>
           {key ? (
             <p className="text-secondary">
-              Copy it now; it won&apos;t be shown again: <code className="font-mono text-white break-all">{key}</code>
+              Copy it now; it won&apos;t be shown again: <code className="font-mono text-on-surface break-all">{key}</code>
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
@@ -63,7 +63,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
                 type="button"
                 onClick={() => createKey.mutate()}
                 disabled={createKey.isPending}
-                className="px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-60"
+                className="px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold disabled:opacity-60"
               >
                 {createKey.isPending ? 'Creating…' : 'Create an ingest key'}
               </button>
@@ -84,7 +84,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
         </li>
 
         <li className="space-y-2">
-          <p className="font-bold text-white">2. Send a request</p>
+          <p className="font-bold text-on-surface">2. Send a request</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Snippet language">
             {SNIPPETS.map((kind) => (
               <button
@@ -92,7 +92,7 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
                 type="button"
                 aria-pressed={snippet === kind}
                 onClick={() => setSnippet(kind)}
-                className={`px-3 py-1 rounded text-xs font-bold border ${snippet === kind ? 'border-primary text-white' : 'border-outline-variant text-secondary hover:text-white'}`}
+                className={`px-3 py-1 rounded text-xs font-bold border ${snippet === kind ? 'border-primary text-on-surface' : 'border-outline-variant text-secondary hover:text-white'}`}
               >
                 {kind}
               </button>
@@ -109,14 +109,19 @@ export function OnboardingCard({ projectId }: { projectId: string }) {
             >
               Copy snippet
             </button>
-            <a href={EXTERNAL_LINKS.apiReference} target="_blank" rel="noopener noreferrer" className="text-secondary hover:text-white">
+            <a
+              href={EXTERNAL_LINKS.apiReference}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-secondary hover:text-on-surface"
+            >
               Ingest API reference
             </a>
           </div>
         </li>
 
         <li>
-          <p className="font-bold text-white">3. Watch it arrive</p>
+          <p className="font-bold text-on-surface">3. Watch it arrive</p>
           <p className="text-secondary">Requests show up here within a few seconds of being sent.</p>
         </li>
       </ol>

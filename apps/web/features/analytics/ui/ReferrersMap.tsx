@@ -1,71 +1,47 @@
 import { Globe, Share2, Zap, Link as LinkIcon } from 'lucide-react';
-import { GeoIpLeafletMap } from '@/shared/ui/GeoIpLeafletMap';
+import { Panel } from '@/shared/ui/Page';
 
-type ReferrerRow = {
-  referrer_source: string;
-  page_views: number;
+type ReferrerRow = { referrer_source: string; page_views: number };
+
+const kind = (source: string): { label: string; Icon: typeof Globe } => {
+  const s = source.toLowerCase();
+  if (s === 'direct') return { label: 'Direct', Icon: Zap };
+  if (s.includes('google') || s.includes('bing') || s.includes('duckduckgo')) return { label: 'Search', Icon: Globe };
+  if (s === 't.co' || ['twitter', 'x.com', 'facebook', 'linkedin', 'reddit'].some((n) => s.includes(n)))
+    return { label: 'Social', Icon: Share2 };
+  return { label: 'Referral', Icon: LinkIcon };
 };
 
-type GeoRow = {
-  country_code: string;
-  region_code: string;
-  page_views: number;
-};
-
-type ReferrersMapProps = {
-  referrers: ReferrerRow[];
-  geo: GeoRow[];
-};
-
-const format = (value: number) => Intl.NumberFormat('en').format(value);
-
-const iconFor = (source: string) => {
-  const normalized = source.toLowerCase();
-  if (normalized === 'direct') return Zap;
-  if (normalized.includes('google') || normalized.includes('bing')) return Globe;
-  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin'))
-    return Share2;
-  return LinkIcon;
-};
-
-const typeFor = (source: string) => {
-  const normalized = source.toLowerCase();
-  if (normalized === 'direct') return 'Direct';
-  if (normalized.includes('google') || normalized.includes('bing')) return 'Organic Search';
-  if (normalized.includes('twitter') || normalized.includes('x.com') || normalized.includes('facebook') || normalized.includes('linkedin'))
-    return 'Social / Referral';
-  return 'Referral';
-};
-
-export function ReferrersMap({ referrers, geo }: ReferrersMapProps) {
+export function ReferrersMap({ referrers }: { referrers: ReferrerRow[] }) {
+  const total = Math.max(
+    referrers.reduce((sum, r) => sum + r.page_views, 0),
+    1,
+  );
   return (
-    <div className="bg-[#131313] border border-[#242424] p-6 rounded-lg">
-      <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-6">Top Referrers</h3>
-
-      <div className="space-y-6">
-        {referrers.map((ref, i) => {
-          const Icon = iconFor(ref.referrer_source);
+    <Panel id="referrers" title="Top Referrers" description="Where visitors came from">
+      {referrers.length === 0 ? <p className="py-6 text-center text-sm text-secondary">No referrer data yet.</p> : null}
+      <ul className="divide-y divide-outline-variant">
+        {referrers.map((ref) => {
+          const { label, Icon } = kind(ref.referrer_source);
           return (
-            <div key={i} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center border border-[#242424]">
-                  <Icon className="w-4 h-4 text-zinc-400" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white">{ref.referrer_source}</p>
-                  <p className="text-[10px] text-zinc-400 font-mono">{typeFor(ref.referrer_source)}</p>
-                </div>
-              </div>
-              <span className="text-xs font-mono text-orange-500">{format(ref.page_views)}</span>
-            </div>
+            <li key={ref.referrer_source} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="grid place-items-center w-8 h-8 shrink-0 rounded-lg bg-surface-container-high border border-outline-variant">
+                  <Icon className="w-4 h-4 text-secondary" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm text-on-surface">{ref.referrer_source}</span>
+                  <span className="block text-xs text-secondary">{label}</span>
+                </span>
+              </span>
+              <span className="text-sm text-on-surface tabular-nums">
+                {ref.page_views.toLocaleString('en')}
+                <span className="ml-2 text-xs text-secondary">{Math.round((ref.page_views / total) * 100)}%</span>
+              </span>
+            </li>
           );
         })}
-        {referrers.length === 0 ? <p className="text-xs text-zinc-400">No referrer data.</p> : null}
-      </div>
-
-      <div className="mt-10 p-4 border border-[#242424] bg-[#0A0A0A] rounded-lg">
-        <GeoIpLeafletMap data={geo} title="Page views by country" />
-      </div>
-    </div>
+      </ul>
+    </Panel>
   );
 }

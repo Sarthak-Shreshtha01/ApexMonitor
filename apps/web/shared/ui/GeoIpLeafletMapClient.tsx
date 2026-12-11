@@ -67,10 +67,10 @@ function HeatOverlay({ points, maxViews }: { points: MarkerPoint[]; maxViews: nu
       maxZoom: 5,
       minOpacity: 0.24,
       gradient: {
-        0.15: '#3b0a0a',
-        0.45: '#7a1111',
-        0.72: '#b41616',
-        1.0: '#ff2d2d',
+        0.15: '#12203f',
+        0.45: '#1f3f86',
+        0.72: '#3b6ef5',
+        1.0: '#8fb0ff',
       },
     });
 
@@ -151,11 +151,11 @@ export function GeoIpLeafletMapClient({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400">{title}</p>
-        <span className="text-[9px] font-mono font-medium text-zinc-400">{loading ? 'SYNCING...' : `${points.length} ORIGINS`}</span>
+        {title ? <p className="text-sm font-medium text-on-surface-variant">{title}</p> : null}
+        <span className="text-[9px] font-mono font-medium text-secondary">{loading ? 'SYNCING...' : `${points.length} ORIGINS`}</span>
       </div>
 
-      <div className={`relative rounded border border-white/10 bg-[#0A0A0A] overflow-hidden ${compact ? 'h-40' : 'h-44 sm:h-52'}`}>
+      <div className={`relative rounded border border-outline-variant bg-surface overflow-hidden ${compact ? 'h-40' : 'h-44 sm:h-52'}`}>
         <div className="pointer-events-none absolute inset-0 z-401 bg-linear-to-b from-black/20 via-transparent to-black/35" />
         <MapContainer
           center={[18, 8] as LatLngExpression}
@@ -186,9 +186,9 @@ export function GeoIpLeafletMapClient({
                   center={[point.lat, point.lng]}
                   radius={9 + ratio * 18}
                   pathOptions={{
-                    color: 'rgba(255, 98, 46, 0.12)',
+                    color: 'rgba(91, 140, 255, 0.15)',
                     weight: 0,
-                    fillColor: 'rgba(255, 98, 46, 0.24)',
+                    fillColor: 'rgba(91, 140, 255, 0.25)',
                     fillOpacity: 0.45,
                     className: 'geo-point-glow',
                   }}
@@ -205,15 +205,15 @@ export function GeoIpLeafletMapClient({
                 center={[point.lat, point.lng]}
                 radius={radius}
                 pathOptions={{
-                  color: '#FFD3C4',
+                  color: '#d6e2ff',
                   weight: 0.8,
-                  fillColor: '#FF4500',
+                  fillColor: '#5b8cff',
                   fillOpacity: 0.72,
                   className: 'geo-point-core',
                 }}
               >
                 <Tooltip direction="top" offset={[0, -4]} opacity={0.95}>
-                  <div className="text-[11px] font-mono text-white">
+                  <div className="text-[11px] font-mono text-on-surface">
                     <div>
                       {point.country}/{point.region}
                     </div>
@@ -227,8 +227,8 @@ export function GeoIpLeafletMapClient({
         </MapContainer>
 
         {top ? (
-          <div className="absolute top-3 left-3 z-402 bg-black/60 border border-white/10 backdrop-blur-sm px-2 py-1 rounded pointer-events-none">
-            <span className="text-[9px] font-mono font-medium tracking-wide text-white">
+          <div className="absolute top-3 left-3 z-402 bg-black/60 border border-outline-variant backdrop-blur-sm px-2 py-1 rounded pointer-events-none">
+            <span className="text-[9px] font-mono font-medium tracking-wide text-on-surface">
               TOP IP ORIGIN: {top.country}/{top.region} · {format(top.views)}
             </span>
           </div>
@@ -236,7 +236,7 @@ export function GeoIpLeafletMapClient({
       </div>
 
       {!compact ? (
-        <p className="text-[10px] text-zinc-400">
+        <p className="text-[10px] text-secondary">
           Location is inferred from incoming request IP geolocation headers and aggregated by country/region.
         </p>
       ) : null}

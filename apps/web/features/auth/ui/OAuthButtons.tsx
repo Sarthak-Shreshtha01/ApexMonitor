@@ -23,7 +23,7 @@ export function OAuthButtons({ mode }: { mode: 'login' | 'register' }) {
     <div className="pt-2 space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-px bg-outline-variant/30 flex-1" />
-        <span className="text-[10px] uppercase tracking-widest text-outline-variant">or</span>
+        <span className="text-xs text-secondary">or</span>
         <div className="h-px bg-outline-variant/30 flex-1" />
       </div>
       <div className={`grid grid-cols-1 gap-3 ${providers.length > 1 ? 'sm:grid-cols-2' : ''}`}>

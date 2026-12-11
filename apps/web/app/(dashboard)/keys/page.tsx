@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ApiKeysSection } from '@/features/keys/ui/ApiKeysSection';
 import { RumKeysSection } from '@/features/keys/ui/RumKeysSection';
+import { PageContainer } from '@/shared/ui/Page';
 
 export const metadata: Metadata = {
   title: 'API Keys',
@@ -9,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function KeysPage() {
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-12">
+    <PageContainer className="space-y-10">
       <ApiKeysSection />
       <RumKeysSection />
-    </div>
+    </PageContainer>
   );
 }

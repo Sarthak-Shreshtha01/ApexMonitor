@@ -64,7 +64,7 @@ export default function RegisterPage() {
     <main className="grow flex items-center justify-center p-4 sm:p-6 relative z-10 w-full">
       <div className="w-full max-w-xl grow">
         <div className="flex flex-col items-center mb-10">
-          <div className="w-12 h-12 bg-surface-container-highest rounded-xl flex items-center justify-center border border-outline-variant/30 drop-shadow-[0_0_8px_rgba(255,69,0,0.4)] mb-6">
+          <div className="w-12 h-12 bg-surface-container-highest rounded-xl flex items-center justify-center border border-outline-variant/30 drop- mb-6">
             <Activity className="text-primary w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-on-surface mb-2">ApexMonitor</h1>
@@ -80,10 +80,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleRegister} className="space-y-5">
             <div>
-              <label
-                htmlFor="register-name"
-                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-              >
+              <label htmlFor="register-name" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                 Full Name
               </label>
               <input
@@ -97,17 +94,14 @@ export default function RegisterPage() {
                 maxLength={100}
                 aria-invalid={!!fieldErrors.name}
                 aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
                 placeholder="John Doe"
               />
               <FieldError id="register-name-error" message={fieldErrors.name} />
             </div>
 
             <div>
-              <label
-                htmlFor="register-email"
-                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-              >
+              <label htmlFor="register-email" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                 Work Email
               </label>
               <input
@@ -119,17 +113,14 @@ export default function RegisterPage() {
                 required
                 aria-invalid={!!fieldErrors.email}
                 aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
                 placeholder="name@company.com"
               />
               <FieldError id="register-email-error" message={fieldErrors.email} />
             </div>
 
             <div>
-              <label
-                htmlFor="register-password"
-                className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-              >
+              <label htmlFor="register-password" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                 Password
               </label>
               <div className="relative">
@@ -144,7 +135,7 @@ export default function RegisterPage() {
                   maxLength={100}
                   aria-invalid={!!fieldErrors.password}
                   aria-describedby={fieldErrors.password ? 'register-password-error register-password-hint' : 'register-password-hint'}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm pr-12"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm pr-12"
                   placeholder="••••••••"
                 />
                 <button
@@ -152,7 +143,7 @@ export default function RegisterPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant hover:text-on-surface transition-colors focus:outline-none"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors focus:outline-none"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -165,10 +156,7 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label
-                  htmlFor="register-company"
-                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-                >
+                <label htmlFor="register-company" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                   Company
                 </label>
                 <input
@@ -179,17 +167,14 @@ export default function RegisterPage() {
                   aria-describedby={fieldErrors.company ? 'register-company-error' : undefined}
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
                   placeholder="Acme Inc."
                 />
                 <FieldError id="register-company-error" message={fieldErrors.company} />
               </div>
 
               <div>
-                <label
-                  htmlFor="register-job-title"
-                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-                >
+                <label htmlFor="register-job-title" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                   Job Title
                 </label>
                 <input
@@ -200,17 +185,14 @@ export default function RegisterPage() {
                   aria-describedby={fieldErrors.jobTitle ? 'register-job-title-error' : undefined}
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
                   placeholder="Engineering Manager"
                 />
                 <FieldError id="register-job-title-error" message={fieldErrors.jobTitle} />
               </div>
 
               <div className="md:col-span-2">
-                <label
-                  htmlFor="register-timezone"
-                  className="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2 ml-1"
-                >
+                <label htmlFor="register-timezone" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
                   Timezone
                 </label>
                 <input
@@ -221,7 +203,7 @@ export default function RegisterPage() {
                   aria-describedby={fieldErrors.timezone ? 'register-timezone-error' : undefined}
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
                   placeholder="Asia/Kolkata"
                 />
                 <FieldError id="register-timezone-error" message={fieldErrors.timezone} />
@@ -232,7 +214,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-primary hover:bg-[#ff6a1a] text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] shadow-[0_0_20px_-5px_rgba(255,69,0,0.4)] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
+                className="w-full bg-primary hover:bg-primary/90 text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
               >
                 <span>{isLoading ? 'Creating...' : 'Create Account'}</span>
                 <ArrowRight className="w-5 h-5" />

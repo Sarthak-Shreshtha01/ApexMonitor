@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, '../../'),
   // The browser tests build into their own folder so they never overwrite a normal build.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Old URLs keep working: the trace list was a second copy of Logs, and Insights isn't AI.
+  async redirects() {
+    return [
+      { source: '/traces', destination: '/logs', permanent: true },
+      { source: '/traces/:id', destination: '/requests/:id', permanent: true },
+      { source: '/ai-insights', destination: '/insights', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

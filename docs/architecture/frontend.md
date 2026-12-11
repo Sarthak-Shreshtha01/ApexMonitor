@@ -6,10 +6,10 @@ Next.js **16** App Router, React 19, Tailwind 4. Read `apps/web/AGENTS.md` befor
 
 | Group | Routes | Notes |
 |---|---|---|
-| `app/page.tsx` | `/` | Marketing landing (Hero, Features, AI insights, Pricing) |
+| `app/page.tsx` | `/` | Marketing landing (Hero, Features, anomaly insights, Pricing) |
 | `(marketing)` | `/about` | |
 | `(auth)` | `/login`, `/register`, `/oauth/callback` | |
-| `(dashboard)` | `/overview`, `/live-traffic`, `/logs`, `/traces`, `/traces/[id]`, `/analytics`, `/ai-insights`, `/keys`, `/alerts`, `/settings`, `/billing` | Wrapped by `AppShell` |
+| `(dashboard)` | `/overview`, `/live-traffic`, `/logs`, `/requests/[id]`, `/analytics`, `/insights`, `/keys`, `/alerts`, `/settings`, `/billing` | Wrapped by `AppShell`. Old addresses redirect permanently (`next.config.ts`): `/traces` → `/logs` (it was a second list of the same requests), `/traces/:id` → `/requests/:id`, `/ai-insights` → `/insights` |
 
 `shared/routes/routes.ts` also reserves `/verify-email`, `/forgot-password`, `/reset-password`, `/terms`, `/privacy`. These have **no pages yet**.
 
@@ -28,13 +28,20 @@ apps/web/
 │   ├── api/                  apiClient.ts (axios + interceptors), endpoints.ts, errors.ts (readable API errors)
 │   ├── layout/               AppShell, PublicNavbar, Footer, RouteGate
 │   ├── routes/routes.ts      route constants + PUBLIC_PATHS
-│   └── ui/                   shared widgets (GeoIP Leaflet map)
+│   └── ui/                   Page.tsx (PageContainer, PageHeader, Panel, StatCard, Badge, BUTTON/INPUT classes), charts/ (TimeSeriesChart, tick scale, CHART colours), GeoIP map
 └── proxy.ts                  optional server-side redirect to /login (Next 16 "proxy", formerly middleware)
 ```
 
-The header search opens `/logs?search=…`; the bell links to Alerts and the help icon to the docs on GitHub.
+The sidebar groups pages into Monitor, Respond and Configure, with "Docs and help" at its foot. The header has the project switcher, a log search (opens `/logs?search=…`), the timeframe picker (only on pages whose data follows it: Overview, Live Traffic, Logs, Web Analytics, Keys), the Alerts bell and the account menu.
 
-Feature slices: `alerts` (rules list, rule builder and trigger history on `/alerts`, via `/api/v1/alerts`), `analytics`, `auth` (sign-in pages show OAuth buttons only for providers listed by `/auth/oauth/providers`), `billing` (current plan and ingest limit from `/projects`; no checkout while the product is free in beta), `dashboard`, `insights` (latency anomalies from `/api/v1/insights` on `/ai-insights`), `keys` (ingest keys, plus browser/RUM keys with origin allow-list and an SDK snippet shown once), `logs`, `marketing`, `metrics`, `overview` (while the project has no requests in the timeframe, a first-request guide: create an ingest key, curl / Express / Python snippets from `onboarding-snippets.ts`, polls every 5 s until data arrives), `projects`, `settings`, `traces`, `traffic`.
+## Design system
+
+- **Tokens** are defined once, as `@theme` variables in `app/globals.css` (no colours in `tailwind.config.ts`): slate surfaces (`app`, `surface`, `surface-container*`), borders (`outline`, `outline-variant`), text (`on-surface`, `on-surface-variant`, `secondary`, `muted`), one blue accent (`primary`, with dark `on-primary` text) and status colours (`success`, `warning`, `error`). Text colours meet WCAG AA (≥ 4.5:1) on every surface; the e2e axe scan enforces it. `outline*` are border colours: never use them for text.
+- **Colour means status.** Blue is volume, green healthy (2xx, good vitals), amber a warning (4xx, needs improvement), red failure (5xx, errors, poor). Nothing healthy is drawn red. SVG and map colours come from `shared/ui/charts/chartColors.ts`.
+- **Pages** are `PageContainer` + `PageHeader` (sentence-case title, one-line description, actions) + `Panel`s; numbers are `StatCard`s; statuses are `Badge`s; buttons use `BUTTON.primary` (one per view), `.secondary`, `.ghost` or `.danger`.
+- **Charts** use `TimeSeriesChart`: one labelled y-axis with round ticks (`niceTicks`, whole steps for counts), bars stacked so heights compare, every hour of the window present (`fillHourly`, since the API returns only hours with data), and a tooltip on hover or keyboard focus. Values with different units go in separate charts.
+
+Feature slices: `alerts` (rules list, rule builder and trigger history on `/alerts`, via `/api/v1/alerts`), `analytics`, `auth` (sign-in pages show OAuth buttons only for providers listed by `/auth/oauth/providers`), `billing` (current plan and ingest limit from `/projects`; no checkout while the product is free in beta), `dashboard`, `insights` (latency anomalies from `/api/v1/insights` on `/insights`), `keys` (ingest keys, plus browser/RUM keys with origin allow-list and an SDK snippet shown once), `logs`, `marketing`, `metrics`, `overview` (while the project has no requests in the timeframe, a first-request guide: create an ingest key, curl / Express / Python snippets from `onboarding-snippets.ts`, polls every 5 s until data arrives), `projects`, `settings`, `traces` (request details on `/requests/[id]`, from `/api/v1/traces/:id`), `traffic`.
 
 ## State
 

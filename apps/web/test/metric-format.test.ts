@@ -12,6 +12,7 @@ describe('formatRequestRate', () => {
   it('switches to req/hour for low traffic instead of rounding to zero', () => {
     expect(formatRequestRate(400 / (24 * 60))).toBe('16.7 req/hour');
     expect(formatRequestRate(5 / (24 * 60))).toBe('0.2 req/hour');
+    expect(formatRequestRate(1 / (24 * 60))).toBe('< 0.1 req/hour'); // one request a day, not "0"
   });
 
   it('says "No requests" for zero', () => {

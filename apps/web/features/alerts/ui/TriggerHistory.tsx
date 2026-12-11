@@ -17,7 +17,7 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <History className="text-tertiary w-5 h-5" />
-        <h2 className="text-xl font-bold tracking-tight text-white">Trigger History</h2>
+        <h2 className="text-xl font-bold tracking-tight text-on-surface">Trigger History</h2>
       </div>
 
       <div className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/10 max-h-[520px] overflow-y-auto">
@@ -38,7 +38,7 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2">
-                    <p className="text-sm font-bold text-white">
+                    <p className="text-sm font-bold text-on-surface">
                       {event.ruleName ?? `Rule ${event.ruleId}`} {triggered ? 'fired' : 'resolved'}
                     </p>
                     <time dateTime={event.at} className="text-[10px] text-secondary font-mono">

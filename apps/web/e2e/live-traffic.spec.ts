@@ -49,5 +49,5 @@ test('error rate and recent errors cover the whole timeframe, not the last minut
   const stream = page.getByRole('region', { name: 'Recent errors' });
   await expect(stream.getByRole('link')).toHaveCount(3);
   await stream.getByRole('link').first().click();
-  await expect(page).toHaveURL(/\/traces\/[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/\/requests\/[0-9a-f-]{36}/);
 });

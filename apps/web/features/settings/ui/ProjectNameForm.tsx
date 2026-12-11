@@ -33,8 +33,8 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
   if (project.role !== 'owner') {
     return (
       <div className="space-y-1">
-        <p className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">Project Name</p>
-        <p className="text-sm text-white">{project.name}</p>
+        <p className="text-secondary text-xs font-bold">Project Name</p>
+        <p className="text-sm text-on-surface">{project.name}</p>
         <p className="text-[11px] text-secondary">Only owners can rename the project.</p>
       </div>
     );
@@ -48,7 +48,7 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-1">
-      <label htmlFor="project-name-input" className="text-zinc-400 text-[10px] uppercase font-bold tracking-widest">
+      <label htmlFor="project-name-input" className="text-secondary text-xs font-bold">
         Project Name
       </label>
       <div className="flex gap-2">
@@ -63,12 +63,12 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
           }}
           aria-invalid={tooShort}
           aria-describedby="project-name-help"
-          className="min-w-0 flex-1 bg-black border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-primary"
+          className="min-w-0 flex-1 bg-black border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary"
         />
         <button
           type="submit"
           disabled={tooShort || unchanged || rename.isPending}
-          className="px-3 py-2 rounded bg-primary text-on-primary text-xs font-bold uppercase tracking-widest disabled:opacity-40"
+          className="px-3 py-2 rounded bg-primary text-on-primary text-xs font-bold disabled:opacity-40"
         >
           {rename.isPending ? 'Saving…' : 'Rename'}
         </button>

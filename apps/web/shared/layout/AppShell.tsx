@@ -11,7 +11,6 @@ import {
   Radio,
   ScrollText,
   Key,
-  GitBranch,
   Bell,
   LineChart,
   CreditCard,
@@ -34,17 +33,48 @@ import { EXTERNAL_LINKS, logsSearchUrl, ROUTES } from '@/shared/routes/routes';
 
 const TIMEFRAMES: DashboardTimeframe[] = ['1h', '6h', '24h', '7d'];
 
-const NAV_LINKS = [
-  { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
-  { name: 'Web Analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
-  { name: 'Live Traffic', href: ROUTES.dashboard.liveTraffic, icon: Radio },
-  { name: 'Logs', href: ROUTES.dashboard.logs, icon: ScrollText },
-  { name: 'Traces', href: ROUTES.dashboard.traces, icon: GitBranch },
-  { name: 'Keys', href: ROUTES.dashboard.keys, icon: Key },
-  { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
-  { name: 'Insights', href: ROUTES.dashboard.insights, icon: LineChart },
-  { name: 'Billing', href: ROUTES.dashboard.billing, icon: CreditCard },
-  { name: 'Settings', href: ROUTES.dashboard.settings, icon: Settings },
+interface NavLink {
+  name: string;
+  href: string;
+  icon: typeof Activity;
+  /** Other path prefixes that belong to this entry (e.g. a request detail under Logs). */
+  also?: string[];
+}
+
+const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
+  {
+    label: 'Monitor',
+    links: [
+      { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
+      { name: 'Live Traffic', href: ROUTES.dashboard.liveTraffic, icon: Radio },
+      { name: 'Logs', href: ROUTES.dashboard.logs, icon: ScrollText, also: ['/requests'] },
+      { name: 'Web Analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
+    ],
+  },
+  {
+    label: 'Respond',
+    links: [
+      { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
+      { name: 'Insights', href: ROUTES.dashboard.insights, icon: LineChart },
+    ],
+  },
+  {
+    label: 'Configure',
+    links: [
+      { name: 'Keys', href: ROUTES.dashboard.keys, icon: Key },
+      { name: 'Billing', href: ROUTES.dashboard.billing, icon: CreditCard },
+      { name: 'Settings', href: ROUTES.dashboard.settings, icon: Settings },
+    ],
+  },
+];
+
+/** Pages whose data follows the global timeframe; elsewhere the picker would do nothing. */
+const TIMEFRAME_PAGES = [
+  ROUTES.dashboard.overview,
+  ROUTES.dashboard.liveTraffic,
+  ROUTES.dashboard.logs,
+  ROUTES.dashboard.webAnalytics,
+  ROUTES.dashboard.keys,
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -118,59 +148,73 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
   const userInitial = profileQuery.data?.name?.charAt(0).toUpperCase() ?? '?';
 
+  const showTimeframe = TIMEFRAME_PAGES.some((page) => pathname.startsWith(page));
+
   return (
-    <div className="bg-app text-on-surface font-sans selection:bg-primary/20 min-h-screen">
+    <div className="bg-app text-on-surface font-sans min-h-screen">
       {isMobileNavOpen && (
         <button
           type="button"
           aria-label="Close navigation"
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
           onClick={() => setIsMobileNavOpen(false)}
         />
       )}
 
-      {/* SideNavBar */}
       <aside
-        className={`fixed left-0 top-0 h-full flex flex-col bg-app w-55 border-r border-outline-variant z-50 transition-transform duration-200 ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
+        className={`fixed left-0 top-0 h-full flex flex-col bg-surface w-60 border-r border-outline-variant z-50 transition-transform duration-200 ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
       >
-        <div className="p-4 border-b border-outline-variant">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center text-on-primary">
-              <Activity className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-on-surface">ApexMonitor</h1>
-              <p className="text-[10px] uppercase tracking-widest text-secondary">Observability</p>
-            </div>
-          </div>
-        </div>
+        <Link href={ROUTES.dashboard.overview} className="flex items-center gap-2.5 h-14 px-5 border-b border-outline-variant">
+          <span className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary">
+            <Activity className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-on-surface">ApexMonitor</span>
+        </Link>
 
-        <nav className="flex-1 px-2 py-3 space-y-1">
-          {NAV_LINKS.map((link) => {
-            const isActive = pathname.startsWith(link.href);
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.name}
-                href={link.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
-                  isActive
-                    ? 'bg-surface-container-high text-on-surface border-l-2 border-primary'
-                    : 'text-secondary hover:text-on-surface hover:bg-surface-variant'
-                }`}
-              >
-                <Icon className="w-4 h-4" aria-hidden="true" />
-                <span className="tracking-tight">{link.name}</span>
-              </Link>
-            );
-          })}
+        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="px-3 mb-1.5 text-xs font-medium text-muted">{group.label}</p>
+              <div className="space-y-0.5">
+                {group.links.map((link) => {
+                  const isActive = [link.href, ...(link.also ?? [])].some((href) => pathname.startsWith(href));
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors ${
+                        isActive
+                          ? 'bg-primary/10 text-on-surface font-medium'
+                          : 'text-secondary hover:text-on-surface hover:bg-surface-container-high'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : ''}`} aria-hidden="true" />
+                      <span>{link.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
+
+        <div className="border-t border-outline-variant p-3">
+          <a
+            href={EXTERNAL_LINKS.docs}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 px-3 py-2 text-sm rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-high"
+          >
+            <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            <span>Docs and help</span>
+          </a>
+        </div>
       </aside>
 
-      {/* TopNavBar */}
-      <header className="flex items-center justify-between px-3 sm:px-5 lg:ml-55 lg:max-w-[calc(100%-220px)] bg-surface w-full h-14 border-b border-outline-variant sticky top-0 z-30">
-        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 h-14 px-3 sm:px-6 lg:ml-60 bg-app/85 backdrop-blur border-b border-outline-variant">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             aria-label={isMobileNavOpen ? 'Close navigation' : 'Open navigation'}
@@ -180,161 +224,141 @@ export function AppShell({ children }: { children: ReactNode }) {
             {isMobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
-            <label
-              htmlFor="project-switcher"
-              className="sr-only sm:not-sr-only text-xs font-medium uppercase tracking-widest text-secondary"
-            >
-              Project:
-            </label>
-            <div className="flex items-center gap-2 min-w-0">
-              <select
-                id="project-switcher"
-                value={activeProject?.id ?? ''}
-                onChange={(event) => setActiveProjectId(event.target.value)}
-                disabled={projects.length === 0}
-                className="bg-surface-variant border border-outline-variant text-xs font-semibold text-white rounded-md px-2 sm:px-3 py-1 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed max-w-44 sm:max-w-[16rem]"
-              >
-                {projects.length === 0 ? (
-                  <option value="">No Projects</option>
-                ) : (
-                  projects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              {activeProject ? (
-                <span className="hidden md:inline text-[10px] uppercase tracking-widest text-muted whitespace-nowrap">
-                  {activeProject.plan} / {activeProject.role}
-                </span>
-              ) : null}
-            </div>
-          </div>
+          <label htmlFor="project-switcher" className="sr-only">
+            Project
+          </label>
+          <select
+            id="project-switcher"
+            value={activeProject?.id ?? ''}
+            onChange={(event) => setActiveProjectId(event.target.value)}
+            disabled={projects.length === 0}
+            className="bg-surface-container border border-outline text-sm font-medium text-on-surface rounded-lg pl-3 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed max-w-44 sm:max-w-64"
+          >
+            {projects.length === 0 ? (
+              <option value="">No projects</option>
+            ) : (
+              projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))
+            )}
+          </select>
+          {activeProject ? (
+            <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-secondary whitespace-nowrap">
+              <span className="rounded-md border border-outline px-1.5 py-0.5 capitalize">{activeProject.plan}</span>
+              <span className="capitalize">{activeProject.role}</span>
+            </span>
+          ) : null}
 
-          <div className="hidden lg:block h-4 w-px bg-outline-variant"></div>
           <form
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
               router.push(logsSearchUrl(headerSearch.trim()));
             }}
-            className="hidden xl:flex items-center bg-surface-variant rounded-md px-3 py-1 border border-outline-variant focus-within:ring-1 focus-within:ring-primary/50 transition-all"
+            className="hidden xl:flex items-center ml-2 bg-surface-container rounded-lg px-3 py-1.5 border border-outline-variant focus-within:border-primary transition-colors"
           >
-            <Search className="text-secondary w-4 h-4 mr-2" aria-hidden="true" />
+            <Search className="text-muted w-4 h-4 mr-2" aria-hidden="true" />
             <input
               type="search"
               aria-label="Search logs"
               value={headerSearch}
               onChange={(event) => setHeaderSearch(event.target.value)}
-              placeholder="Search logs (endpoint, IP, user agent)"
-              className="bg-transparent border-none focus:ring-0 text-xs text-primary-foreground w-56 placeholder:text-muted outline-none"
+              placeholder="Search logs by endpoint, IP or user agent"
+              className="bg-transparent border-none focus:ring-0 text-sm text-on-surface w-72 placeholder:text-muted outline-none"
             />
           </form>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* Phones get a compact select; wider screens the button group (KI-50). */}
-          <select
-            aria-label="Timeframe"
-            value={timeframe}
-            onChange={(event) => setTimeframe(event.target.value as DashboardTimeframe)}
-            className="md:hidden bg-surface-variant border border-outline-variant text-xs font-semibold text-white rounded-md px-2 py-1"
-          >
-            {TIMEFRAMES.map((time) => (
-              <option key={time} value={time}>
-                {time}
-              </option>
-            ))}
-          </select>
-          <div
-            role="group"
-            aria-label="Timeframe"
-            className="hidden md:flex items-center gap-1 bg-surface-variant border border-outline-variant rounded-md p-1"
-          >
-            {TIMEFRAMES.map((time) => (
-              <button
-                key={time}
-                type="button"
-                aria-pressed={time === timeframe}
-                onClick={() => setTimeframe(time)}
-                className={`px-3 py-1 text-xs font-medium uppercase tracking-widest transition-colors ${
-                  time === timeframe
-                    ? 'bg-surface-container-high text-on-surface border border-outline-variant'
-                    : 'text-secondary hover:text-primary-foreground'
-                }`}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {showTimeframe ? (
+            <>
+              {/* Phones get a compact select; wider screens the button group (KI-50). */}
+              <select
+                aria-label="Timeframe"
+                value={timeframe}
+                onChange={(event) => setTimeframe(event.target.value as DashboardTimeframe)}
+                className="md:hidden bg-surface-container border border-outline text-sm text-on-surface rounded-lg px-2 py-1.5"
               >
-                {time}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2 ml-1">
-            <Link
-              href={ROUTES.dashboard.alerts}
-              aria-label="Alerts"
-              title="Alerts"
-              className="p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors"
-            >
-              <Bell className="w-5 h-5" aria-hidden="true" />
-            </Link>
-            <a
-              href={EXTERNAL_LINKS.docs}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Docs and help"
-              title="Docs and help"
-              className="hidden sm:inline-flex p-1.5 text-secondary hover:bg-surface-container-high rounded-md transition-colors"
-            >
-              <HelpCircle className="w-5 h-5" aria-hidden="true" />
-            </a>
-            {/* User Profile Dropdown */}
-            <div className="relative" ref={dropdownRef}>
-              <button
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                aria-label="Account menu"
-                aria-expanded={isDropdownOpen}
-                className="w-8 h-8 rounded-full bg-linear-to-br from-primary to-[#ff8a6b] flex items-center justify-center text-xs font-bold text-white hover:ring-2 hover:ring-primary/50 transition-all"
+                {TIMEFRAMES.map((time) => (
+                  <option key={time} value={time}>
+                    Last {time}
+                  </option>
+                ))}
+              </select>
+              <div
+                role="group"
+                aria-label="Timeframe"
+                className="hidden md:flex items-center gap-0.5 bg-surface-container border border-outline-variant rounded-lg p-0.5"
               >
-                {userInitial}
-              </button>
-              {isDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-surface-container-high border border-outline-variant rounded-md shadow-lg z-50">
-                  <div className="p-3 border-b border-outline-variant">
-                    <p className="text-xs font-bold text-on-surface">{profileQuery.data?.name || 'User'}</p>
-                    <p className="text-[10px] text-secondary truncate">{profileQuery.data?.email || ''}</p>
-                  </div>
-                  <Link
-                    href={ROUTES.dashboard.settings}
-                    onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-xs text-secondary hover:text-on-surface hover:bg-surface-variant transition-colors"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>Profile & Settings</span>
-                  </Link>
+                {TIMEFRAMES.map((time) => (
                   <button
-                    onClick={() => {
-                      logoutMutation.mutate();
-                      setIsDropdownOpen(false);
-                    }}
-                    disabled={logoutMutation.isPending}
-                    className="w-full flex items-center gap-3 px-4 py-2 text-xs text-secondary hover:text-red-400 hover:bg-surface-variant transition-colors disabled:opacity-50"
+                    key={time}
+                    type="button"
+                    aria-pressed={time === timeframe}
+                    onClick={() => setTimeframe(time)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                      time === timeframe ? 'bg-surface-container-highest text-on-surface' : 'text-secondary hover:text-on-surface'
+                    }`}
                   >
-                    <LogOut className="w-4 h-4" />
-                    <span>{logoutMutation.isPending ? 'Signing out...' : 'Sign Out'}</span>
+                    {time}
                   </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          <Link
+            href={ROUTES.dashboard.alerts}
+            aria-label="Alerts"
+            title="Alerts"
+            className="p-2 text-secondary hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"
+          >
+            <Bell className="w-4.5 h-4.5" aria-hidden="true" />
+          </Link>
+
+          <div className="relative" ref={dropdownRef}>
+            <button
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              aria-label="Account menu"
+              aria-expanded={isDropdownOpen}
+              className="w-8 h-8 rounded-full bg-primary/15 border border-primary/40 flex items-center justify-center text-xs font-semibold text-primary hover:bg-primary/25 transition-colors"
+            >
+              {userInitial}
+            </button>
+            {isDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-surface-container border border-outline rounded-xl shadow-xl shadow-black/40 z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-outline-variant">
+                  <p className="text-sm font-medium text-on-surface truncate">{profileQuery.data?.name || 'User'}</p>
+                  <p className="text-xs text-secondary truncate">{profileQuery.data?.email || ''}</p>
                 </div>
-              )}
-            </div>
+                <Link
+                  href={ROUTES.dashboard.settings}
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                >
+                  <User className="w-4 h-4" aria-hidden="true" />
+                  <span>Profile & settings</span>
+                </Link>
+                <button
+                  onClick={() => {
+                    logoutMutation.mutate();
+                    setIsDropdownOpen(false);
+                  }}
+                  disabled={logoutMutation.isPending}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-on-surface-variant hover:text-error hover:bg-surface-container-high transition-colors disabled:opacity-50"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <span>{logoutMutation.isPending ? 'Signing out…' : 'Sign Out'}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="lg:ml-55 p-3 sm:p-5 min-h-[calc(100vh-3.5rem)] relative bg-app">
-        <div className="absolute inset-0 pointer-events-none opacity-[0.02] grid-blueprint"></div>
-        <div className="relative z-10">{children}</div>
-      </main>
+      <main className="lg:ml-60 min-h-[calc(100vh-3.5rem)]">{children}</main>
     </div>
   );
 }
