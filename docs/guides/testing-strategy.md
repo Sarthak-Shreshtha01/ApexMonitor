@@ -87,7 +87,7 @@ While the bug exists the suite stays green. **When you fix a bug, its test start
 
 `.github/workflows/ci.yml` runs five jobs on every push and PR, on the Node version in `.nvmrc` (24):
 
-1. **build-and-verify:** migration checks, `npm run format:check` (Prettier), `npm run lint`, server typecheck, builds (the server bundle is checked for unresolved aliases), SDK conformance
+1. **build-and-verify:** `npm audit --omit=dev` (fails on any known vulnerability in shipped dependencies), migration checks, `npm run format:check` (Prettier), `npm run lint`, server typecheck, builds (the server bundle is checked for unresolved aliases), SDK conformance
 2. **unit-tests:** `npm test`, then server coverage (uploaded as the `server-coverage` artifact). It fails below the thresholds in `apps/server/vitest.config.ts` (statements 80 %, branches 86 %, functions 79 %, lines 80 %): a ratchet just under the 2026-12-11 baseline (80.5 % lines). Raise them when coverage grows; never lower them to make a change pass
 3. **integration-tests:** Postgres, Mongo, Redis and RabbitMQ service containers, then `npm run test:integration`
 4. **browser-tests:** the same service containers, Playwright's Chromium, then `npm run test:e2e`; the report and traces are uploaded when it fails

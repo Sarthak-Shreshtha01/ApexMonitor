@@ -30,7 +30,7 @@ _All done (see Done)._
 
 ## Later: cleanup (P3)
 
-_All done (see Done)._
+1. [ ] **Vitest 4** (dev-only advisories in Vitest 3's tinypool/mocker/glob). Vitest 4 measures coverage through the AST and reports branches at 69 % where Vitest 3 says 86 %, so the coverage thresholds need re-baselining: needs the owner's sign-off, not a silent change.
 
 ## Backlog: product (P3–P7, see plan.md)
 
@@ -50,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-11: Dependency security: production `npm audit` went from 20 findings (5 critical: mongodb, mongoose, next, proxy-addr IP spoofing, cross-spawn) to 0 (Next 16.5.1, socket.io-client 4.8.4, `ws` 8.23.2 override, patch updates); CI now fails on any vulnerable shipped dependency. Lint tooling and esbuild updated; `rimraf` replaced with `fs.rmSync`
 - [x] 2026-12-11: Subscription periods (KI-7, part): a payment buys 30 days of PRO instead of PRO forever; paying early extends the period; an ended period counts as FREE everywhere the plan is read (no job needed), and the cached tier never outlives it. Existing PRO rows keep 30 days from their last payment (migration 0014). Billing shows "Paid until"
 - [x] 2026-12-11: Terms of service and privacy policy (KI-51) at `/terms` and `/privacy`, written from what the code actually collects and keeps; linked from the footer and sign-up; operator name and contact from `NEXT_PUBLIC_OPERATOR_NAME`/`_CONTACT`, with a visible note when unset. A starting point to review before launch, not legal advice. Footer section links now work from every page
 - [x] 2026-12-11: Request-log client IPs are hashed with a server-keyed HMAC; the previous unkeyed `sha256(ip:project:date)` could be reversed by trying every IPv4 address

@@ -17,6 +17,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: No known-vulnerable production dependencies
+        run: npm audit --omit=dev --audit-level=moderate
       - run: npm run validate:migrations
       - run: npm run format:check
       - run: npm run lint
