@@ -164,8 +164,14 @@ describe('ingest → workers → query APIs (real stack)', () => {
   it('live counters are written for the websocket pulse', async () => {
     await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [logEntry(), logEntry({ statusCode: 503 })] } });
     const redis = await redisClient();
-    expect(Number(await redis.get(`live:${t.projectId}:requests`))).toBeGreaterThanOrEqual(2);
-    expect(Number(await redis.get(`live:${t.projectId}:errors`))).toBeGreaterThanOrEqual(1);
+    const totals = { requests: 0, errors: 0 };
+    for (const k of await redis.keys(`live:${t.projectId}:t:*`)) {
+      const h = await redis.hgetall(k);
+      totals.requests += Number(h.requests ?? 0);
+      totals.errors += Number(h.errors ?? 0);
+    }
+    expect(totals.requests).toBeGreaterThanOrEqual(2);
+    expect(totals.errors).toBeGreaterThanOrEqual(1);
   });
 
   it('ingest validation and key errors', async () => {
@@ -317,7 +323,7 @@ describe('ingest → workers → query APIs (real stack)', () => {
       const k = windowKeys('ingest', tenant.projectId, Date.now());
       // current + previous window: 20 events even if the test crossed a minute boundary
       expect(Number((await redis.get(k.current)) ?? 0) + Number((await redis.get(k.previous)) ?? 0)).toBe(20);
-      expect(await redis.get(`live:${tenant.projectId}:requests`)).not.toBeNull(); // pipelined live counters landed
+      expect(await redis.keys(`live:${tenant.projectId}:t:*`)).not.toHaveLength(0); // pipelined live counters landed
     } finally {
       config.RATE_LIMIT_RPM = original;
     }

@@ -162,15 +162,16 @@ describe('live traffic websocket (real stack)', () => {
     expect((await join(other.accessToken, t.projectId)).event).toBe('join:error');
   });
 
-  it('pulse:live reflects ingested traffic within one tick', async () => {
+  it('pulse:live reflects ingested traffic once its 5-second bucket completes', async () => {
     const { key } = await createIngestKey(t);
     const { socket } = await join(t.accessToken, t.projectId);
     await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs: [logEntry(), logEntry({ statusCode: 500 }), logEntry()] } });
     const pulse: any = await new Promise((resolve) => socket.on('pulse:live', (p: any) => p.data.rps > 0 && resolve(p)));
     expect(pulse.projectId).toBe(t.projectId);
     expect(pulse.data.errorRate).toBeCloseTo(33.33, 1);
-    expect(pulse.data.topEndpoints[0].endpoint).toBe('GET /api/items/:id');
-  }, 15_000);
+    expect(pulse.data.topEndpoints[0]).toMatchObject({ endpoint: 'GET /api/items/:id', requests: 3 });
+    expect(pulse.data.series.reduce((n: number, p: { requests: number }) => n + p.requests, 0)).toBe(3);
+  }, 20_000);
 });
 
 describe('platform endpoints (real stack)', () => {

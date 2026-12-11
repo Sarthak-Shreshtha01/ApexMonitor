@@ -60,7 +60,7 @@ export class FakeRedis {
         return results;
       },
     };
-    for (const name of ['incrby', 'incrbyfloat', 'expire', 'zincrby', 'set', 'get', 'del', 'hincrby', 'hgetall']) {
+    for (const name of ['incrby', 'incrbyfloat', 'expire', 'zincrby', 'zrevrange', 'set', 'get', 'del', 'hincrby', 'hgetall']) {
       chain[name] = (...args: unknown[]) => {
         queued.push([name, args]);
         return chain;

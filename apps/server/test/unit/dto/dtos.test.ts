@@ -21,6 +21,9 @@ describe('IngestBatchDto', () => {
   });
 
   it('applies log entry defaults', () => {
+    const fractional = LogEntrySchema.parse({ method: 'GET', endpoint: '/', statusCode: 200, latencyMs: 12.4, timestamp: now });
+    expect(fractional.latencyMs).toBe(12); // timers measure fractions of a ms; a whole batch used to be refused for it
+    expect(LogEntrySchema.parse({ method: 'GET', endpoint: '/', statusCode: 200, latencyMs: 0.6, timestamp: now }).latencyMs).toBe(1);
     const parsed = LogEntrySchema.parse({ method: 'GET', endpoint: '/', statusCode: 200, latencyMs: 1, timestamp: now });
     expect(parsed).toMatchObject({ ip: '0.0.0.0', userAgent: '', tags: [] });
   });
@@ -39,7 +42,6 @@ describe('IngestBatchDto', () => {
     ['status 600', { logs: [logEntry({ statusCode: 600 })] }],
     ['status 99', { logs: [logEntry({ statusCode: 99 })] }],
     ['negative latency', { logs: [logEntry({ latencyMs: -1 })] }],
-    ['fractional latency', { logs: [logEntry({ latencyMs: 1.5 })] }],
     ['latency > 300s', { logs: [logEntry({ latencyMs: 300_001 })] }],
     ['non-ISO timestamp', { logs: [logEntry({ timestamp: '2026-01-01 00:00' })] }],
     ['endpoint too long', { logs: [logEntry({ endpoint: `/${'a'.repeat(512)}` })] }],

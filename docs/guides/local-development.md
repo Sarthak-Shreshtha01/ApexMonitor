@@ -63,6 +63,8 @@ Check: `curl localhost:3000/ready` should report all dependencies healthy.
 
 ## 6. Send test data
 
+To watch live traffic flow through the real pipeline, run `APEX_API_KEY=<ingest key> npm run demo:app`: a small shop API instrumented with the TypeScript SDK and a load driver (`RPS`, `DURATION_S`), with an incident after 90 s (checkout fails, search slows; `INCIDENT_AFTER_S`, `INCIDENT_FOR_S`). Open Live Traffic and add an alert rule on `/api/checkout` to see it fire and recover.
+
 Quickest: `npm run dev:seed` creates a demo account (`demo@example.com`, password in `scripts/dev-seed.mjs`) with a day of API traffic (errors, a latency spike), browser page views and web vitals from several countries, two alert rules and a teammate, so every dashboard page has something to show. Start the API with `TRUST_PROXY=loopback` (or put it in `.env`) to see the seeded countries; without it the API ignores the country headers the seed sends. `API_URL=… npm run dev:seed` targets another API. By hand:
 
 1. Register at http://localhost:3001/register (creates a default project).

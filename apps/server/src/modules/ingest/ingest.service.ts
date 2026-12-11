@@ -7,6 +7,7 @@ import { publish } from '@infrastructure/rabbitmq';
 import { IngestBatch } from './dto/ingest-batch.dto';
 import { normalizeRoute } from '@shared/utils/route.utils';
 import { enforceRateLimit } from '@shared/rate-limit/sliding-window';
+import { recordLiveTraffic } from '@shared/live/live-window';
 
 export class IngestService {
   /**
@@ -125,27 +126,8 @@ export class IngestService {
       },
     });
 
-    // 4. Increment Live WebSocket Counters
-    const totalErrors = normalizedLogs.reduce((sum, log) => sum + (log.statusCode >= 400 ? 1 : 0), 0);
-    const totalLatency = normalizedLogs.reduce((sum, log) => sum + log.latencyMs, 0);
-
-    // One round trip for all live counters (they were one call per log).
-    const endpointKey = `live:${dto.projectId}:endpoints`;
-    const perEndpoint = new Map<string, number>();
-    for (const log of normalizedLogs) {
-      const member = `${log.method} ${log.endpoint}`;
-      perEndpoint.set(member, (perEndpoint.get(member) ?? 0) + 1);
-    }
-    const live = redis
-      .pipeline()
-      .incrby(`live:${dto.projectId}:requests`, normalizedLogs.length)
-      .expire(`live:${dto.projectId}:requests`, 5)
-      .incrby(`live:${dto.projectId}:errors`, totalErrors)
-      .expire(`live:${dto.projectId}:errors`, 5)
-      .incrbyfloat(`live:${dto.projectId}:latency_total`, totalLatency)
-      .expire(`live:${dto.projectId}:latency_total`, 5);
-    for (const [member, count] of perEndpoint) live.zincrby(endpointKey, count, member);
-    await live.expire(endpointKey, 8).exec();
+    // 4. Live traffic (the current 5-second bucket; see shared/live/live-window.ts)
+    await recordLiveTraffic(redis, dto.projectId, normalizedLogs);
 
     return { received: normalizedLogs.length, batchId };
   }

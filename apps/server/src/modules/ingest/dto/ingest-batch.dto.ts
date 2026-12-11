@@ -6,7 +6,12 @@ export const LogEntrySchema = z.object({
   method: z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']),
   endpoint: z.string().min(1).max(512),
   statusCode: z.number().int().min(100).max(599),
-  latencyMs: z.number().int().min(0).max(300_000),
+  // Fractions are rounded: timers (performance.now, process.hrtime) measure sub-millisecond time.
+  latencyMs: z
+    .number()
+    .min(0)
+    .max(300_000)
+    .transform((ms) => Math.round(ms)),
   ip: z.string().max(64).default('0.0.0.0'),
   userAgent: z.string().max(512).optional().default(''),
   timestamp: z.string().datetime(), // Must be ISO 8601 UTC

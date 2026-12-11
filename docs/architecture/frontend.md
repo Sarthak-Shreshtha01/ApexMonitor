@@ -32,7 +32,9 @@ apps/web/
 └── proxy.ts                  optional server-side redirect to /login (Next 16 "proxy", formerly middleware)
 ```
 
-The sidebar groups pages into Monitor, Respond and Configure, with "Docs and help" at its foot. The header has the project switcher, a log search (opens `/logs?search=…`), the timeframe picker (only on pages whose data follows it: Overview, Live Traffic, Logs, Web Analytics, Keys), the Alerts bell and the account menu.
+The sidebar groups pages into Monitor, Respond and Configure, with "Docs and help" at its foot. The header has the project switcher, a log search (opens `/logs?search=…`), the timeframe picker (only on pages whose data follows it: Overview, Logs, Web Analytics, Keys), an alert status (red "N alerts firing", green "All clear", or "No alerts set"; the Alerts nav item shows the firing count) and the account menu. Until the email is confirmed a banner under the header offers to resend the link.
+
+Live Traffic is always the last 5 minutes: headline numbers over 10 s with 2-minute sparklines, requests and latency per 5 s from `pulse:live`, a live request tail (newest 50, every 2 s, "Errors only" filter), the busiest endpoints of the last minute and recent anomalies; Pause freezes the view without leaving the socket room. Status codes, latencies and error rates use one colour rule everywhere (`shared/format/severity.ts`: 2xx green, 3xx blue, 4xx amber, 5xx red; latency amber from 1 s, red from 3 s; error rate amber above 1 %, red from 5 %).
 
 ## Design system
 

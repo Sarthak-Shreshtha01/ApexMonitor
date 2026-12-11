@@ -84,8 +84,8 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | `rate:auth:<endpoint>:ip:<ip>:<minute index>` / `rate:auth:<endpoint>:email:<sha256(email)[:32]>:<minute index>` | attempts on login, register, forgot/reset password and verify (`AUTH_RATE_LIMIT_RPM` per email, 5× per IP) | 120 s | shared/middleware/auth-rate-limit |
 | `ingest:idempotency:<projectId>:<key>` | JSON | 300 s | ingest.service |
 | `rum:idempotency:<projectId>:<key>` | string (batchId) | 300 s | rum.service |
-| `live:<projectId>:requests` / `:errors` / `:latency_total` | counter / float | 5 s | ingest.service → websocket |
-| `live:<projectId>:endpoints` | sorted set | 8 s | ingest.service → websocket |
+| `live:<projectId>:t:<bucket>` | hash `requests`, `errors`, `latency_ms` (sum) for one 5-second bucket (`bucket` = epoch s / 5) | 315 s | ingest.service → websocket (`shared/live/live-window.ts`) |
+| `live:<projectId>:er:<bucket>` / `:ee:` / `:el:` | sorted sets by `METHOD /endpoint`: requests, errors, latency sum | 315 s | same; top endpoints over the last 12 buckets |
 | `anomaly:hist:<projectId>:<method>:<endpoint>:<minute>` | hash (latency bucket → count) | 35 min | anomaly.worker: one per endpoint per UTC minute (minute = epoch ms / 60000) |
 | `anomaly:cooldown:<projectId>:<method>:<endpoint>` | string | 300 s | anomaly.worker: set when an insight is created |
 | `rum:hll:<projectId>:<path>:<device>:<browser>:<country>:<region>:<referrer>:<hour>:visitors` / `:sessions` | HyperLogLog | 8 days | rum.worker: distinct visitors/sessions per `hourly_rum_metrics` row (page views only) |

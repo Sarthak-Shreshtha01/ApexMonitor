@@ -2,9 +2,11 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { getTimeRange } from '@/shared/time/timeRange';
-import { formatLatency } from '@/shared/format/metrics';
+import { formatLatency, formatPercent } from '@/shared/format/metrics';
 import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { useQuery } from '@tanstack/react-query';
+import { StatusCode } from '@/shared/ui/StatusCode';
+import { errorRateTone, latencyTone, statusTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
 import { Copy, Search } from 'lucide-react';
 import Link from 'next/link';
 import { connectProjectSocket } from '@/shared/realtime/projectSocket';
@@ -98,9 +100,9 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
           <div className="bg-surface px-4 py-3 rounded-xl border border-outline-variant min-w-0">
             <p className="text-xs text-secondary mb-1">Error rate</p>
             <p
-              className={`text-xl font-semibold tracking-tight tabular-nums ${(logsQuery.data?.summary.errorRate ?? 0) > 0 ? 'text-warning' : 'text-on-surface'}`}
+              className={`text-xl font-semibold tracking-tight tabular-nums ${TONE_TEXT_CLASS[errorRateTone(logsQuery.data?.summary.errorRate ?? 0, logsQuery.data?.summary.total ?? 0)]}`}
             >
-              {logsQuery.data?.summary.errorRate ?? 0}%
+              {logsQuery.data ? formatPercent(logsQuery.data.summary.errorRate) : '—'}
             </p>
           </div>
           <div className="bg-surface px-4 py-3 rounded-xl border border-outline-variant min-w-0">
@@ -178,19 +180,23 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </button>
       </form>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/15 overflow-hidden shadow-2xl">
+      <div className="bg-surface rounded-lg border border-outline-variant overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-195 lg:min-w-225">
             <thead>
-              <tr className="bg-surface-container-low border-b border-outline-variant/10">
-                {['Status', 'Method', 'Path', 'Duration', 'Timestamp', 'Action'].map((header) => (
-                  <th key={header} className={`px-6 py-4 text-xs font-bold text-secondary ${header === 'Action' ? 'text-right' : ''}`}>
+              <tr className="border-b border-outline-variant">
+                {['Time', 'Status', 'Method', 'Path', 'Duration', 'Action'].map((header) => (
+                  <th
+                    key={header}
+                    scope="col"
+                    className={`px-4 py-2.5 text-xs font-medium text-secondary ${header === 'Action' || header === 'Duration' ? 'text-right' : ''}`}
+                  >
                     {header}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/5">
+            <tbody className="divide-y divide-outline-variant">
               {logsQuery.isLoading ? (
                 <tr>
                   <td className="px-6 py-8 text-sm text-secondary" colSpan={6}>
@@ -253,29 +259,27 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
 }
 
 function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; onToggle: () => void }) {
-  const statusTone =
-    log.statusCode >= 500
-      ? 'bg-error/10 text-error border-error/20'
-      : log.statusCode >= 400
-        ? 'bg-tertiary/10 text-tertiary border-tertiary/20'
-        : 'bg-secondary/10 text-secondary border-secondary/20';
-
-  // Red is for errors only; methods stay neutral.
-  const methodTone = log.method === 'GET' ? 'text-secondary' : 'text-on-surface';
-
-  const formattedTime = formatDateTime(log.timestamp);
-
+  const tone = statusTone(log.statusCode);
   return (
     <>
-      <tr onClick={onToggle} className="group hover:bg-surface-container-high/50 cursor-pointer transition-colors">
-        <td className="px-6 py-4">
-          <span className={`px-2 py-1 rounded text-[10px] font-bold border ${statusTone}`}>{log.statusCode}</span>
+      <tr
+        onClick={onToggle}
+        className={`group cursor-pointer border-l-2 transition-colors hover:bg-surface-container ${
+          tone === 'bad' ? 'border-l-error bg-error/5' : tone === 'warn' ? 'border-l-warning' : 'border-l-transparent'
+        }`}
+      >
+        <td className="px-4 py-2 font-mono text-xs text-muted tabular-nums whitespace-nowrap" title={formatDateTime(log.timestamp)}>
+          {formatDateTime(log.timestamp)}
         </td>
-        <td className={`px-6 py-4 font-mono text-xs ${methodTone}`}>{log.method}</td>
-        <td className="px-6 py-4 font-mono text-xs text-on-surface truncate max-w-xs">{log.endpoint}</td>
-        <td className="px-6 py-4 text-xs font-medium text-secondary">{formatLatency(log.latencyMs)}</td>
-        <td className="px-6 py-4 text-xs text-secondary">{formattedTime}</td>
-        <td className="px-6 py-4 text-right text-xs">
+        <td className="px-4 py-2">
+          <StatusCode code={log.statusCode} />
+        </td>
+        <td className="px-4 py-2 font-mono text-xs text-on-surface-variant">{log.method}</td>
+        <td className="px-4 py-2 font-mono text-[13px] text-on-surface truncate max-w-md">{log.endpoint}</td>
+        <td className={`px-4 py-2 text-right font-mono text-xs tabular-nums ${TONE_TEXT_CLASS[latencyTone(log.latencyMs)]}`}>
+          {formatLatency(log.latencyMs)}
+        </td>
+        <td className="px-4 py-2 text-right text-xs">
           <button
             type="button"
             onClick={(event) => {

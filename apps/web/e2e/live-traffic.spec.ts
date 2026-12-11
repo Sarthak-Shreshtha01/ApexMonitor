@@ -23,31 +23,35 @@ test('live traffic joins the project room and receives pulses for new requests',
   await expect.poll(() => frames.some((f) => f.includes('pulse:live') && f.includes('/api/live-check')), { timeout: 15_000 }).toBe(true);
 });
 
-test('error rate and recent errors cover the whole timeframe, not the last minute or newest requests', async ({ page }) => {
+test('live requests stream in with their status, and the live numbers follow the traffic', async ({ page }) => {
   await registerViaUi(page);
-  const projectName = `Errors ${Date.now()}`;
+  const projectName = `Tail ${Date.now()}`;
   const apiKey = await createProjectAndKeyViaUi(page, projectName);
   await selectProject(page, projectName);
 
-  // Three errors, then more successful requests than the old client-side filter looked at.
-  await ingest(page.request, apiKey, [
-    { endpoint: '/api/pay', method: 'POST', statusCode: 500 },
-    { endpoint: '/api/pay', method: 'POST', statusCode: 502 },
-    { endpoint: '/api/users/1', statusCode: 404 },
-  ]);
-  await ingest(
-    page.request,
-    apiKey,
-    Array.from({ length: 57 }, () => ({ endpoint: '/api/ok' })),
-  );
-
   await page.goto('/live-traffic');
-  // 3 of 60 requests failed: 5%, whatever the last minute looked like (it used to read 0.00%).
-  await expect.poll(async () => (await page.getByText('3 errors').count()) > 0, { timeout: 20_000 }).toBe(true);
-  await expect(page.getByText('5%', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Waiting for requests/)).toBeVisible();
 
-  const stream = page.getByRole('region', { name: 'Recent errors' });
-  await expect(stream.getByRole('link')).toHaveCount(3);
-  await stream.getByRole('link').first().click();
+  await ingest(page.request, apiKey, [
+    { endpoint: '/api/pay', method: 'POST', statusCode: 502, latencyMs: 3500 },
+    { endpoint: '/api/users/1', statusCode: 404 },
+    ...Array.from({ length: 8 }, () => ({ endpoint: '/api/ok' })),
+  ]);
+
+  // The tail polls every 2 s: the requests appear without a reload, newest first.
+  const tail = page.getByRole('list', { name: 'Newest requests' });
+  await expect(tail.getByRole('link')).toHaveCount(10, { timeout: 10_000 });
+  await expect(tail.getByRole('link', { name: /^502 POST \/api\/pay, 3\.50s/ })).toBeVisible();
+
+  // Errors only: the two failures.
+  await page.getByLabel('Errors only').check();
+  await expect(tail.getByRole('link')).toHaveCount(2);
+
+  // Once the 5-second bucket completes: 10 requests over the 10-second window, 20 % failed.
+  await expect(page.getByRole('region', { name: 'Throughput' })).toContainText('1.00 req/s', { timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Error rate' })).toContainText('20%');
+  await expect(page.getByRole('region', { name: 'Busiest endpoints' })).toContainText('/api/ok');
+
+  await tail.getByRole('link').first().click();
   await expect(page).toHaveURL(/\/requests\/[0-9a-f-]{36}/);
 });

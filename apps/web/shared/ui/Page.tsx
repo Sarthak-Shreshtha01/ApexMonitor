@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Sparkline } from './charts/Sparkline';
 
 /**
  * The building blocks every dashboard page uses, so pages look and read the same:
@@ -70,12 +71,35 @@ const TONE_TEXT: Record<Tone, string> = {
   info: 'text-primary',
 };
 
-export function StatCard({ label, value, hint, tone = 'neutral' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tone }) {
+export function StatCard({
+  label,
+  value,
+  hint,
+  tone = 'neutral',
+  spark,
+  sparkColor,
+  valueTone,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  tone?: Tone;
+  /** Recent values, oldest first, drawn as a small trend line under the number. */
+  spark?: number[];
+  sparkColor?: string;
+  /** Colours the number itself (e.g. an error rate above its threshold). */
+  valueTone?: Tone;
+}) {
   return (
-    <section aria-label={label} className="rounded-xl border border-outline-variant bg-surface p-5 min-w-0">
-      <p className="text-sm text-secondary">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-on-surface tabular-nums">{value}</p>
-      {hint ? <p className={`mt-1 text-xs ${TONE_TEXT[tone]}`}>{hint}</p> : null}
+    <section aria-label={label} className="rounded-lg border border-outline-variant bg-surface px-4 pt-3.5 pb-3 min-w-0 flex flex-col">
+      <p className="text-xs font-medium text-secondary">{label}</p>
+      <p
+        className={`mt-1.5 text-2xl font-semibold tracking-tight tabular-nums ${valueTone && valueTone !== 'neutral' ? TONE_TEXT[valueTone] : 'text-on-surface'}`}
+      >
+        {value}
+      </p>
+      {hint ? <p className={`mt-0.5 text-xs ${TONE_TEXT[tone]}`}>{hint}</p> : null}
+      {spark ? <Sparkline values={spark} color={sparkColor} className="mt-auto pt-2" /> : null}
     </section>
   );
 }

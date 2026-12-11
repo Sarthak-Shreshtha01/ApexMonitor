@@ -86,29 +86,26 @@ describe('WebSocketService', () => {
     expect((await join(signAccessToken(user), PROJECT_B)).payload.message).toBe('No access to this project');
   });
 
-  it('broadcasts pulse:live every 2s from Redis counters plus the latest insight', async () => {
-    redis.store.set(`live:${PROJECT_A}:requests`, '10');
-    redis.store.set(`live:${PROJECT_A}:errors`, '2');
-    redis.store.set(`live:${PROJECT_A}:latency_total`, '500');
-    redis.zsets.set(
-      `live:${PROJECT_A}:endpoints`,
-      new Map([
-        ['GET /a', 7],
-        ['POST /b', 3],
-        ['GET /c', 1],
-        ['GET /d', 0],
-      ]),
+  it('broadcasts pulse:live every 2s: the live window, firing alerts and the latest insight', async () => {
+    const { recordLiveTraffic, LIVE_BUCKET_SECONDS } = await import('@shared/live/live-window');
+    // a full bucket that has completed (10 s ago), so it counts in the headline numbers
+    await recordLiveTraffic(
+      redis as never,
+      PROJECT_A,
+      [
+        { method: 'GET', endpoint: '/a', statusCode: 200, latencyMs: 40 },
+        { method: 'GET', endpoint: '/a', statusCode: 500, latencyMs: 60 },
+      ],
+      Date.now() - LIVE_BUCKET_SECONDS * 1000,
     );
+    pg.respond([{ n: 2 }], /FROM alert_rules/);
     eventBus.emit('anomaly.detected', { projectId: PROJECT_A, endpoint: '/a', type: 'latency_spike', meta: { message: 'spike' } });
     const { socket } = await join(signAccessToken(user), PROJECT_A);
     const pulse: any = await new Promise((r) => socket.once('pulse:live', r));
     expect(pulse).toMatchObject({ type: 'pulse:live', projectId: PROJECT_A });
-    expect(pulse.data).toMatchObject({ rps: 2, errorRate: 20, activeAlerts: 0 });
-    expect(pulse.data.topEndpoints).toEqual([
-      { endpoint: 'GET /a', rps: 1.4, p99: 50 },
-      { endpoint: 'POST /b', rps: 0.6, p99: 50 },
-      { endpoint: 'GET /c', rps: 0.2, p99: 50 },
-    ]);
+    expect(pulse.data).toMatchObject({ rps: 0.2, errorRate: 50, avgLatencyMs: 50, activeAlerts: 2, bucketSeconds: 5, windowSeconds: 10 });
+    expect(pulse.data.series).toHaveLength(60);
+    expect(pulse.data.topEndpoints).toEqual([{ endpoint: 'GET /a', requests: 2, rps: 0.03, errorRate: 50, avgMs: 50 }]);
     expect(pulse.data.latestInsight).toMatchObject({ type: 'latency_spike', endpoint: '/a', message: 'spike' });
   }, 10_000);
 });

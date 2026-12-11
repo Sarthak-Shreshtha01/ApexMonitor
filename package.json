@@ -28,7 +28,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,css}\"",
     "lint": "eslint apps/server packages/sdk packages/browser-sdk scripts --max-warnings 0 && npm run lint --workspace=apps/web",
-    "test:coverage": "npm run test:coverage --workspace=apps/server"
+    "test:coverage": "npm run test:coverage --workspace=apps/server",
+    "demo:app": "node scripts/demo-app.mjs"
   },
   "keywords": [],
   "author": "",

@@ -15,7 +15,10 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
 
   await page.goto('/live-traffic');
   await expect(page.getByText('Throughput', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('req/min', { exact: true })).toBeVisible();
+  // Idle: zero throughput, no made-up latency, and the tail says it is waiting.
+  await expect(page.getByRole('region', { name: 'Throughput' })).toContainText('0.00 req/s');
+  await expect(page.getByRole('region', { name: 'Avg latency' })).toContainText('—');
+  await expect(page.getByText(/Waiting for requests/)).toBeVisible();
   await expect(page.getByText(/Compute Load|Detection Confidence|CORE v2/i)).toHaveCount(0);
 
   await page.goto('/analytics');

@@ -1,100 +1,90 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { getTimeRange } from '@/shared/time/timeRange';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { connectProjectSocket } from '@/shared/realtime/projectSocket';
 import { useProjectStore } from '@/features/projects/state/project.store';
-import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
-import { useMetricsOverview } from '@/features/metrics/hooks/useMetrics';
 import { logsService } from '@/features/logs/api/logs.service';
-import { analyticsService } from '@/features/analytics/api/analytics.service';
 import { insightsService, mergeLiveInsight } from '../api/insights.service';
 
-interface LivePulsePayload {
+/** `pulse:live` data (server: shared/live/live-window.ts). Rates cover the newest completed buckets. */
+export interface LivePulse {
+  bucketSeconds: number;
+  windowSeconds: number;
   rps: number;
   errorRate: number;
+  avgLatencyMs: number;
   activeAlerts: number;
-  topEndpoints: Array<{ endpoint: string; rps: number; p99: number }>;
-  latestInsight: {
-    type: string;
-    endpoint: string;
-    message: string;
-    timestamp: number;
-  } | null;
+  /** Oldest first: the last 5 minutes in `bucketSeconds` steps. */
+  series: Array<{ t: number; requests: number; errors: number; avgMs: number }>;
+  topEndpoints: Array<{ endpoint: string; requests: number; rps: number; errorRate: number; avgMs: number }>;
+  latestInsight: { type: string; endpoint: string; message: string; timestamp: number } | null;
 }
 
-export function useLiveTraffic() {
-  const projectId = useProjectStore((state) => state.activeProjectId);
-  const timeframe = useDashboardStore((state) => state.timeframe);
-  const overviewQuery = useMetricsOverview(projectId, timeframe);
-  const range = getTimeRange(timeframe);
+export type LiveConnection = 'connecting' | 'live' | 'offline';
 
-  const logsQuery = useQuery({
-    queryKey: ['traffic', 'critical-logs', projectId, timeframe],
+/** How many requests the live tail shows, and how often it asks for new ones. */
+export const TAIL_SIZE = 50;
+export const TAIL_REFRESH_MS = 2000;
+
+export function useLiveTraffic({ errorsOnly, paused }: { errorsOnly: boolean; paused: boolean }) {
+  const projectId = useProjectStore((state) => state.activeProjectId);
+  // Keyed by project, so switching projects starts empty without resetting state in an effect.
+  const [live, setLive] = useState<{ projectId: string; pulse: LivePulse | null; connection: LiveConnection; receivedAt: number | null }>();
+  // Pausing freezes what is shown without leaving the room (rejoining would blank the page).
+  const pausedRef = useRef(paused);
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    const update = (patch: Partial<{ pulse: LivePulse | null; connection: LiveConnection; receivedAt: number | null }>) =>
+      setLive((prev) => ({
+        ...(prev?.projectId === projectId ? prev : { pulse: null, connection: 'connecting' as const, receivedAt: null }),
+        ...patch,
+        projectId,
+      }));
+    // "live" means joined: the server accepted our token for this project.
+    const disconnect = connectProjectSocket<LivePulse>(projectId, {
+      onJoined: () => update({ connection: 'live' }),
+      onLeft: () => update({ connection: 'offline' }),
+      onPulse: (event) => {
+        if (pausedRef.current) return;
+        update({ pulse: event.data, receivedAt: Date.now() });
+      },
+    });
+    return () => disconnect();
+  }, [projectId]);
+
+  const current = live?.projectId === projectId ? live : undefined;
+  const pulse = current?.pulse ?? null;
+  const connection: LiveConnection = current?.connection ?? 'connecting';
+  const receivedAt = current?.receivedAt ?? null;
+
+  const tailQuery = useQuery({
+    queryKey: ['traffic', 'tail', projectId, errorsOnly],
     queryFn: () =>
-      logsService.list({
-        projectId: projectId!,
-        statusClass: 'error',
-        page: 1,
-        limit: 30,
-        from: range.from,
-        to: range.to,
-      }),
+      logsService.list({ projectId: projectId!, page: 1, limit: TAIL_SIZE, ...(errorsOnly ? { statusClass: 'error' as const } : {}) }),
     enabled: !!projectId,
-    refetchInterval: 6000,
+    refetchInterval: paused ? false : TAIL_REFRESH_MS,
+    placeholderData: (previous) => previous,
   });
 
   const insightsQuery = useQuery({
     queryKey: ['traffic', 'insights', projectId],
     queryFn: () => insightsService.list(projectId!, 8),
     enabled: !!projectId,
-    refetchInterval: 10000,
+    refetchInterval: 15_000,
   });
-
-  const geoQuery = useQuery({
-    queryKey: ['traffic', 'geo', projectId, timeframe],
-    queryFn: () => analyticsService.getGeo(projectId!, timeframe, 12),
-    enabled: !!projectId,
-    refetchInterval: 12000,
-  });
-
-  const [pulse, setPulse] = useState<LivePulsePayload | null>(null);
-  const [isSocketConnected, setIsSocketConnected] = useState(false);
-
-  useEffect(() => {
-    if (!projectId) return;
-
-    // "Connected" means joined: the server has accepted our token for this project.
-    const disconnect = connectProjectSocket<LivePulsePayload>(projectId, {
-      onJoined: () => setIsSocketConnected(true),
-      onLeft: () => setIsSocketConnected(false),
-      onPulse: (event) => setPulse(event.data),
-    });
-    return () => {
-      disconnect();
-      setIsSocketConnected(false);
-    };
-  }, [projectId]);
-
-  // The server filters to 4xx/5xx: filtering the newest N requests here missed older errors.
-  const criticalLogs = logsQuery.data?.logs ?? [];
-  const criticalTotal = logsQuery.data?.total ?? 0;
-
-  const mergedInsights = mergeLiveInsight(insightsQuery.data ?? [], pulse?.latestInsight ?? null, projectId ?? 'unknown');
 
   return {
     projectId,
-    timeframe,
-    overviewQuery,
-    logsQuery,
-    insightsQuery,
-    geoQuery,
     pulse,
-    isSocketConnected,
-    criticalLogs,
-    criticalTotal,
-    mergedInsights,
-    geo: geoQuery.data ?? [],
+    connection,
+    receivedAt,
+    tailQuery,
+    insights: mergeLiveInsight(insightsQuery.data ?? [], pulse?.latestInsight ?? null, projectId ?? 'unknown'),
+    insightsLoading: insightsQuery.isLoading,
   };
 }

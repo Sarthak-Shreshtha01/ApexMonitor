@@ -144,7 +144,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
       "method": "GET",                     // GET|POST|PUT|DELETE|PATCH|OPTIONS
       "endpoint": "/users/123",            // ≤512; numeric/UUID segments normalised to :id
       "statusCode": 200,                   // 100–599
-      "latencyMs": 42,                     // int 0–300000
+      "latencyMs": 42,                     // 0–300000 ms; fractions are rounded
       "ip": "203.0.113.7",                 // optional, hashed server-side
       "userAgent": "…",                    // optional ≤512
       "timestamp": "2026-11-10T12:00:00Z", // ISO-8601 UTC, required
@@ -262,4 +262,18 @@ Connect to the API origin (`NEXT_PUBLIC_WS_URL`).
 | client → server | `join` | `{ projectId, token }` (access JWT) |
 | server → client | `join:ok` | `{ projectId, userId }` |
 | server → client | `join:error` | `{ message }` |
-| server → client | `pulse:live` | every 2 s: throughput, error rate, avg latency, top endpoints, latest insight |
+| server → client | `pulse:live` | every 2 s, see below |
+
+`pulse:live` is `{type, projectId, timestamp, data}` with `data`:
+
+| Field | Meaning |
+|---|---|
+| `bucketSeconds` | 5: traffic is counted in 5-second buckets; only completed buckets are used |
+| `windowSeconds` | 10: `rps`, `errorRate` and `avgLatencyMs` cover the newest two completed buckets |
+| `rps`, `errorRate` (%), `avgLatencyMs` | headline numbers |
+| `series` | the last 60 buckets (5 minutes), oldest first: `{t (bucket start, epoch ms), requests, errors, avgMs}` |
+| `topEndpoints` | up to 5 busiest over the last minute: `{endpoint ("GET /path"), requests, rps, errorRate, avgMs}` |
+| `activeAlerts` | alert rules of the project currently firing |
+| `latestInsight` | the newest anomaly seen by this server, or null |
+
+Before 2026-12-12, `rps` came from one counter whose expiry each batch extended (it grew without bound under steady traffic), `topEndpoints[].p99` was the average latency of all endpoints, and `activeAlerts` was always 0.

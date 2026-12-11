@@ -13,6 +13,9 @@ import { BUTTON, PageContainer, PageHeader, Panel, StatCard } from '@/shared/ui/
 import { TimeSeriesChart } from '@/shared/ui/charts/TimeSeriesChart';
 import { fillHourly } from '@/shared/time/timeRange';
 import { CHART } from '@/shared/ui/charts/chartColors';
+import Link from 'next/link';
+import { logsSearchUrl } from '@/shared/routes/routes';
+import { errorRateTone, latencyTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
 
 export function OverviewExplorer() {
   const activeProject = useActiveProject();
@@ -32,6 +35,19 @@ export function OverviewExplorer() {
         values: { ok: Math.max(0, point.requestCount - point.errorCount), errors: point.errorCount },
       })),
     [series, timeframe],
+  );
+
+  const filled = useMemo(
+    () => fillHourly(series, timeframe, (bucket) => ({ bucket, requestCount: 0, errorCount: 0, avgLatency: 0 })),
+    [series, timeframe],
+  );
+  const sparks = useMemo(
+    () => ({
+      requests: filled.map((p) => p.requestCount),
+      errors: filled.map((p) => (p.requestCount ? (p.errorCount / p.requestCount) * 100 : 0)),
+      latency: filled.map((p) => p.avgLatency ?? 0),
+    }),
+    [filled],
   );
 
   // Percentiles come from the API, merged over all requests. Never derive them from bucket averages (KI-44).
@@ -114,20 +130,38 @@ export function OverviewExplorer() {
 
       {!loading && !failed && summary ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Requests" value={formatCount(summary.totalRequests)} hint={formatRequestRate(summary.requestsPerMinute)} />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatCard
-              label="Error Rate"
-              value={formatPercent(summary.errorRate)}
-              hint={`${summary.totalErrors.toLocaleString('en-US')} errors`}
-              tone={summary.totalErrors === 0 ? 'neutral' : summary.errorRate >= 5 ? 'bad' : 'warn'}
+              label="Requests"
+              value={formatCount(summary.totalRequests)}
+              hint={summary.totalRequests > 0 ? formatRequestRate(summary.requestsPerMinute) : 'No requests yet'}
+              spark={summary.totalRequests > 0 ? sparks.requests : undefined}
             />
-            <StatCard label="P99 Latency" value={formatLatency(summary.p99Latency)} hint={`avg ${formatLatency(summary.avgLatency)}`} />
+            <StatCard
+              label="Error rate"
+              value={summary.totalRequests > 0 ? formatPercent(summary.errorRate) : '—'}
+              valueTone={errorRateTone(summary.errorRate, summary.totalRequests)}
+              hint={summary.totalRequests > 0 ? `${summary.totalErrors.toLocaleString('en-US')} errors (4xx and 5xx)` : 'No requests yet'}
+              spark={summary.totalRequests > 0 ? sparks.errors : undefined}
+              sparkColor={CHART.error}
+            />
+            <StatCard
+              label="p99 latency"
+              value={summary.totalRequests > 0 ? formatLatency(summary.p99Latency) : '—'}
+              valueTone={summary.totalRequests > 0 ? latencyTone(summary.p99Latency) : 'neutral'}
+              hint={
+                summary.totalRequests > 0
+                  ? `p50 ${formatLatency(summary.p50Latency)} · avg ${formatLatency(summary.avgLatency)}`
+                  : 'No requests yet'
+              }
+              spark={summary.totalRequests > 0 ? sparks.latency : undefined}
+              sparkColor={CHART.redirect}
+            />
             <StatCard
               label="Apdex"
               value={summary.totalRequests > 0 ? summary.apdex.toFixed(2) : '—'}
-              hint={summary.totalRequests === 0 ? 'No requests' : summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'}
-              tone={summary.totalRequests === 0 ? 'neutral' : summary.apdex >= 0.85 ? 'good' : 'warn'}
+              valueTone={summary.totalRequests === 0 ? 'neutral' : summary.apdex >= 0.85 ? 'good' : summary.apdex >= 0.7 ? 'warn' : 'bad'}
+              hint={summary.totalRequests === 0 ? 'No requests yet' : summary.apdex >= 0.85 ? 'Healthy' : 'Needs attention'}
             />
           </div>
 
@@ -153,7 +187,66 @@ export function OverviewExplorer() {
             />
           </Panel>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <Panel
+            id="endpoints"
+            title="Endpoints"
+            description={`Busiest first, last ${timeframe}. Select one to see its requests.`}
+            bodyClassName="mt-3 overflow-x-auto"
+          >
+            {topEndpoints.length === 0 ? (
+              <p className="px-5 pb-6 pt-2 text-center text-sm text-secondary">No requests in this timeframe.</p>
+            ) : (
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead>
+                  <tr className="border-y border-outline-variant text-xs text-secondary">
+                    <th scope="col" className="px-5 py-2 font-medium">
+                      Endpoint
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Requests
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Error rate
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Avg
+                    </th>
+                    <th scope="col" className="px-5 py-2 text-right font-medium">
+                      p99
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {topEndpoints.slice(0, 10).map((row) => (
+                    <tr key={`${row.method}:${row.endpoint}`} className="hover:bg-surface-container">
+                      <td className="max-w-0 w-full px-5 py-2">
+                        <Link
+                          href={logsSearchUrl(row.endpoint)}
+                          className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-primary"
+                          aria-label={`${row.method} ${row.endpoint}: view requests`}
+                        >
+                          <span className="w-14 shrink-0 font-mono text-[11px] font-medium text-muted">{row.method}</span>
+                          <span className="truncate font-mono text-[13px] text-on-surface hover:text-primary">{row.endpoint}</span>
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-on-surface">{formatCount(row.requests)}</td>
+                      <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[errorRateTone(row.errorRate, row.requests)]}`}>
+                        {formatPercent(row.errorRate)}
+                      </td>
+                      <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.avgLatency)]}`}>
+                        {formatLatency(row.avgLatency)}
+                      </td>
+                      <td className={`px-5 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.p99Latency)]}`}>
+                        {formatLatency(row.p99Latency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Panel>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Panel id="latency-distribution" title="Latency Distribution">
               <div className="space-y-4">
                 <LatencyBar
@@ -171,41 +264,6 @@ export function OverviewExplorer() {
               <p className="mt-5 pt-4 border-t border-outline-variant text-xs text-muted">
                 Computed from {formatCount(summary.totalRequests)} requests in {timeframe}
               </p>
-            </Panel>
-
-            <Panel
-              id="top-endpoints"
-              title="Top Endpoints"
-              description={`Most requested, last ${timeframe}`}
-              bodyClassName="px-5 pb-4 pt-2"
-            >
-              {topEndpoints.length === 0 ? (
-                <p className="py-10 text-center text-sm text-secondary">No requests in this timeframe.</p>
-              ) : (
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="text-xs text-secondary">
-                      <th className="py-2 font-medium">Endpoint</th>
-                      <th className="py-2 font-medium text-right">Requests</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {topEndpoints.slice(0, 6).map((row) => (
-                      <tr key={`${row.method}:${row.endpoint}`}>
-                        <td className="py-2 pr-2 max-w-0 w-full">
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span className="shrink-0 rounded border border-outline px-1.5 text-[11px] font-mono text-on-surface-variant">
-                              {row.method}
-                            </span>
-                            <span className="truncate font-mono text-[13px] text-on-surface">{row.endpoint}</span>
-                          </span>
-                        </td>
-                        <td className="py-2 text-right font-medium text-on-surface tabular-nums">{formatCount(row.requests)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
             </Panel>
 
             <Panel id="status-breakdown" title="Status Breakdown" description="Share of requests by response class">

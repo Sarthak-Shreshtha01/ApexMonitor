@@ -3,10 +3,25 @@ import request from 'supertest';
 import crypto from 'crypto';
 import { appWith, FakeChannel, FakePg, FakeRedis, logEntry, PROJECT_A, PROJECT_B, fakeRabbit } from '../../helpers/fakes';
 import { windowKeys } from '@shared/rate-limit/sliding-window';
+import { LIVE_TTL_SECONDS } from '@shared/live/live-window';
 
 const rateKey = (scope: string, id: string) => windowKeys(scope, id, Date.now()).current;
 
 const redis = new FakeRedis();
+/** Live totals for a project across its 5-second buckets (shared/live/live-window.ts). */
+const liveTotals = (projectId: string) => {
+  const sum = { requests: 0, errors: 0, latency_ms: 0, buckets: 0 };
+  for (const [key, h] of redis.hashes) {
+    if (!key.startsWith(`live:${projectId}:t:`)) continue;
+    sum.buckets += 1;
+    sum.requests += Number(h.get('requests') ?? 0);
+    sum.errors += Number(h.get('errors') ?? 0);
+    sum.latency_ms += Number(h.get('latency_ms') ?? 0);
+  }
+  return sum;
+};
+const liveZset = (projectId: string, kind: 'er' | 'ee' | 'el') =>
+  [...redis.zsets.entries()].find(([k]) => k.startsWith(`live:${projectId}:${kind}:`))?.[1];
 const pg = new FakePg();
 const channel = new FakeChannel();
 vi.mock('@infrastructure/redis', () => ({ getRedis: () => redis }));
@@ -28,6 +43,7 @@ const app = appWith((a) => a.use('/ingest', ingestRouter));
 function reset() {
   redis.store.clear();
   redis.zsets.clear();
+  redis.hashes.clear();
   pg.calls = [];
   channel.published = [];
   validateApiKey.mockReset();
@@ -86,7 +102,7 @@ describe('POST /ingest (controller + router)', () => {
     expect(res.body).toMatchObject({ error: 'FORBIDDEN', requestId: 'test-request-id' });
     expect(channel.published).toHaveLength(0);
     expect(redis.store.get(rateKey('ingest', PROJECT_B))).toBeUndefined();
-    expect(redis.store.get(`live:${PROJECT_B}:requests`)).toBeUndefined();
+    expect(liveTotals(PROJECT_B).buckets).toBe(0);
   });
 
   it('400 on invalid payloads', async () => {
@@ -146,7 +162,7 @@ describe('POST /ingest (controller + router)', () => {
     expect(res.status).toBe(503);
     expect(res.headers['retry-after']).toBe('5');
     expect(res.body.error).toBe('SERVICE_UNAVAILABLE');
-    expect(redis.store.has(`live:${PROJECT_A}:requests`)).toBe(false); // live counters only move for accepted batches
+    expect(liveTotals(PROJECT_A).requests).toBe(0); // live counters only move for accepted batches
   });
 
   it('a failed batch frees its idempotency key so the retry is processed, not answered with a placeholder', async () => {
@@ -242,11 +258,12 @@ describe('IngestService.processBatch', () => {
         logEntry({ latencyMs: 10 }),
       ] as never,
     });
-    expect(redis.store.get(`live:${PROJECT_A}:requests`)).toBe('3');
-    expect(redis.store.get(`live:${PROJECT_A}:errors`)).toBe('2');
-    expect(redis.store.get(`live:${PROJECT_A}:latency_total`)).toBe('160');
-    expect(redis.zsets.get(`live:${PROJECT_A}:endpoints`)?.get('GET /users/:id')).toBe(3);
-    expect(redis.ttl.get(`live:${PROJECT_A}:requests`)).toBe(5);
+    expect(liveTotals(PROJECT_A)).toMatchObject({ requests: 3, errors: 2, latency_ms: 160, buckets: 1 });
+    expect(liveZset(PROJECT_A, 'er')?.get('GET /users/:id')).toBe(3);
+    expect(liveZset(PROJECT_A, 'ee')?.get('GET /users/:id')).toBe(2);
+    expect(liveZset(PROJECT_A, 'el')?.get('GET /users/:id')).toBe(160);
+    const totalsKey = [...redis.hashes.keys()].find((k) => k.startsWith(`live:${PROJECT_A}:t:`))!;
+    expect(redis.ttl.get(totalsKey)).toBe(LIVE_TTL_SECONDS);
   });
 
   it('looks up owner + tier and caches them', async () => {
@@ -308,9 +325,8 @@ describe('IngestService.processBatch', () => {
     const logs = [logEntry({ endpoint: '/a' }), logEntry({ endpoint: '/a' }), logEntry({ endpoint: '/b', statusCode: 500 })] as never;
     await service.processBatch({ projectId: PROJECT_A, sdkVersion: '1.0.0', logs });
     expect(redis.pipeline).toHaveBeenCalledTimes(1);
-    expect(redis.zincrby.mock.calls.filter(([k]) => k === `live:${PROJECT_A}:endpoints`)).toHaveLength(2);
-    expect(redis.store.get(`live:${PROJECT_A}:requests`)).toBe('3');
-    expect(redis.store.get(`live:${PROJECT_A}:errors`)).toBe('1');
+    expect(redis.zincrby.mock.calls.filter(([k]) => String(k).startsWith(`live:${PROJECT_A}:er:`))).toHaveLength(2);
+    expect(liveTotals(PROJECT_A)).toMatchObject({ requests: 3, errors: 1 });
   });
 
   it('idempotency keys are scoped per project', async () => {

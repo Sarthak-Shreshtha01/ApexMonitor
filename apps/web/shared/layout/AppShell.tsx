@@ -26,10 +26,12 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore, type DashboardTimeframe } from '@/features/dashboard/state/dashboard.store';
 import { userService } from '@/features/settings/api/user.service';
+import { VerifyEmailBanner } from '@/features/settings/ui/VerifyEmailBanner';
 import { apiClient } from '@/shared/api/apiClient';
 import { ENDPOINTS } from '@/shared/api/endpoints';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { EXTERNAL_LINKS, logsSearchUrl, ROUTES } from '@/shared/routes/routes';
+import { useFiringAlerts } from '@/features/alerts/hooks/useFiringAlerts';
 
 const TIMEFRAMES: DashboardTimeframe[] = ['1h', '6h', '24h', '7d'];
 
@@ -69,15 +71,43 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
 ];
 
 /** Pages whose data follows the global timeframe; elsewhere the picker would do nothing. */
-const TIMEFRAME_PAGES = [
-  ROUTES.dashboard.overview,
-  ROUTES.dashboard.liveTraffic,
-  ROUTES.dashboard.logs,
-  ROUTES.dashboard.webAnalytics,
-  ROUTES.dashboard.keys,
-];
+const TIMEFRAME_PAGES = [ROUTES.dashboard.overview, ROUTES.dashboard.logs, ROUTES.dashboard.webAnalytics, ROUTES.dashboard.keys];
+
+/**
+ * Header status: whether any alert rule of the project is firing. Red with the count when one is,
+ * green "All clear" when rules exist and none fire, a prompt to add rules when there are none.
+ */
+function AlertStatus() {
+  const { firing, ruleCount, isLoading, isError } = useFiringAlerts();
+  if (isLoading || isError) return null;
+  const firingCount = firing.length;
+  const [label, title, tone] =
+    firingCount > 0
+      ? [
+          `${firingCount} alert${firingCount === 1 ? '' : 's'} firing`,
+          firing.map((r) => r.name).join(', '),
+          'border-error/40 bg-error/10 text-error',
+        ]
+      : ruleCount > 0
+        ? ['All clear', `${ruleCount} alert rule${ruleCount === 1 ? '' : 's'}, none firing`, 'border-success/30 bg-success/10 text-success']
+        : ['No alerts set', 'No alert rules yet: add one to be notified', 'border-outline text-secondary'];
+  return (
+    <Link
+      href={ROUTES.dashboard.alerts}
+      title={title}
+      className={`hidden sm:inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:brightness-125 ${tone}`}
+    >
+      <span
+        className={`h-2 w-2 rounded-full ${firingCount > 0 ? 'bg-error animate-pulse' : ruleCount > 0 ? 'bg-success' : 'bg-muted'}`}
+        aria-hidden="true"
+      />
+      {label}
+    </Link>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { firing } = useFiringAlerts();
   const pathname = usePathname();
   const router = useRouter();
   const clearAuth = useAuthStore((state) => state.clearAuth);
@@ -192,6 +222,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : ''}`} aria-hidden="true" />
                       <span>{link.name}</span>
+                      {link.href === ROUTES.dashboard.alerts && firing.length > 0 ? (
+                        <span
+                          className="ml-auto rounded-full bg-error px-1.5 text-[11px] font-semibold leading-5 text-white tabular-nums"
+                          aria-label={`${firing.length} firing`}
+                        >
+                          {firing.length}
+                        </span>
+                      ) : null}
                     </Link>
                   );
                 })}
@@ -309,14 +347,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </>
           ) : null}
 
-          <Link
-            href={ROUTES.dashboard.alerts}
-            aria-label="Alerts"
-            title="Alerts"
-            className="p-2 text-secondary hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"
-          >
-            <Bell className="w-4.5 h-4.5" aria-hidden="true" />
-          </Link>
+          <AlertStatus />
 
           <div className="relative" ref={dropdownRef}>
             <button
@@ -358,7 +389,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="lg:ml-60 min-h-[calc(100vh-3.5rem)]">{children}</main>
+      <main className="lg:ml-60 min-h-[calc(100vh-3.5rem)]">
+        {profileQuery.data && !profileQuery.data.emailVerifiedAt ? <VerifyEmailBanner email={profileQuery.data.email} /> : null}
+        {children}
+      </main>
     </div>
   );
 }
