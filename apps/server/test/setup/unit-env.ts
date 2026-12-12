@@ -15,6 +15,13 @@ process.env.PHONEPE_ENV = 'sandbox';
 process.env.PHONEPE_MERCHANT_ID = 'PGTESTPAYUAT';
 process.env.PHONEPE_SALT_KEY = '099eb0cd-02cf-4e2a-8aca-3e6c6aff0399';
 process.env.PHONEPE_SALT_INDEX = '1';
+// AutoPay (PhonePe v2) on, with fixed fake credentials; the gateway is always stubbed.
+process.env.PHONEPE_CLIENT_ID = 'UNIT_CLIENT';
+process.env.PHONEPE_CLIENT_SECRET = 'unit-client-secret';
+process.env.PHONEPE_WEBHOOK_USERNAME = 'hook-user';
+process.env.PHONEPE_WEBHOOK_PASSWORD = 'hook-pass';
+process.env.BILLING_SELLER_GSTIN = '29ABCDE1234F1Z5';
+process.env.BILLING_SELLER_STATE_CODE = '29';
 delete process.env.JWT_REFRESH_SECRET;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.GOOGLE_CLIENT_SECRET;

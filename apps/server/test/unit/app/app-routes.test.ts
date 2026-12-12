@@ -201,7 +201,7 @@ describe('client/server path drift', () => {
     return [...new Set([...src.matchAll(/[`'](\/api\/v1\/[^`'?]*)/g)].map((m) => m[1].replace(/\$\{[^}]+\}/g, 'x1')))];
   };
   const isMounted = async (p: string) => {
-    for (const m of ['GET', 'POST', 'PATCH', 'DELETE']) {
+    for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
       const res = await call(m, p).set('authorization', access);
       if (!/^Route .* not found$/.test(res.body?.message ?? '')) return true;
     }

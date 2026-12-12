@@ -80,6 +80,39 @@ describe('config loading', () => {
     expect(JSON.parse(live.stdout.trim().split('\n').pop()!)).toMatchObject({ PHONEPE_ENV: 'production', PHONEPE_SALT_INDEX: 3 });
   });
 
+  it('empty billing variables (as docker compose passes unset ones) mean billing is off, not a boot failure', () => {
+    const blank = Object.fromEntries(
+      [
+        'PHONEPE_MERCHANT_ID',
+        'PHONEPE_SALT_KEY',
+        'PHONEPE_CLIENT_ID',
+        'PHONEPE_CLIENT_SECRET',
+        'PHONEPE_WEBHOOK_USERNAME',
+        'PHONEPE_WEBHOOK_PASSWORD',
+        'BILLING_SELLER_NAME',
+        'BILLING_SELLER_ADDRESS',
+        'BILLING_SELLER_GSTIN',
+        'BILLING_SELLER_STATE_CODE',
+      ].map((k) => [k, '']),
+    );
+    const r = loadConfig({ ...validEnv, NODE_ENV: 'production', PHONEPE_ENV: 'production', ...blank });
+    expect(r.status, r.stderr + r.stdout).toBe(0);
+    const cfg = JSON.parse(r.stdout.trim().split('\n').pop()!);
+    expect(cfg).not.toHaveProperty('PHONEPE_CLIENT_ID');
+    expect(cfg).not.toHaveProperty('PHONEPE_MERCHANT_ID');
+    expect(cfg.BILLING_SELLER_NAME).toBe('ApexMonitor');
+  });
+
+  it('AutoPay settings go together, and a seller GSTIN needs its state code', () => {
+    expect(loadConfig({ ...validEnv, PHONEPE_CLIENT_ID: 'c', PHONEPE_CLIENT_SECRET: 's' }).status).toBe(1);
+    const all = { PHONEPE_CLIENT_ID: 'c', PHONEPE_CLIENT_SECRET: 's', PHONEPE_WEBHOOK_USERNAME: 'u', PHONEPE_WEBHOOK_PASSWORD: 'p' };
+    expect(loadConfig({ ...validEnv, ...all }).status).toBe(0);
+    expect(loadConfig({ ...validEnv, BILLING_SELLER_GSTIN: '29ABCDE1234F1Z5' }).status).toBe(1);
+    expect(loadConfig({ ...validEnv, BILLING_SELLER_GSTIN: '29ABCDE1234F1Z5', BILLING_SELLER_STATE_CODE: '27' }).status).toBe(1);
+    expect(loadConfig({ ...validEnv, BILLING_SELLER_GSTIN: '29ABCDE1234F1Z5', BILLING_SELLER_STATE_CODE: '29' }).status).toBe(0);
+    expect(loadConfig({ ...validEnv, BILLING_INVOICE_PREFIX: 'ABCD' }).status).toBe(1);
+  });
+
   it('DB_AUTO_MIGRATE defaults to on outside production and off in production (KI-15)', () => {
     const last = (env: Record<string, string>) => JSON.parse(loadConfig(env).stdout.trim().split('\n').pop()!).DB_AUTO_MIGRATE;
     expect(last(validEnv)).toBe(true);

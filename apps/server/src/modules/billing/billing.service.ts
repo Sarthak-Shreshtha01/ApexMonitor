@@ -2,13 +2,15 @@ import { getPg } from '@infrastructure/db/postgres';
 import { getRedis } from '@infrastructure/redis';
 import { PhonePeUtils } from '@shared/utils/phonepe.utils';
 import { config, isBillingEnabled } from '@config';
+import { BillingRepository, PRO_PLAN } from './billing.repository';
 
-/** PRO plan: ₹2999 for 30 days, prepaid. Paying again before the period ends extends it. */
-export const PRO_PLAN = { tier: 'PRO', amountPaise: 299900, periodDays: 30 } as const;
+export { PRO_PLAN };
 
 type WebhookOutcome = 'upgraded' | 'failed' | 'ignored';
 
 export class BillingService {
+  private readonly repo = new BillingRepository();
+
   private get db() {
     return getPg();
   }
@@ -74,26 +76,22 @@ export class BillingService {
     }
 
     if (code === 'PAYMENT_SUCCESS') {
-      // One statement, so it is atomic: complete the checkout only if it is still pending
-      // and the paid amount matches what we asked for, then upgrade *that checkout's* user.
-      // Replayed webhooks find no pending row and change nothing.
-      const { rows } = await this.db.query(
-        `WITH done AS (
-           UPDATE billing_checkouts
+      // One transaction: complete the checkout only if it is still pending and the paid amount
+      // matches what we asked for, then give *that checkout's* user a paid period, an invoice
+      // and a receipt. Replayed webhooks find no pending row and change nothing.
+      const rows = await this.repo.inTransaction(async (db) => {
+        const done = await db.query<{ user_id: string; amount_paise: number }>(
+          `UPDATE billing_checkouts
               SET status = 'SUCCESS', gateway_code = $2, completed_at = NOW()
             WHERE merchant_transaction_id = $1 AND status = 'PENDING' AND amount_paise = $3
-        RETURNING user_id, plan_tier, merchant_transaction_id
-         )
-         INSERT INTO subscriptions (user_id, plan_tier, last_tx_id, payment_status, current_period_end)
-         SELECT user_id, plan_tier, merchant_transaction_id, 'SUCCESS', NOW() + make_interval(days => $4) FROM done
-         ON CONFLICT (user_id) DO UPDATE SET
-           plan_tier = EXCLUDED.plan_tier, last_tx_id = EXCLUDED.last_tx_id,
-           payment_status = 'SUCCESS', updated_at = NOW(),
-           -- A renewal adds a period to the end of the current one; after it ended, from now.
-           current_period_end = GREATEST(COALESCE(subscriptions.current_period_end, NOW()), NOW()) + make_interval(days => $4)
-         RETURNING user_id`,
-        [txId, code, Number(decodedPayload.data?.amount), PRO_PLAN.periodDays],
-      );
+        RETURNING user_id, amount_paise`,
+          [txId, code, Number(decodedPayload.data?.amount)],
+        );
+        const paid = done.rows[0];
+        if (!paid) return [];
+        await this.repo.applyPayment(db, { userId: paid.user_id, sourceRef: txId, amountPaise: paid.amount_paise });
+        return [paid];
+      });
 
       const userId: string | undefined = rows[0]?.user_id;
       if (!userId) {

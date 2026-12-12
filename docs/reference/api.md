@@ -226,6 +226,12 @@ Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | POST | `/checkout` | JWT | Returns `{url}` (PhonePe pay page). `503` when billing is not configured, `403 EMAIL_NOT_VERIFIED` before the email is confirmed |
+| GET | `/summary` | JWT | `{autopayAvailable, price, plan:{tier, periodEnd, paymentStatus}, mandate:{state…}\|null, lastRenewal, profile, invoices[]}`. Settles a pending AutoPay setup first (the user is usually just back from PhonePe) |
+| PUT | `/profile` | JWT | Billing details for future invoices `{legalName, gstin?, address?, stateCode?}`; a GSTIN is validated and sets `stateCode` |
+| POST | `/autopay` | JWT | Starts a UPI AutoPay mandate (₹2,999 per 30 days, the first debit at approval) → `{url}` to approve it. Returns the same link while an attempt is still approvable. `409` if a mandate is live, `403 EMAIL_NOT_VERIFIED`, `503` not configured |
+| POST | `/autopay/cancel` | JWT | Cancels the mandate at PhonePe; debits not yet sent are dropped; PRO stays until the period ends. `409` when there is none |
+| GET | `/invoices/:number` | JWT | One of your invoices, as issued (seller/buyer copied in), with the GST split. `404` otherwise |
+| POST | `/webhook/phonepe-autopay` | `Authorization: SHA256(username:password)` | PhonePe AutoPay callbacks. The payload only names the order or mandate; the server then asks PhonePe's status API, so a forged or stale payload cannot change anything. `401` bad credentials |
 | POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback `{response: base64}`. A successful payment adds 30 days of Pro to the end of the current period (or from now). `200` once handled (also for replays/unknown transactions), `401` bad signature, `400` payload not base64 JSON, `503` billing not configured |
 
 ## Alerts: `/api/v1/alerts`

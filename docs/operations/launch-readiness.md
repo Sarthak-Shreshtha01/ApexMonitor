@@ -76,8 +76,9 @@ Before broad launch:
 ## Plans and billing
 
 - Every project starts on the free plan; usage limits protect the service and never block onboarding.
-- PRO is a one-off 30-day payment (Razorpay). A project is PRO only while `current_period_end` is in the future; paying again extends the period.
-- Not built yet: autopay/renewal reminders, invoices and GST details, organisations. Until they exist, sell PRO to a few known customers by hand, not through self-serve checkout at scale.
+- PRO is ₹2,999 per 30 days (GST included), paid by PhonePe UPI AutoPay (2026-12-12): the first debit approves the mandate; renewals start 3 days before the period ends, PhonePe notifies the payer, and the debit follows 24 h later. A failed renewal is retried daily, 3 times, with an email each time; PRO lasts until the end of what was paid. Every payment gets a numbered invoice (GST split when `BILLING_SELLER_GSTIN` is set). A one-off PhonePe payment still works too.
+- Tested against a faked PhonePe only. Before selling: get PhonePe AutoPay activated on the merchant account, run one real ₹1 mandate in UAT and then production, and check the webhook `Authorization` format against a real callback (PhonePe's docs don't state the encoding; the server accepts the hex SHA-256, with or without a `SHA256 ` prefix).
+- Not built: organisations (billing is per account owner), refunds (do them on the PhonePe dashboard), credit notes.
 
 ## Readiness assessment (2026-12-11)
 
@@ -93,7 +94,7 @@ What was checked, end to end:
 Open before selling widely:
 
 1. Configure `SMTP_URL` on the production server (password reset and email confirmation are built, 2026-12-12, but send nothing without it).
-2. Billing gaps above (autopay, invoices, orgs).
+2. Billing: AutoPay, dunning and invoices are built (2026-12-12); a real UAT mandate and the webhook check above remain, and a CA should confirm the invoice format for your GST registration.
 3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
 4. A real deployment: the one-server setup, backups and a tested restore exist (2026-12-12, see deployment.md); still to do on the real server: create it, run one restore there, failure drills for Postgres/Mongo/Redis, and point an external uptime monitor at `/ready` and `/status` (the public status page exists, 2026-12-12).
 5. Dev-tool advisories that need Vitest 4 (test-only; coverage needs re-baselining with sign-off).

@@ -36,6 +36,20 @@ x-server-env: &server-env
   MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM, e.g. ApexMonitor <alerts@example.com>}
   # Kept up to date by the geoip service below; without the file requests simply get no country.
   GEOIP_DB_PATH: /data/geoip/dbip-country-lite.mmdb
+  # Payments (optional; off when unset). See docs/reference/configuration.md#billing.
+  PHONEPE_ENV: ${PHONEPE_ENV:-production}
+  PHONEPE_MERCHANT_ID: ${PHONEPE_MERCHANT_ID:-}
+  PHONEPE_SALT_KEY: ${PHONEPE_SALT_KEY:-}
+  PHONEPE_SALT_INDEX: ${PHONEPE_SALT_INDEX:-1}
+  PHONEPE_CLIENT_ID: ${PHONEPE_CLIENT_ID:-}
+  PHONEPE_CLIENT_SECRET: ${PHONEPE_CLIENT_SECRET:-}
+  PHONEPE_CLIENT_VERSION: ${PHONEPE_CLIENT_VERSION:-1}
+  PHONEPE_WEBHOOK_USERNAME: ${PHONEPE_WEBHOOK_USERNAME:-}
+  PHONEPE_WEBHOOK_PASSWORD: ${PHONEPE_WEBHOOK_PASSWORD:-}
+  BILLING_SELLER_NAME: ${BILLING_SELLER_NAME:-ApexMonitor}
+  BILLING_SELLER_ADDRESS: ${BILLING_SELLER_ADDRESS:-}
+  BILLING_SELLER_GSTIN: ${BILLING_SELLER_GSTIN:-}
+  BILLING_SELLER_STATE_CODE: ${BILLING_SELLER_STATE_CODE:-}
 
 services:
   postgres:

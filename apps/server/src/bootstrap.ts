@@ -5,13 +5,14 @@ import { closeRedis, connectRedis, getRedis } from '@infrastructure/redis';
 import { eventBus } from '@events/event-bus';
 import { closeRabbitMQ, connectRabbitMQ, inFlightMessages, stopConsuming } from '@infrastructure/rabbitmq';
 import { markShuttingDown, runShutdown, waitUntil } from '@shared/lifecycle';
-import { config } from '@config';
+import { config, isAutopayEnabled } from '@config';
 import http from 'http';
 import { RawLogWorker } from '@workers/raw-log.worker';
 import { AggregationWorker } from '@workers/aggregation.worker';
 import { WebSocketService } from '@modules/websocket';
 import { AnomalyWorker } from '@workers/anomaly.worker';
 import { AlertWorker } from '@workers/alert.worker';
+import { BillingWorker } from '@workers/billing.worker';
 import { OutboxRelay } from '@workers/outbox.relay';
 import { RumWorker } from '@workers/rum.worker';
 
@@ -42,6 +43,9 @@ async function bootstrap() {
     // Delivers alert webhooks and realtime events queued in the outbox (ADR-0006).
     const outboxRelay = new OutboxRelay();
     outboxRelay.start();
+    // AutoPay renewals and payment status checks (only with PhonePe v2 credentials).
+    const billingWorker = isAutopayEnabled() ? new BillingWorker() : null;
+    billingWorker?.start();
 
     // 2. Start HTTP Server
     const app = createApp();
@@ -75,6 +79,13 @@ async function bootstrap() {
                 server.closeAllConnections(); // stragglers after 10 s are cut off
                 await httpClosed;
               }
+            },
+          },
+          {
+            name: 'stop billing worker',
+            run: async () => {
+              billingWorker?.stop();
+              await waitUntil(() => !billingWorker?.isBusy(), 10_000);
             },
           },
           {

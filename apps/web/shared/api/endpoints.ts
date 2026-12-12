@@ -16,6 +16,13 @@ export const ENDPOINTS = {
   user: {
     profile: '/api/v1/users/me',
   },
+  billing: {
+    summary: '/api/v1/billing/summary',
+    profile: '/api/v1/billing/profile',
+    autopay: '/api/v1/billing/autopay',
+    autopayCancel: '/api/v1/billing/autopay/cancel',
+    invoice: (number: string) => `/api/v1/billing/invoices/${encodeURIComponent(number)}`,
+  },
   metrics: {
     overview: '/api/v1/metrics/overview',
     latency: '/api/v1/metrics/latency',

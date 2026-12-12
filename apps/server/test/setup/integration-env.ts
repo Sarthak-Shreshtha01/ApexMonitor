@@ -22,6 +22,15 @@ process.env.PHONEPE_ENV = 'sandbox';
 process.env.PHONEPE_MERCHANT_ID = 'PGTESTPAYUAT';
 process.env.PHONEPE_SALT_KEY = '099eb0cd-02cf-4e2a-8aca-3e6c6aff0399';
 process.env.PHONEPE_SALT_INDEX = '1';
+// AutoPay (PhonePe v2) is faked per test file; these only switch it on.
+process.env.PHONEPE_CLIENT_ID = 'TEST_CLIENT';
+process.env.PHONEPE_CLIENT_SECRET = 'test-client-secret';
+process.env.PHONEPE_WEBHOOK_USERNAME = 'apex-webhook';
+process.env.PHONEPE_WEBHOOK_PASSWORD = 'apex-webhook-password';
+// A GST-registered seller in Karnataka (29), so invoices split the tax.
+process.env.BILLING_SELLER_NAME = 'Apex Test Pvt Ltd';
+process.env.BILLING_SELLER_GSTIN = '29ABCDE1234F1Z5';
+process.env.BILLING_SELLER_STATE_CODE = '29';
 
 if (!process.env.DEBUG_TESTS) {
   console.log = () => undefined;

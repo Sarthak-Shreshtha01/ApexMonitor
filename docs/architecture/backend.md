@@ -58,7 +58,7 @@ index.ts                 barrel export (router)
 | `logs` | list raw logs | Mongo |
 | `traces` | list + detail (backed by raw logs) | Mongo |
 | `insights` | recent anomaly insights | PG |
-| `billing` | PhonePe checkout + webhook | PG, Redis |
+| `billing` | PhonePe one-off checkout, AutoPay mandates (`autopay.service.ts`), GST invoices (`billing.repository.ts#applyPayment`), webhooks; `BillingWorker` (every 5 min, Redis lock) runs renewals and status checks | PG, Redis, PhonePe |
 | `alerts` | repository only, used by `AlertWorker` (no routes) | PG |
 | `websocket` | Socket.IO service (not an Express router) | Redis |
 

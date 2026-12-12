@@ -25,9 +25,9 @@ _None open._
 
 ## P1
 
-### KI-7 Billing is prepaid, per user, with no invoices
-`modules/billing/*`: a payment buys 30 days of PRO (renewals extend it, and it ends on its own), but renewal is manual (no autopay mandate), billing is per user rather than per org, and there are no invoices, tax fields or payment reminders. Paid plans aren't offered in the dashboard yet.
-**Fix:** plan Phase 5 (orgs, recurring billing, invoices).
+### KI-7 Billing is per user, not per organisation
+`modules/billing/*`: AutoPay renewals, dunning and GST invoices exist (2026-12-12), but a subscription belongs to the project owner's account, so a team can't share one bill or move a project to another payer, and there are no refunds or credit notes in the app.
+**Fix:** plan Phase 5 (organisations own projects and subscriptions).
 
 ---
 

@@ -45,6 +45,18 @@ Billing is **off** unless both `PHONEPE_MERCHANT_ID` and `PHONEPE_SALT_KEY` are 
 | `PHONEPE_MERCHANT_ID` | unset | Set together with `PHONEPE_SALT_KEY` |
 | `PHONEPE_SALT_KEY` | unset | Signs checkout requests and verifies webhooks |
 | `PHONEPE_SALT_INDEX` | `1` | |
+| `PHONEPE_CLIENT_ID` | unset | PhonePe PG v2 OAuth client (AutoPay). Set together with the next three, or none |
+| `PHONEPE_CLIENT_SECRET` | unset | |
+| `PHONEPE_CLIENT_VERSION` | `1` | |
+| `PHONEPE_WEBHOOK_USERNAME` | unset | The username/password configured for the AutoPay webhook on the PhonePe dashboard; callbacks must carry `Authorization: SHA256(username:password)` |
+| `PHONEPE_WEBHOOK_PASSWORD` | unset | |
+| `BILLING_SELLER_NAME` | `ApexMonitor` | Seller on invoices |
+| `BILLING_SELLER_ADDRESS` | unset | |
+| `BILLING_SELLER_GSTIN` | unset | With it, invoices are tax invoices and the price (GST included) is split into taxable value and CGST+SGST (same state as the buyer, or no buyer state) or IGST. Without it no GST is shown |
+| `BILLING_SELLER_STATE_CODE` | unset | Required with a GSTIN; must equal its first two digits |
+| `BILLING_INVOICE_PREFIX` | `AM` | 1–3 capital letters; numbers are `AM/26-27/000001` (gapless per financial year, April–March IST) |
+
+**AutoPay** (UPI mandates) is on when `PHONEPE_CLIENT_ID`/`SECRET` and the webhook credentials are set: the Billing page offers it, and a `BillingWorker` runs every 5 minutes (one replica per pass) to start renewals 3 days before the paid period ends, debit 24 h after PhonePe's pre-debit notice, check payment status, and retry a failed renewal daily (3 attempts, emailing the user each time). One-off payments (`PHONEPE_MERCHANT_ID`/`SALT_KEY`) still work and also get invoices.
 
 The server refuses to start with `NODE_ENV=production` if billing is enabled with `PHONEPE_ENV=sandbox` or with PhonePe's public test merchant `PGTESTPAYUAT`. For local sandbox testing, set PhonePe's published test values: `PHONEPE_MERCHANT_ID=PGTESTPAYUAT`, `PHONEPE_SALT_KEY=099eb0cd-02cf-4e2a-8aca-3e6c6aff0399`, `PHONEPE_SALT_INDEX=1`. After payment PhonePe sends the user to `${FRONTEND_URL}/billing?checkout=<transaction id>`.
 

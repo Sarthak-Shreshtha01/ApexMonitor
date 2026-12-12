@@ -32,6 +32,9 @@ if (process.env.NODE_ENV !== 'test' && envPath && fs.existsSync(envPath)) {
 export const PHONEPE_SANDBOX_MERCHANT_ID = 'PGTESTPAYUAT';
 
 // 4. Validate with Zod
+/** An optional setting where an empty value (docker compose passes unset variables as "") means unset. */
+const blankAsUnset = <T extends z.ZodTypeAny>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema);
+
 const ConfigSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -114,9 +117,51 @@ const ConfigSchema = z
     // PhonePe. Billing is enabled only when merchant id and salt key are both set; there are
     // no built-in sandbox credentials. PHONEPE_ENV picks the gateway endpoint.
     PHONEPE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
-    PHONEPE_MERCHANT_ID: z.string().min(1).optional(),
-    PHONEPE_SALT_KEY: z.string().min(1).optional(),
+    PHONEPE_MERCHANT_ID: blankAsUnset(z.string().min(1).optional()),
+    PHONEPE_SALT_KEY: blankAsUnset(z.string().min(1).optional()),
     PHONEPE_SALT_INDEX: z.coerce.number().int().positive().default(1),
+    // PhonePe PG v2 (AutoPay mandates): OAuth client credentials from the PhonePe Business
+    // Dashboard (Developer Settings), and the username/password set for its webhook.
+    PHONEPE_CLIENT_ID: blankAsUnset(z.string().min(1).optional()),
+    PHONEPE_CLIENT_SECRET: blankAsUnset(z.string().min(1).optional()),
+    PHONEPE_CLIENT_VERSION: z.coerce.number().int().positive().default(1),
+    PHONEPE_WEBHOOK_USERNAME: blankAsUnset(z.string().min(1).optional()),
+    PHONEPE_WEBHOOK_PASSWORD: blankAsUnset(z.string().min(1).optional()),
+
+    // Seller details printed on invoices. With a GSTIN the invoice is a tax invoice and the
+    // price (GST included) is split into taxable value and CGST+SGST or IGST.
+    BILLING_SELLER_NAME: blankAsUnset(z.string().min(1).default('ApexMonitor')),
+    BILLING_SELLER_ADDRESS: blankAsUnset(z.string().optional()),
+    BILLING_SELLER_GSTIN: blankAsUnset(
+      z
+        .string()
+        .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'not a GSTIN')
+        .optional(),
+    ),
+    BILLING_SELLER_STATE_CODE: blankAsUnset(
+      z
+        .string()
+        .regex(/^\d{2}$/, 'two-digit GST state code')
+        .optional(),
+    ),
+    BILLING_INVOICE_PREFIX: z
+      .string()
+      .regex(/^[A-Z]{1,3}$/)
+      .default('AM'),
+  })
+  .refine(
+    (c) =>
+      [c.PHONEPE_CLIENT_ID, c.PHONEPE_CLIENT_SECRET, c.PHONEPE_WEBHOOK_USERNAME, c.PHONEPE_WEBHOOK_PASSWORD].filter(Boolean).length % 4 ===
+      0,
+    {
+      message:
+        'Set PHONEPE_CLIENT_ID, PHONEPE_CLIENT_SECRET, PHONEPE_WEBHOOK_USERNAME and PHONEPE_WEBHOOK_PASSWORD together to enable AutoPay, or none',
+      path: ['PHONEPE_CLIENT_ID'],
+    },
+  )
+  .refine((c) => !c.BILLING_SELLER_GSTIN || c.BILLING_SELLER_STATE_CODE === c.BILLING_SELLER_GSTIN.slice(0, 2), {
+    message: 'BILLING_SELLER_STATE_CODE must be set and match the first two digits of BILLING_SELLER_GSTIN',
+    path: ['BILLING_SELLER_STATE_CODE'],
   })
   .refine((c) => Boolean(c.PHONEPE_MERCHANT_ID) === Boolean(c.PHONEPE_SALT_KEY), {
     message: 'Set both PHONEPE_MERCHANT_ID and PHONEPE_SALT_KEY to enable billing, or neither to disable it',
@@ -152,3 +197,6 @@ export type Config = z.infer<typeof ConfigSchema>;
 
 /** True when PhonePe credentials are configured. */
 export const isBillingEnabled = (): boolean => Boolean(config.PHONEPE_MERCHANT_ID && config.PHONEPE_SALT_KEY);
+
+/** True when PhonePe v2 credentials (AutoPay) and the webhook credentials are configured. */
+export const isAutopayEnabled = (): boolean => Boolean(config.PHONEPE_CLIENT_ID && config.PHONEPE_CLIENT_SECRET);

@@ -5,10 +5,11 @@ import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { formatDate } from '@/shared/format/dates';
 import { PageContainer, PageHeader } from '@/shared/ui/Page';
+import { SubscriptionPanel } from './SubscriptionPanel';
 
 const formatPlan = (plan: string): string => plan.charAt(0).toUpperCase() + plan.slice(1).toLowerCase();
 
-/** The active project's plan and limits, straight from the API. Paid plans aren't sold yet. */
+/** The active project's plan and limits, and the owner's PRO subscription (UPI AutoPay) and invoices. */
 export function PlanOverview() {
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: () => projectsService.listMine() });
@@ -16,10 +17,7 @@ export function PlanOverview() {
 
   return (
     <PageContainer className="max-w-4xl">
-      <PageHeader
-        title="Billing"
-        description="ApexMonitor is free while it's in beta. Paid plans aren't available yet, so there is nothing to pay."
-      />
+      <PageHeader title="Billing" description="Plans belong to the project owner's account: PRO applies to every project they own." />
 
       <section aria-labelledby="current-plan-heading" className="rounded-xl border border-outline-variant bg-surface p-5 sm:p-6 space-y-5">
         <h2 id="current-plan-heading" className="text-sm font-semibold text-on-surface">
@@ -54,6 +52,8 @@ export function PlanOverview() {
           </dl>
         )}
       </section>
+
+      <SubscriptionPanel />
     </PageContainer>
   );
 }

@@ -9,6 +9,10 @@ erDiagram
     users ||--o{ projects : owns
     users ||--o| subscriptions : has
     users ||--o{ billing_checkouts : starts
+    users ||--o| billing_profiles : "billed as"
+    users ||--o{ billing_mandates : authorises
+    billing_mandates ||--o{ billing_charges : debits
+    users ||--o{ invoices : receives
     projects ||--o{ project_members : has
     projects ||--o{ api_keys : has
     projects ||--o{ rum_public_keys : has
@@ -29,6 +33,11 @@ erDiagram
 | `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
 | `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status`, `current_period_end` | Per user, not per org. PRO is in effect only while `current_period_end > NOW()` (`sqlEffectiveTier` in `shared/rate-limit/ingest-limit.ts`); read it through that, never `plan_tier` alone |
 | `billing_checkouts` | `merchant_transaction_id` PK, `user_id` → users (CASCADE), `plan_tier`, `amount_paise`, `status` (`PENDING`/`SUCCESS`/`FAILED`), `gateway_code`, `completed_at` | v5. The payment webhook finds the user here |
+| `billing_profiles` | `user_id` PK → users, `legal_name`, `gstin`, `address`, `state_code` | 0017. Copied into each invoice when it is issued |
+| `billing_mandates` | `merchant_subscription_id` PK, `user_id`, `setup_order_id` UNIQUE, `amount_paise`, `state` (`SETUP_PENDING`/`ACTIVE`/`PAUSED`/`CANCEL_REQUESTED`/`SETUP_FAILED`/`CANCELLED`/`REVOKED`/`EXPIRED`), `gateway_state`, `redirect_url` | 0017. PhonePe AutoPay mandates; at most one live per user (partial unique index) |
+| `billing_charges` | `merchant_order_id` PK, mandate, `user_id`, `kind` (`SETUP`/`RENEWAL`), `amount_paise`, `renews_period_end`, `attempt`, `state` (`PENDING`, `NOTIFY_PENDING`, `NOTIFIED`, `REDEEMING`, `COMPLETED`, `FAILED`), `redeem_after`, `next_check_at`, `gateway_code` | 0017. Each debit. Unique per (mandate, period, attempt). A charge becomes `COMPLETED` once, in the transaction that extends the period and issues the invoice |
+| `invoice_counters` | `financial_year` PK, `last_number` | 0017. Row lock makes invoice numbers gapless |
+| `invoices` | `id`, `number` UNIQUE, `user_id`, `source_ref` UNIQUE (payment id), `period_start/end`, `seller`/`buyer` JSONB, `taxable/cgst/sgst/igst/total_paise` (CHECK they add up) | 0017. One per payment, never changed after issue. Billing tables are per user (no `project_id`), so they have no tenant policy; billing routes run outside the project tenant scope and filter by the authenticated user |
 | `schema_migrations` | `version` PK, `name`, `checksum` (sha256 of the file), `applied_at` | Written by the migration runner |
 | `audit_logs` | `actor_user_id`, `project_id`, `action`, `resource_type`, `resource_id`, `metadata` jsonb, `ip_address`, `user_agent` | Written by `shared/services/audit-log.service.ts` |
 

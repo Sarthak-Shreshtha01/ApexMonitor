@@ -85,6 +85,12 @@ export const SERVER_ENDPOINTS = {
   billing: {
     checkout: '/checkout',
     webhookPhonePe: '/webhook/phonepe',
+    summary: '/summary',
+    profile: '/profile',
+    autopay: '/autopay',
+    autopayCancel: '/autopay/cancel',
+    invoice: '/invoices/:number',
+    webhookAutopay: '/webhook/phonepe-autopay',
   },
   keys: {
     root: '/',

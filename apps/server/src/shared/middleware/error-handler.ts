@@ -20,6 +20,9 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
   TRACE_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Trace not found' },
   PROJECT_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Project not found' },
   BILLING_NOT_CONFIGURED: { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Billing is not configured on this server' },
+  AUTOPAY_ALREADY_ACTIVE: { status: 409, code: 'CONFLICT', message: 'AutoPay is already set up for this account' },
+  AUTOPAY_NOT_ACTIVE: { status: 409, code: 'CONFLICT', message: 'There is no AutoPay mandate to cancel' },
+  INVOICE_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Invoice not found' },
   INVALID_SIGNATURE: { status: 401, code: 'UNAUTHORIZED', message: 'Invalid webhook signature' },
   INVALID_WEBHOOK_PAYLOAD: { status: 400, code: 'VALIDATION_ERROR', message: 'Webhook payload is not valid base64 JSON' },
 };

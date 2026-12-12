@@ -265,6 +265,9 @@ describe('billing (real stack)', () => {
     // A replay is accepted but changes nothing.
     expect((await webhook({ code: 'PAYMENT_SUCCESS', data: { merchantTransactionId: txId, amount: 299900 } })).status).toBe(200);
     expect(await plan()).toEqual({ plan_tier: 'PRO', last_tx_id: txId });
+    // One-off payments get an invoice too: exactly one, for this transaction.
+    const invoices = await pgQuery('SELECT total_paise FROM invoices WHERE source_ref = $1', [txId]);
+    expect(invoices).toEqual([{ total_paise: 299900 }]);
   });
 
   // KI-7: a payment buys one 30-day period; paying early extends it; when it ends the owner is FREE again.
