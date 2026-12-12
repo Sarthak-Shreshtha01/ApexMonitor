@@ -97,6 +97,6 @@ Open before selling widely:
 2. Billing: AutoPay, dunning and invoices are built (2026-12-12); a real UAT mandate and the webhook check above remain, and a CA should confirm the invoice format for your GST registration.
 3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
 4. A real deployment: the one-server setup, backups and a tested restore exist (2026-12-12, see deployment.md); still to do on the real server: create it, run one restore there, failure drills for Postgres/Mongo/Redis, and point an external uptime monitor at `/ready` and `/status` (the public status page exists, 2026-12-12).
-5. Dev-tool advisories that need Vitest 4 (test-only; coverage needs re-baselining with sign-off).
+5. ~~Dev-tool advisories that need Vitest 4~~ Done 2026-12-12: Vitest 5, `npm audit` clean, coverage re-baselined with sign-off.
 
 Verdict: ready for a free beta and hand-sold early customers; not yet for self-serve paid sign-ups.

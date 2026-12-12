@@ -23,7 +23,7 @@ export default defineConfig({
     setupFiles: ['test/setup/integration-env.ts'],
     // One process, shared module state: the stack is started once for all files.
     pool: 'forks',
-    poolOptions: { forks: { singleFork: true } },
+    maxWorkers: 1,
     isolate: false,
     fileParallelism: false,
     testTimeout: 60_000,
