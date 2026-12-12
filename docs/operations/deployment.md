@@ -9,6 +9,34 @@ Two images, both built from the repository root:
 
 Both run as the non-root `node` user, have a Docker `HEALTHCHECK`, and contain no `.env` file.
 
+## One server (recommended for launch)
+
+A single VPS (4 vCPU / 8 GB RAM / 80 GB disk is plenty for a beta) runs everything with Docker Compose, plus Caddy for HTTPS and a daily backup job:
+
+1. Create the server (Ubuntu LTS), install Docker, and point two DNS names at it (e.g. `app.example.com`, `api.example.com`). Open only ports 22, 80 and 443 in the firewall.
+2. Create an S3-compatible bucket for backups with a different provider or region than the server (Backblaze B2, Cloudflare R2, AWS S3, Hetzner Object Storage), and an access key limited to that bucket.
+3. Pick an SMTP provider and verify the sending domain (SPF and DKIM).
+4. `git clone` the repository, `cp infra/compose/.env.example infra/compose/.env` and fill it in: secrets with `openssl rand -hex 32`, `API_BASE_URL=https://api…`, `FRONTEND_URL`/`CORS_ORIGINS=https://app…`, `APP_DOMAIN`, `API_DOMAIN`, `ACME_EMAIL`, `BIND_ADDRESS=127.0.0.1`, `SMTP_URL`, `MAIL_FROM`, `BACKUP_*`.
+5. Start it:
+
+   ```bash
+   docker compose -f infra/compose/docker-compose.prod.yml -f infra/compose/docker-compose.vps.yml \
+     --env-file infra/compose/.env up -d --build --wait
+   ```
+
+   Caddy gets the certificates; the overlay sets `TRUST_PROXY=1`. Check `https://api…/ready`, sign up on `https://app…`, confirm the email arrives.
+6. Run one backup now and restore it once before launch (below): `docker compose … exec backup backup.sh`.
+
+This setup was rehearsed on 2026-12-12 with `.localhost` names: every service healthy, HTTPS and HTTP→HTTPS redirect, sign-up and Socket.IO through Caddy, row-level security active, GeoIP downloaded, a backup taken inside the stack.
+
+### Backups and restore
+
+The `backup` service (`infra/backup/`) runs `pg_dump` and `mongodump` daily at `BACKUP_HOUR` (UTC), checks that both dumps read back, uploads them with checksums to `BACKUP_REMOTE` and keeps `BACKUP_KEEP_DAYS` (14) days, locally and remotely. `/backups/LAST_SUCCESS` holds the time of the last good backup. Redis and RabbitMQ are not backed up: Redis holds caches, rate limits and counters that rebuild themselves, and queued messages are processed within seconds.
+
+Restore (see the runbook "Restoring from backup"): `docker compose … stop api`, then `docker compose … run --rm backup restore.sh --list` and `… restore.sh <id>`, flush Redis, start `api`.
+
+**Restore drill, 2026-12-12:** a backup of the development stack (16 tables, 3,937 rows; 1.38 million Mongo documents, 49 MB compressed, 7 s) was uploaded, downloaded onto a new, freshly migrated Postgres and Mongo, and restored. Every table and collection count and every index matched, and an API started on the restored data signed in the same account and showed identical dashboard numbers. The drill found and fixed one issue: default privileges in the dump named the source server's database user, which failed the restore on a server with another user; they are now skipped (the migrate job creates them).
+
 ## Single host: Docker Compose
 
 `infra/compose/docker-compose.prod.yml` runs Postgres, MongoDB, Redis, RabbitMQ, a one-shot `migrate` job, the API and the dashboard.
@@ -85,4 +113,4 @@ then restart the server.
 
 ## Not covered yet
 
-- Backups: see the "Restoring from backup" runbook.
+- Point-in-time recovery for Postgres (WAL archiving): daily dumps lose up to a day of data in the worst case. Use a managed Postgres or add WAL-G when that is too much.

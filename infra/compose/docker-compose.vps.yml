@@ -1,0 +1,57 @@
+# One-server production: adds HTTPS (Caddy) and daily backups to docker-compose.prod.yml.
+#
+#   docker compose -f infra/compose/docker-compose.prod.yml -f infra/compose/docker-compose.vps.yml \
+#     --env-file infra/compose/.env up -d --build --wait
+#
+# Set APP_DOMAIN, API_DOMAIN, ACME_EMAIL and the BACKUP_* values in infra/compose/.env, and set
+# BIND_ADDRESS=127.0.0.1 so the API and dashboard are reachable only through Caddy.
+# See docs/operations/deployment.md ("One server").
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN, e.g. app.example.com}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN, e.g. api.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL for Let's Encrypt expiry notices}
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+    restart: unless-stopped
+
+  api:
+    environment:
+      TRUST_PROXY: "1"
+
+  # pg_dump + mongodump every day at BACKUP_HOUR (UTC), uploaded to BACKUP_REMOTE.
+  backup:
+    build: ../backup
+    image: apexmonitor-backup:latest
+    environment:
+      PG_URI: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-apexmonitor}
+      MONGO_URI: mongodb://${MONGO_USER:?}:${MONGO_PASSWORD:?}@mongo:27017/apexmonitor?authSource=admin
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      # rclone remote "s3" for any S3-compatible storage (AWS, Backblaze B2, Cloudflare R2, Hetzner)
+      RCLONE_CONFIG_S3_TYPE: s3
+      RCLONE_CONFIG_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-Other}
+      RCLONE_CONFIG_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_S3_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
+    volumes: [backups:/backups]
+    depends_on:
+      postgres: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+  backups:

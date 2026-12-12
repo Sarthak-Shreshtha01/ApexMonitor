@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API_URL, PASSWORD, loginViaUi, selectProject, uniqueEmail } from './helpers';
+import { API_URL, PASSWORD, confirmEmailViaLink, loginViaUi, selectProject, uniqueEmail } from './helpers';
 
 // KI-52: a developer is never offered an action the API refuses (keys and alerts are owner-only).
 test('a developer sees keys and alerts read-only; the owner can manage them', async ({ page, request }) => {
@@ -22,6 +22,7 @@ test('a developer sees keys and alerts read-only; the owner can manage them', as
       })
     ).status(),
   ).toBe(201);
+  await confirmEmailViaLink(page, owner.email); // adding members needs a confirmed account
   const added = await request.post(`${API_URL}/api/v1/projects/${projectId}/members`, {
     headers: auth,
     data: { email: dev.email, role: 'developer' },

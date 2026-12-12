@@ -1,0 +1,19 @@
+# TLS-terminating reverse proxy for one server. Caddy gets and renews Let's Encrypt certificates
+# by itself: point both DNS names at this server and open ports 80 and 443.
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3001
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	# WebSocket upgrades for /socket.io/ are proxied automatically.
+	reverse_proxy api:3000 {
+		# The API trusts one proxy (TRUST_PROXY=1) for the client address.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

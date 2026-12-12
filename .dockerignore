@@ -16,3 +16,8 @@ packages/python-sdk
 **/.venv
 .vscode
 .idea
+# Tests are not part of the images (and the web build would type-check them).
+apps/*/test
+apps/*/e2e
+apps/web/playwright-report
+apps/web/test-results

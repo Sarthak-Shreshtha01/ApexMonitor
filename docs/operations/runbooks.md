@@ -89,8 +89,12 @@ and `UPDATE projects SET log_retention_days = DAYS;` so Billing shows the new va
 
 ## Restoring from backup
 
-1. Stop API/workers.
-2. Restore PG (`pg_restore`) and Mongo (`mongorestore`) to the same point in time.
-3. Flush Redis caches: `FLUSHDB` (rate limits, caches, baselines rebuild).
-4. Purge queues or let them drain after restart.
-5. Start API, verify `/ready`, spot-check a tenant's dashboard.
+With the one-server setup (`C="docker compose -f infra/compose/docker-compose.prod.yml -f infra/compose/docker-compose.vps.yml --env-file infra/compose/.env"`):
+
+1. `$C stop api` (workers run inside it).
+2. On a new server: `$C up -d postgres mongo redis rabbitmq` and `$C run --rm migrate` first, so the schema and the row-level-security role exist.
+3. `$C run --rm backup restore.sh --list`, then `$C run --rm backup restore.sh <id>`. It verifies the checksums, restores Postgres in one transaction (all or nothing) and replaces the Mongo collections.
+4. `$C exec redis redis-cli FLUSHALL` (caches, rate limits and counters refer to the old data and rebuild).
+5. `$C start api`, check `/ready`, sign in and spot-check a dashboard.
+
+Refresh-token revocations live in Redis and are flushed in step 4; tokens issued before a password change stay refused (that check is in Postgres). To sign everyone out after a restore, rotate `JWT_REFRESH_SECRET`.

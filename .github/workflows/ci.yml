@@ -175,3 +175,7 @@ jobs:
           cp infra/compose/.env.example infra/compose/.env
           sed -i -E 's/^(JWT_SECRET|JWT_REFRESH_SECRET|ARGON2_PEPPER|POSTGRES_PASSWORD|MONGO_PASSWORD|REDIS_PASSWORD|RABBITMQ_PASSWORD)=$/\1=ci-placeholder-value-0123456789abcdef/' infra/compose/.env
           docker compose -f infra/compose/docker-compose.prod.yml --env-file infra/compose/.env config --quiet
+          docker compose -f infra/compose/docker-compose.prod.yml -f infra/compose/docker-compose.vps.yml --env-file infra/compose/.env config --quiet
+      - run: docker build -t apexmonitor-backup:ci infra/backup
+      - name: Backup scripts parse
+        run: bash -n infra/backup/backup.sh && bash -n infra/backup/restore.sh

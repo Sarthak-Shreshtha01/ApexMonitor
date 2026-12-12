@@ -105,7 +105,7 @@ services:
   api:
     <<: *server-image
     environment: *server-env
-    ports: ["${API_PORT:-3000}:3000"]
+    ports: ["${BIND_ADDRESS:-0.0.0.0}:${API_PORT:-3000}:3000"]
     volumes: [geoip_data:/data/geoip:ro]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -142,7 +142,7 @@ services:
     environment:
       # true only when the dashboard can see the API's refresh cookie (see .env.example)
       WEB_SESSION_COOKIE_CHECK: ${WEB_SESSION_COOKIE_CHECK:-false}
-    ports: ["${WEB_PORT:-3001}:3001"]
+    ports: ["${BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-3001}:3001"]
     depends_on:
       api: { condition: service_healthy }
     restart: unless-stopped

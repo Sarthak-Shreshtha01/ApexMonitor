@@ -109,3 +109,13 @@ export async function latestEmailLink(to: string, page: 'reset-password' | 'veri
     await db.end();
   }
 }
+
+/**
+ * Confirms `email` the way a user does: opens the link from the confirmation email. Needed before
+ * outbound features (alert channels, adding members, paying), which unconfirmed accounts can't use.
+ */
+export async function confirmEmailViaLink(page: Page, email: string): Promise<void> {
+  const link = await latestEmailLink(email, 'verify-email');
+  await page.goto(link);
+  await expect(page.getByText('Thanks, your email address is confirmed.')).toBeVisible();
+}

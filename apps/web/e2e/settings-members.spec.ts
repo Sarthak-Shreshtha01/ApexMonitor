@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { API_URL, PASSWORD, registerViaUi, uniqueEmail } from './helpers';
+import { API_URL, PASSWORD, confirmEmailViaLink, registerViaUi, uniqueEmail } from './helpers';
 
 // KI-52: Settings only offers member changes the API will accept, and says why when it won't.
 test('the only owner cannot be demoted or removed; other members can be managed', async ({ page }) => {
-  await registerViaUi(page);
+  const ownerEmail = await registerViaUi(page);
+  await confirmEmailViaLink(page, ownerEmail); // adding members needs a confirmed account
   await page.goto('/settings');
 
   const myRole = page.getByRole('combobox', { name: /^Role for E2E User/ });
