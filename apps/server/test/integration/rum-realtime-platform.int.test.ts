@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { io as ioClient, Socket } from 'socket.io-client';
-import { api, createIngestKey, createRumKey, getStack, logEntry, pgQuery, registerTenant, Tenant, waitFor } from './harness';
+import { api, confirmEmail, createIngestKey, createRumKey, getStack, logEntry, pgQuery, registerTenant, Tenant, waitFor } from './harness';
 
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
@@ -195,6 +195,7 @@ describe('billing (real stack)', () => {
 
   beforeAll(async () => {
     t = await registerTenant('billing');
+    await confirmEmail(t); // paying needs a confirmed account
     // Only PhonePe is faked; every other request (including the test client) is real.
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes('phonepe.com')) {

@@ -1,5 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createIngestKey, createRumKey, logEntry, pgQuery, redisClient, registerTenant, Tenant, waitFor } from './harness';
+import {
+  api,
+  confirmEmail,
+  createIngestKey,
+  createRumKey,
+  logEntry,
+  pgQuery,
+  redisClient,
+  registerTenant,
+  Tenant,
+  waitFor,
+} from './harness';
 
 describe('API keys (real stack)', () => {
   let owner: Tenant;
@@ -135,7 +146,18 @@ describe('project members and roles (real stack)', () => {
 
   beforeAll(async () => {
     owner = await registerTenant('owner');
+    await confirmEmail(owner); // adding members needs a confirmed account
     dev = await registerTenant('dev');
+  });
+
+  it('an account that has not confirmed its email cannot add members', async () => {
+    const fresh = await registerTenant('unconfirmed-owner');
+    const res = await api('POST', `/api/v1/projects/${fresh.projectId}/members`, {
+      token: fresh.accessToken,
+      body: { email: dev.email, role: 'developer' },
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('EMAIL_NOT_VERIFIED');
   });
 
   it('owner adds an existing user as developer; unknown email → 404; missing fields → 400', async () => {
@@ -176,9 +198,11 @@ describe('project members and roles (real stack)', () => {
     const devProjects = await api('GET', '/api/v1/projects', { token: dev.accessToken });
     expect(devProjects.body.data.projects.find((p: { id: string }) => p.id === owner.projectId).name).toBe('Checkout API');
 
-    const [audit] = await pgQuery(`SELECT metadata FROM audit_logs WHERE project_id = $1 AND action = 'project.renamed'`, [
-      owner.projectId,
-    ]);
+    // The audit row is written after the response (fire-and-forget), so wait for it.
+    const renameAudit = () =>
+      pgQuery<{ metadata: any }>(`SELECT metadata FROM audit_logs WHERE project_id = $1 AND action = 'project.renamed'`, [owner.projectId]);
+    await waitFor(async () => (await renameAudit()).length > 0, { label: 'rename audit row' });
+    const [audit] = await renameAudit();
     expect(audit.metadata.to).toBe('Checkout API');
     expect(audit.metadata.from).toEqual(expect.any(String));
     expect(audit.metadata.from).not.toBe('Checkout API');

@@ -113,7 +113,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | POST | `/` | JWT | `{name(2–100)}` | |
 | PATCH | `/:projectId` | JWT+O [params] | `{name(2–100)}` | Rename; returns `{project}`; audited as `project.renamed` |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
-| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email |
+| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email, `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
 | PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
 | DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner |
 
@@ -224,7 +224,7 @@ Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | `/checkout` | JWT | Returns `{url}` (PhonePe pay page). `503` when billing is not configured |
+| POST | `/checkout` | JWT | Returns `{url}` (PhonePe pay page). `503` when billing is not configured, `403 EMAIL_NOT_VERIFIED` before the email is confirmed |
 | POST | `/webhook/phonepe` | `X-VERIFY` signature | PhonePe server callback `{response: base64}`. A successful payment adds 30 days of Pro to the end of the current period (or from now). `200` once handled (also for replays/unknown transactions), `401` bad signature, `400` payload not base64 JSON, `503` billing not configured |
 
 ## Alerts: `/api/v1/alerts`

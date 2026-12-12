@@ -4,6 +4,14 @@ import { appWith, PROJECT_A } from '../../helpers/fakes';
 
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => ({ query: vi.fn(async () => ({ rows: [] })) }) }));
 vi.mock('@infrastructure/redis', () => ({ getRedis: () => ({}) }));
+const emailCheck = { verified: true };
+vi.mock('@shared/auth/email-verified', () => ({
+  requireVerifiedEmail: (_req: unknown, _res: unknown, next: (e?: unknown) => void) =>
+    next(emailCheck.verified ? undefined : new Error('EMAIL_NOT_VERIFIED')),
+  assertEmailVerified: async () => {
+    if (!emailCheck.verified) throw new Error('EMAIL_NOT_VERIFIED');
+  },
+}));
 const recordSafe = vi.fn(async () => undefined);
 vi.mock('@shared/services/audit-log.service', () => ({ auditLogService: { recordSafe } }));
 
@@ -540,6 +548,30 @@ describe('users routes', () => {
           .send({ name: 'N' })
       ).status,
     ).toBe(400);
+  });
+
+  it('adding a member needs a confirmed email (403 EMAIL_NOT_VERIFIED); listing does not', async () => {
+    emailCheck.verified = false;
+    try {
+      const base = `/users/${PROJECT_A}/members`;
+      userSvc.listProjectMembers.mockResolvedValueOnce([]);
+      expect(
+        (
+          await request(await app)
+            .get(base)
+            .set(bearer)
+        ).status,
+      ).toBe(200);
+      const res = await request(await app)
+        .post(base)
+        .set(bearer)
+        .send({ email: 'm@x.test', role: 'developer' });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe('EMAIL_NOT_VERIFIED');
+      expect(userSvc.addProjectMember).not.toHaveBeenCalled();
+    } finally {
+      emailCheck.verified = true;
+    }
   });
 
   it('members: list, add (400 missing fields / 404 unknown), update, remove (400 last owner)', async () => {

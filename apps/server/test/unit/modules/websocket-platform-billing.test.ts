@@ -11,6 +11,14 @@ const pg = new FakePg();
 const channel = new FakeChannel();
 vi.mock('@infrastructure/redis', () => ({ getRedis: () => redis }));
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => pg }));
+const emailCheck = { verified: true };
+vi.mock('@shared/auth/email-verified', () => ({
+  requireVerifiedEmail: (_req: unknown, _res: unknown, next: (e?: unknown) => void) =>
+    next(emailCheck.verified ? undefined : new Error('EMAIL_NOT_VERIFIED')),
+  assertEmailVerified: async () => {
+    if (!emailCheck.verified) throw new Error('EMAIL_NOT_VERIFIED');
+  },
+}));
 vi.mock('@infrastructure/rabbitmq', async (importOriginal) => ({ ...(await importOriginal<object>()), ...fakeRabbit(channel) }));
 
 const listProjects = vi.fn(async () => [project(PROJECT_A)]);
@@ -289,6 +297,22 @@ describe('billing', () => {
     afterEach(() => {
       Object.assign(config, original);
       vi.unstubAllGlobals();
+    });
+
+    it('checkout needs a confirmed email (403) and records nothing', async () => {
+      emailCheck.verified = false;
+      try {
+        pg.calls = [];
+        const token = signAccessToken({ id: 'usr_1', email: 'u@x.test' });
+        const res = await request(await app)
+          .post('/billing/checkout')
+          .set('authorization', `Bearer ${token}`);
+        expect(res.status).toBe(403);
+        expect(res.body.error).toBe('EMAIL_NOT_VERIFIED');
+        expect(pg.calls).toHaveLength(0);
+      } finally {
+        emailCheck.verified = true;
+      }
     });
 
     it('without PhonePe credentials, checkout and webhook answer 503 and nothing is recorded', async () => {

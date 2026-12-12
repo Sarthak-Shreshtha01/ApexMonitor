@@ -3,6 +3,7 @@ import { UserController } from './user.controller';
 import { requireAuth } from '@shared/middleware/require-auth';
 import { asyncHandler } from '@shared/middleware/async-handler';
 import { requireProjectAccess } from '@shared/middleware/require-project-access';
+import { requireVerifiedEmail } from '@shared/auth/email-verified';
 
 /**
  * Project member routes. Mounted at `/projects/:projectId/members` (canonical) and, as a
@@ -14,7 +15,8 @@ export function mountMemberRoutes(router: Router, paths: { members: string; memb
   const owner = requireProjectAccess({ source: 'params', key: 'projectId', requireOwner: true });
 
   router.get(paths.members, ...before, requireAuth, member, asyncHandler(controller.listProjectMembers));
-  router.post(paths.members, ...before, requireAuth, owner, asyncHandler(controller.addProjectMember));
+  // Adding someone contacts them: only from a confirmed account.
+  router.post(paths.members, ...before, requireAuth, owner, requireVerifiedEmail, asyncHandler(controller.addProjectMember));
   router.patch(paths.member, ...before, requireAuth, owner, asyncHandler(controller.updateMemberRole));
   router.delete(paths.member, ...before, requireAuth, owner, asyncHandler(controller.removeMember));
 }
