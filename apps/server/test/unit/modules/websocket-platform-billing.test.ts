@@ -124,9 +124,51 @@ describe('PlatformController', () => {
     a.get('/health', controller.health);
     a.get('/ready', controller.ready);
     a.get('/metrics/system', controller.metrics);
+    a.get('/status', controller.status);
   });
-  beforeEach(() => {
+  beforeEach(async () => {
     mongoState = 1;
+    (await import('@shared/http/platform-controller')).resetStatusCacheForTests();
+    redis.store.set('alerts:last-pass', String(Date.now()));
+  });
+
+  const statusOf = async () => {
+    const res = await request(await app).get('/status');
+    expect(res.status).toBe(200); // a status page always answers; the body says what is wrong
+    const byId = Object.fromEntries(res.body.data.components.map((c: any) => [c.id, c.status]));
+    return { overall: res.body.data.status as string, byId, body: res.body.data };
+  };
+
+  it('/status: everything operational, and nothing internal is exposed', async () => {
+    const { overall, byId, body } = await statusOf();
+    expect(overall).toBe('operational');
+    expect(byId).toEqual({ app: 'operational', ingest: 'operational', alerts: 'operational', notifications: 'operational' });
+    expect(JSON.stringify(body)).not.toMatch(/queue|messageCount|memory|uptime/i);
+  });
+
+  it('/status: stalled alert loop, late notifications and a missing consumer are "degraded"', async () => {
+    redis.store.set('alerts:last-pass', String(Date.now() - 4 * 60_000));
+    pg.respond([{ age: '400' }], /FROM outbox/);
+    channel.checkQueue.mockImplementationOnce(async (queue: string) => ({ queue, messageCount: 0, consumerCount: 0 }));
+    const { overall, byId } = await statusOf();
+    expect(byId).toEqual({ app: 'operational', ingest: 'degraded', alerts: 'degraded', notifications: 'degraded' });
+    expect(overall).toBe('degraded');
+  });
+
+  it('/status: a dead database makes the app "down", and the answer is cached for 15 s', async () => {
+    mongoState = 0;
+    const first = await statusOf();
+    expect(first.byId.app).toBe('down');
+    expect(first.overall).toBe('down');
+    mongoState = 1;
+    expect((await statusOf()).overall).toBe('down'); // cached
+    (await import('@shared/http/platform-controller')).resetStatusCacheForTests();
+    expect((await statusOf()).overall).toBe('operational');
+  });
+
+  it('/status: no alert pass recorded yet is "degraded"', async () => {
+    redis.store.delete('alerts:last-pass');
+    expect((await statusOf()).byId.alerts).toBe('degraded');
   });
 
   it('/health is always 200', async () => {

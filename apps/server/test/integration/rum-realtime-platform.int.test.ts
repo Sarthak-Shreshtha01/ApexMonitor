@@ -186,6 +186,21 @@ describe('platform endpoints (real stack)', () => {
     // Dead-letter queues are reported (for backlog visibility) but nothing consumes them.
     expect(queues.filter((x) => x.queue.endsWith('_dlq')).map((x) => x.consumerCount)).toEqual([0, 0, 0, 0]);
   });
+
+  it('/status reads the real outbox and the alert heartbeat', async () => {
+    const { AlertWorker } = await import('@workers/alert.worker');
+    const { resetStatusCacheForTests } = await import('@shared/http/platform-controller');
+    expect(await new AlertWorker({ singleton: false }).evaluateRules()).toBe(true);
+    resetStatusCacheForTests();
+    const res = await api('GET', '/status');
+    expect(res.status).toBe(200);
+    expect(res.body.data.components).toEqual([
+      { id: 'app', name: 'Dashboard and API', status: 'operational' },
+      { id: 'ingest', name: 'Data ingestion', status: 'operational' },
+      { id: 'alerts', name: 'Alert evaluation', status: 'operational' },
+      { id: 'notifications', name: 'Alert notifications', status: expect.stringMatching(/^(operational|degraded)$/) },
+    ]);
+  });
 });
 
 describe('billing (real stack)', () => {

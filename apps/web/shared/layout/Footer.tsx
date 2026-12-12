@@ -72,6 +72,9 @@ export function Footer() {
       <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-outline-variant/10 flex flex-wrap items-center justify-between gap-4">
         <p className="text-on-surface-variant text-xs">© {new Date().getFullYear()} ApexMonitor · Built by Sarthak Shreshtha</p>
         <nav aria-label="Legal" className="flex gap-6">
+          <Link href={ROUTES.marketing.status} className="text-on-surface-variant text-xs hover:text-primary transition-colors">
+            Status
+          </Link>
           <Link href={ROUTES.legal.privacy} className="text-on-surface-variant text-xs hover:text-primary transition-colors">
             Privacy policy
           </Link>

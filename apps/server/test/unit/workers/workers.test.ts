@@ -410,6 +410,14 @@ describe('AlertWorker (KI-18)', () => {
   });
   afterEach(() => worker.stop());
 
+  it('records a heartbeat when a pass finishes, for the status page', async () => {
+    redis.store.delete('alerts:last-pass');
+    alertsRepo.getActiveRules.mockResolvedValue([]);
+    const before = Date.now();
+    expect(await worker.evaluateRules()).toBe(true);
+    expect(Number(redis.store.get('alerts:last-pass'))).toBeGreaterThanOrEqual(before);
+  });
+
   it('ok → firing on breach: commits the event with its realtime event and webhook queued, sends nothing itself (ADR-0006)', async () => {
     const emitted: any[] = [];
     eventBus.once('alert.triggered', (p) => emitted.push(p));

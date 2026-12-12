@@ -201,7 +201,7 @@ Goal: correct numbers at real volume, with no silent loss.
 
 - [ ] Public docs site (Docusaurus/Nextra/Mintlify) built from `docs/` + SDK READMEs.
 - [ ] SDKs published at 1.0.0 with semver policy and changelog (Changesets).
-- [ ] Status page for the SaaS itself.
+- [x] Status page for the SaaS itself (2026-12-12: `/status`; external monitor checks in deployment.md).
 - [ ] Support channel + SLA definitions (see `docs/operations/launch-readiness.md`).
 - [ ] Beta with 3–5 design partners for 4 weeks; fix top issues; then GA.
 - [ ] Marketing site pricing matches enforced plans.

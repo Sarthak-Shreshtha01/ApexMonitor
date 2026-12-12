@@ -3,6 +3,7 @@ import { config } from '@config';
 import { wakeOutboxRelay } from './outbox.relay';
 import { getRedis } from '@infrastructure/redis';
 import { INSTANCE_ID } from '@shared/instance';
+import { ALERT_LAST_PASS_KEY } from '@shared/services/platform-health.service';
 
 export const ALERT_EVALUATION_INTERVAL_MS = 60_000;
 /** Redis key that makes one replica run each evaluation pass (expires on its own). */
@@ -92,6 +93,8 @@ export class AlertWorker {
           console.error(`❌ [AlertWorker] Rule ${rule.id} failed:`, (error as Error).message);
         }
       }
+      // Heartbeat for the status page: when did any replica last finish a pass?
+      await getRedis().set(ALERT_LAST_PASS_KEY, String(Date.now()), 'PX', 24 * 60 * 60_000);
       return true;
     } catch (error) {
       console.error('❌ [AlertWorker] Failed to evaluate rules:', error);

@@ -95,7 +95,7 @@ Open before selling widely:
 1. Configure `SMTP_URL` on the production server (password reset and email confirmation are built, 2026-12-12, but send nothing without it).
 2. Billing gaps above (autopay, invoices, orgs).
 3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
-4. A real deployment: the one-server setup, backups and a tested restore exist (2026-12-12, see deployment.md); still to do on the real server: create it, run one restore there, failure drills for Postgres/Mongo/Redis, an uptime monitor and status page.
+4. A real deployment: the one-server setup, backups and a tested restore exist (2026-12-12, see deployment.md); still to do on the real server: create it, run one restore there, failure drills for Postgres/Mongo/Redis, and point an external uptime monitor at `/ready` and `/status` (the public status page exists, 2026-12-12).
 5. Dev-tool advisories that need Vitest 4 (test-only; coverage needs re-baselining with sign-off).
 
 Verdict: ready for a free beta and hand-sold early customers; not yet for self-serve paid sign-ups.

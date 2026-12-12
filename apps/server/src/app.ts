@@ -17,7 +17,7 @@ import { keysRouter } from '@modules/keys/keys.router';
 import { tracesRouter } from '@modules/traces/traces.router';
 import { rumRouter } from '@modules/rum';
 import { alertsRouter } from '@modules/alerts/alerts.router';
-import { API_PREFIX, HEALTH_ENDPOINT, SERVER_ENDPOINTS } from '@shared/constants/endpoints';
+import { API_PREFIX, HEALTH_ENDPOINT, STATUS_ENDPOINT, SERVER_ENDPOINTS } from '@shared/constants/endpoints';
 import { errorHandler, notFoundHandler } from '@shared/middleware/error-handler';
 import { httpLoggerOptions } from '@shared/utils/logger';
 import { PlatformController } from '@shared/http/platform-controller';
@@ -58,6 +58,7 @@ export function createApp(): Application {
   // Platform-level probes used by load balancers and operators.
   app.get(HEALTH_ENDPOINT, platformController.health);
   app.get('/ready', platformController.ready);
+  app.get(STATUS_ENDPOINT, platformController.status);
   app.get('/metrics/system', platformController.metrics);
 
   // Mount API v1 Routes

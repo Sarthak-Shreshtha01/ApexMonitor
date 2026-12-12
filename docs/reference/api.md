@@ -59,6 +59,7 @@ API/RUM key errors use the same envelope. A wrong key is `401` (don't retry); a 
 |---|---|---|---|
 | GET | `/health` | none | Liveness |
 | GET | `/ready` | none | Dependency + queue readiness |
+| GET | `/status` | none | Public component status for the status page and uptime monitors: `{status, updatedAt, components:[{id, name, status}]}`, each `operational`, `degraded` or `down`. Always 200; cached 15 s; no counts or internals |
 | GET | `/metrics/system` | none | Uptime, memory, message and consumer counts for worker queues and their dead-letter queues |
 
 ## Deprecated routes

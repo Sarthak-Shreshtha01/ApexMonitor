@@ -1,5 +1,7 @@
 export const API_PREFIX = '/api/v1';
 export const HEALTH_ENDPOINT = '/health';
+/** Public component status for the status page and uptime monitors. */
+export const STATUS_ENDPOINT = '/status';
 
 export const SERVER_ENDPOINTS = {
   modules: {

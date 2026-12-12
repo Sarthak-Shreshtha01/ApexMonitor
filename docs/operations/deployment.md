@@ -29,6 +29,26 @@ A single VPS (4 vCPU / 8 GB RAM / 80 GB disk is plenty for a beta) runs everythi
 
 This setup was rehearsed on 2026-12-12 with `.localhost` names: every service healthy, HTTPS and HTTP→HTTPS redirect, sign-up and Socket.IO through Caddy, row-level security active, GeoIP downloaded, a backup taken inside the stack.
 
+### Uptime monitoring and the status page
+
+`https://app…/status` is a public status page. It reads `GET https://api…/status`, which reports four components:
+
+| Component | Degraded / down when |
+| --- | --- |
+| Dashboard and API | Postgres, Mongo or Redis unreachable (down) |
+| Data ingestion | RabbitMQ unreachable (down); a worker queue without a consumer, or more than 50,000 messages waiting (degraded) |
+| Alert evaluation | no alert pass has finished in 3 minutes (degraded; the alert loop records a heartbeat in Redis) |
+| Alert notifications | a due email, Slack, webhook or in-app notification has waited more than 5 minutes (degraded) |
+
+The page can't report that the whole server is down, so also use an **external** uptime monitor that runs somewhere else (UptimeRobot, Better Stack, Healthchecks, a second server). Check every minute, alert by email and SMS or phone:
+
+1. `https://api…/ready`: expect 200 (any dependency down gives 503).
+2. `https://api…/status`: expect the body to contain `"status":"operational"` (catches a stalled alert loop or notification backlog).
+3. `https://app…/login`: expect 200 (the dashboard).
+4. Optionally the backup: alert when `/backups/LAST_SUCCESS` in the backup volume is older than 26 hours (for example with a Healthchecks ping from a cron job on the server).
+
+Many monitors can also publish their own status page on another domain, which stays up when this server doesn't; link it from the footer if you use one.
+
 ### Backups and restore
 
 The `backup` service (`infra/backup/`) runs `pg_dump` and `mongodump` daily at `BACKUP_HOUR` (UTC), checks that both dumps read back, uploads them with checksums to `BACKUP_REMOTE` and keeps `BACKUP_KEEP_DAYS` (14) days, locally and remotely. `/backups/LAST_SUCCESS` holds the time of the last good backup. Redis and RabbitMQ are not backed up: Redis holds caches, rate limits and counters that rebuild themselves, and queued messages are processed within seconds.

@@ -33,6 +33,7 @@ export const ROUTES = {
   },
   marketing: {
     about: '/about',
+    status: '/status',
   },
   legal: {
     terms: '/terms',
@@ -49,6 +50,7 @@ export const PUBLIC_PATHS = [
   ROUTES.auth.forgotPassword,
   ROUTES.auth.resetPassword,
   ROUTES.marketing.about,
+  ROUTES.marketing.status,
   ROUTES.legal.terms,
   ROUTES.legal.privacy,
 ] as const;
