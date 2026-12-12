@@ -30,6 +30,7 @@ npm install
 npm run dev:server                         # API + all workers + Socket.IO (tsx watch), default PORT 3000
 npm run dev:web                            # Next.js dashboard
 npm run dev:seed                           # demo account + a day of realistic data (local dev only)
+npm run geoip:update                       # DB-IP country database → data/geoip/ (set GEOIP_DB_PATH)
 APEX_API_KEY=pk_test_… npm run demo:app     # sample shop API on the TS SDK sending live traffic, with an incident (local dev only)
 npm run build --workspace=apps/server      # tsc --noEmit + esbuild bundle → apps/server/dist/bootstrap.js
 npm start --workspace=apps/server          # run the built server (node dist/bootstrap.js)

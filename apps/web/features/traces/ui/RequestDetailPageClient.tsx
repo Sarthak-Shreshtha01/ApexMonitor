@@ -67,7 +67,7 @@ export function RequestDetailPageClient({ requestId }: { requestId: string }) {
     { label: 'Time', value: formatDateTime(r.timestamp) },
     { label: 'Status', value: <Badge tone={statusTone(r.statusCode)}>{r.statusCode}</Badge> },
     { label: 'Duration', value: formatLatency(r.latencyMs) },
-    { label: 'Region', value: regionLabel(r.region) },
+    { label: 'Country', value: regionLabel(r.region) },
     { label: 'SDK version', value: r.sdkVersion || '—', mono: true },
     { label: 'User agent', value: r.userAgent || 'Unknown', mono: true },
   ];

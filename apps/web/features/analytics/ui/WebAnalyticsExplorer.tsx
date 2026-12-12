@@ -1,5 +1,6 @@
 'use client';
 
+import { GeoAttribution } from '@/shared/ui/GeoAttribution';
 import Link from 'next/link';
 import { RefreshCcw } from 'lucide-react';
 import { ROUTES } from '@/shared/routes/routes';
@@ -105,6 +106,7 @@ export function WebAnalyticsExplorer() {
         <DeviceStats rows={devices} />
         <Panel id="countries" title="Page views by country">
           <GeoIpLeafletMap data={geo} title="" />
+          <GeoAttribution />
         </Panel>
       </div>
     </PageContainer>

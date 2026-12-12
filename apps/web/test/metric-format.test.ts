@@ -25,7 +25,9 @@ describe('regionLabel', () => {
     expect(regionLabel('XX')).toBe('Unknown');
     expect(regionLabel('')).toBe('Unknown');
     expect(regionLabel(null)).toBe('Unknown');
-    expect(regionLabel('IN')).toBe('IN');
+    expect(regionLabel('IN')).toBe('India');
+    expect(regionLabel('DE')).toBe('Germany');
+    expect(regionLabel('south')).toBe('south');
   });
 });
 

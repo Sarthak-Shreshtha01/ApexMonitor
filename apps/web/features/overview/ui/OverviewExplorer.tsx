@@ -14,6 +14,7 @@ import { TimeSeriesChart } from '@/shared/ui/charts/TimeSeriesChart';
 import { fillHourly } from '@/shared/time/timeRange';
 import { CHART } from '@/shared/ui/charts/chartColors';
 import Link from 'next/link';
+import { GeoAttribution } from '@/shared/ui/GeoAttribution';
 import { logsSearchUrl } from '@/shared/routes/routes';
 import { errorRateTone, latencyTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
 
@@ -313,9 +314,9 @@ export function OverviewExplorer() {
               </div>
             </Panel>
 
-            {/* API requests aren't geolocated yet; show regions only when some are known (countries are on Web Analytics). */}
+            {/* Countries come from the server's GeoIP database; without one, none are known and the panel is hidden. */}
             {topRegions.length > 0 ? (
-              <Panel id="regions" title="Requests by region">
+              <Panel id="regions" title="Requests by country" description="From the client IP your SDK reports">
                 <div className="space-y-3">
                   {topRegions.slice(0, 6).map((region) => {
                     const maxRequests = Math.max(...topRegions.map((item) => item.requests), 1);
@@ -335,6 +336,7 @@ export function OverviewExplorer() {
                     );
                   })}
                 </div>
+                <GeoAttribution />
               </Panel>
             ) : null}
           </div>

@@ -12,8 +12,17 @@ export function formatRequestRate(perMinute: number): string {
 }
 
 /** The API stores `XX` when it doesn't know where a request came from. */
+const countryNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+
+/** Country name for an ISO code (`IN` → "India"); "Unknown" for the `XX` placeholder and blanks. */
 export function regionLabel(code: string | null | undefined): string {
-  return !code || code === 'XX' ? 'Unknown' : code;
+  if (!code || code === 'XX') return 'Unknown';
+  if (!/^[A-Z]{2}$/.test(code)) return code;
+  try {
+    return countryNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 /**

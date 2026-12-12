@@ -1,3 +1,4 @@
+import { countryOf } from '@shared/net/geoip';
 import { Request, Response, NextFunction } from 'express';
 import { config } from '@config';
 import { RumService } from './rum.service';
@@ -94,16 +95,16 @@ export class RumController {
     return req.ip || '0.0.0.0';
   }
 
-  /** Country/region headers are set by a CDN or proxy; without a trusted one, any client could send them. */
+  /**
+   * A trusted CDN's country header if there is one (without a trusted proxy any client could send
+   * it), else the GeoIP country of the visitor's address (`req.ip` honours TRUST_PROXY).
+   */
   private resolveCountry(req: Request): string {
-    if (config.TRUST_PROXY === false) return 'XX';
-    const candidate = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'];
-
-    if (typeof candidate === 'string' && candidate.trim().length > 0) {
-      return candidate.trim().toUpperCase().slice(0, 2);
+    if (config.TRUST_PROXY !== false) {
+      const candidate = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'];
+      if (typeof candidate === 'string' && /^[A-Za-z]{2}$/.test(candidate.trim())) return candidate.trim().toUpperCase();
     }
-
-    return 'XX';
+    return countryOf(req.ip);
   }
 
   private resolveRegion(req: Request): string {

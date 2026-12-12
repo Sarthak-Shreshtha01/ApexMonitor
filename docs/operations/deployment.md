@@ -30,7 +30,8 @@ Put a reverse proxy (Caddy, nginx, a cloud load balancer) in front of both ports
 
 - `API_BASE_URL` to the API's public URL. It is also baked into the dashboard image as `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL` at build time, so rebuild `web` after changing it.
 - `FRONTEND_URL` and `CORS_ORIGINS` to the dashboard's public URL.
-- `SMTP_URL` and `MAIL_FROM`, or password-reset and confirmation emails are not sent (failed `email.send` rows in `outbox` show it).
+- `SMTP_URL` and `MAIL_FROM` (the compose file refuses to start without them): password reset, email confirmation and alert email. Any SMTP provider works (Amazon SES, Postmark, Resend, Mailgun). Add the provider to the sending domain's SPF and DKIM records or the mail lands in spam. Check after deploying: request a password reset for your own account; failed `email.send` rows in `outbox` show delivery errors.
+- Countries: the `geoip` service downloads DB-IP Lite into the `geoip_data` volume and checks daily for the new month's file; the API reads it read-only (`GEOIP_DB_PATH`). No account or key is needed.
 - The proxy must pass WebSocket upgrades for `/socket.io/` to the API.
 - `TRUST_PROXY` to the number of proxies in front of the API (usually `1`), so client IPs (rate limits, audit log, visitor counts) and CDN country headers are used. Leave it unset if clients reach the API directly: then those headers are ignored, because anyone could send them.
 

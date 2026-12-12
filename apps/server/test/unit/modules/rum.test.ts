@@ -6,6 +6,9 @@ import { windowKeys } from '@shared/rate-limit/sliding-window';
 const redis = new FakeRedis();
 const channel = new FakeChannel();
 vi.mock('@infrastructure/redis', () => ({ getRedis: () => redis }));
+// The test client connects from loopback; pretend GeoIP places it in Japan.
+const countryOf = vi.fn((ip?: string) => (ip && /127\.0\.0\.1|::1/.test(ip) ? 'JP' : 'XX'));
+vi.mock('@shared/net/geoip', () => ({ countryOf: (ip?: string) => countryOf(ip) }));
 vi.mock('@infrastructure/rabbitmq', async (importOriginal) => ({ ...(await importOriginal<object>()), ...fakeRabbit(channel) }));
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => ({ query: vi.fn(async () => ({ rows: [] })) }) }));
 
@@ -286,18 +289,20 @@ describe('RUM routes', () => {
         .set('x-rum-key', 'rum-a')
         .set('cf-ipcountry', '  ')
         .send({ events: [ev()] });
-      expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
+      // A blank header falls back to GeoIP.
+      expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'JP', regionCode: 'UNKNOWN' });
     } finally {
       restore();
     }
   });
 
-  it('without a trusted proxy, ignores client-sent IP and country headers', async () => {
+  it('without a trusted proxy, ignores client-sent IP and country headers; the country comes from GeoIP of the connecting address', async () => {
     const restore = await behindProxy(false);
     try {
       expect((await sendWithHeaders()).status).toBe(202);
       const viaHeaders = (channel.published[0].body as any).events[0];
-      expect(viaHeaders).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
+      expect(viaHeaders).toMatchObject({ countryCode: 'JP', regionCode: 'UNKNOWN' });
+      expect(countryOf).not.toHaveBeenCalledWith('203.0.113.9');
       // The visitor is the connecting address, not the forwarded one: another forwarded IP
       // from the same client is the same visitor.
       channel.published.length = 0;
@@ -314,10 +319,19 @@ describe('RUM routes', () => {
     }
   });
 
-  it('defaults country/region when headers are absent', async () => {
+  it('without headers: GeoIP country of the visitor, XX when GeoIP has none', async () => {
     await request(await app)
       .post('/rum')
       .set('x-rum-key', 'rum-a')
+      .send({ events: [ev()] });
+    expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'JP', regionCode: 'UNKNOWN' });
+
+    channel.published.length = 0;
+    countryOf.mockReturnValueOnce('XX');
+    await request(await app)
+      .post('/rum')
+      .set('x-rum-key', 'rum-a')
+      .set('x-idempotency-key', 'geo-none')
       .send({ events: [ev()] });
     expect((channel.published[0].body as any).events[0]).toMatchObject({ countryCode: 'XX', regionCode: 'UNKNOWN' });
   });

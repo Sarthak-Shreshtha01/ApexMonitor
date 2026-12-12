@@ -26,6 +26,8 @@ const pg = new FakePg();
 const channel = new FakeChannel();
 vi.mock('@infrastructure/redis', () => ({ getRedis: () => redis }));
 vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => pg }));
+const countryOf = vi.fn((ip: string) => (ip === '1.2.3.4' ? 'AU' : 'XX'));
+vi.mock('@shared/net/geoip', () => ({ countryOf: (ip: string) => countryOf(ip) }));
 vi.mock('@infrastructure/rabbitmq', async (importOriginal) => ({ ...(await importOriginal<object>()), ...fakeRabbit(channel) }));
 
 const validateApiKey = vi.fn();
@@ -220,7 +222,9 @@ describe('IngestService.processBatch', () => {
     expect(first.ip).not.toBe(crypto.createHash('sha256').update(`1.2.3.4:${PROJECT_A}:${day}`).digest('hex'));
     expect(first.ip).toBe(crypto.createHmac('sha256', config.JWT_SECRET).update(`ip:1.2.3.4:${PROJECT_A}:${day}`).digest('hex'));
     expect(first.ip).not.toContain('1.2.3.4');
-    expect(first).toMatchObject({ projectId: PROJECT_A, region: 'XX', sdkVersion: '2.0.0' });
+    // The country comes from the raw address, looked up before it is hashed.
+    expect(countryOf).toHaveBeenCalledWith('1.2.3.4');
+    expect(first).toMatchObject({ projectId: PROJECT_A, region: 'AU', sdkVersion: '2.0.0' });
     expect(first.reqId).toMatch(/^[0-9a-f-]{36}$/);
     expect(first.reqId).not.toBe(second.reqId);
   });

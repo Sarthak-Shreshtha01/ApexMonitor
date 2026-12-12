@@ -88,6 +88,6 @@ test('quiet traffic shows a readable rate, Apdex counts 4xx errors, unknown regi
   await expect(apdex).toContainText('Needs attention');
 
   // API requests aren't geolocated: no empty region panel, and never one "Unknown" (or raw XX) bar.
-  await expect(page.getByRole('region', { name: 'Requests by region' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Requests by country' })).toHaveCount(0);
   await expect(page.getByText('XX', { exact: true })).toHaveCount(0);
 });

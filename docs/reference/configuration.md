@@ -28,7 +28,8 @@ Read from the process environment and validated with Zod by `apps/server/src/con
 | `LOG_LEVEL` | no | `info` | `debug` \| `info` \| `warn` \| `error` |
 | `API_BASE_URL` | no | `http://localhost:3000` | Public API URL (OAuth redirects) |
 | `FRONTEND_URL` | no | `http://localhost:3001` | Web URL (OAuth callback redirect, links in account emails) |
-| `SMTP_URL` | no (yes for production sign-ups) | unset | Outbound email, e.g. `smtps://user:pass@smtp.example.com:465`. Unset: account emails (reset, verification) are printed to the server log outside production; in production they are not sent and their outbox rows end as failed |
+| `GEOIP_DB_PATH` | no | unset | Country database in MaxMind DB format (DB-IP Lite or GeoLite2 Country). Gives API requests a country (from the client IP the SDK reports) and page views one when no trusted CDN header is present. Reloaded within 10 minutes when the file is replaced. `npm run geoip:update` downloads DB-IP Lite (CC BY 4.0; the dashboard shows the attribution). Unset or unreadable: no countries |
+| `SMTP_URL` | no (required by `docker-compose.prod.yml`) | unset | Outbound email (account emails and alert email), e.g. `smtps://user:pass@smtp.example.com:465`. Unset: account emails (reset, verification) are printed to the server log outside production; in production they are not sent and their outbox rows end as failed |
 | `MAIL_FROM` | no | `ApexMonitor <no-reply@localhost>` | Sender of account emails |
 | `AUTH_RATE_LIMIT_RPM` | no | `20` | Sign-in / sign-up / password-reset / verify attempts per minute per email address; per client IP it is 5× this |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | no | n/a | Google OAuth |

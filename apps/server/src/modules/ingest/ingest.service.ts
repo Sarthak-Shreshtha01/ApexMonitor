@@ -1,3 +1,4 @@
+import { countryOf } from '@shared/net/geoip';
 import { ingestLimitForTier, sqlEffectiveTier, tierCacheSeconds } from '@shared/rate-limit/ingest-limit';
 import crypto from 'crypto';
 import { config } from '@config';
@@ -107,7 +108,7 @@ export class IngestService {
       latencyMs: log.latencyMs,
       ip: this.hashIp(log.ip, dto.projectId, dailySalt),
       userAgent: log.userAgent,
-      region: 'XX', // Will be populated by GeoIP in a later phase
+      region: countryOf(log.ip), // before the address is hashed; XX without a GeoIP database
       timestamp: new Date(log.timestamp),
       sdkVersion: dto.sdkVersion || 'unknown',
       tags: log.tags || [],

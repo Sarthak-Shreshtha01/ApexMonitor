@@ -95,6 +95,12 @@ const ConfigSchema = z
       .optional()
       .transform((v) => v || undefined),
     MAIL_FROM: z.string().min(3).default('ApexMonitor <no-reply@localhost>'),
+    // IP → country database (MaxMind DB format: DB-IP Lite or GeoLite2 Country). Unset or missing:
+    // API requests get no country. `npm run geoip:update` downloads DB-IP Lite to data/geoip/.
+    GEOIP_DB_PATH: z
+      .string()
+      .optional()
+      .transform((v) => v || undefined),
     // Sign-in, sign-up and password-reset attempts per minute, per client IP and per email.
     AUTH_RATE_LIMIT_RPM: z.coerce.number().int().positive().default(20),
 

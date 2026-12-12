@@ -31,6 +31,11 @@ x-server-env: &server-env
   COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
   TRUST_PROXY: ${TRUST_PROXY:-}
   COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+  # Password reset, email confirmation and alert email. Without it nobody can reset a password.
+  SMTP_URL: ${SMTP_URL:?set SMTP_URL, e.g. smtps://user:pass@smtp.example.com:465}
+  MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM, e.g. ApexMonitor <alerts@example.com>}
+  # Kept up to date by the geoip service below; without the file requests simply get no country.
+  GEOIP_DB_PATH: /data/geoip/dbip-country-lite.mmdb
 
 services:
   postgres:
@@ -101,12 +106,25 @@ services:
     <<: *server-image
     environment: *server-env
     ports: ["${API_PORT:-3000}:3000"]
+    volumes: [geoip_data:/data/geoip:ro]
     depends_on:
       migrate: { condition: service_completed_successfully }
       mongo: { condition: service_healthy }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
     stop_grace_period: 30s # longer than SHUTDOWN_TIMEOUT_MS (25 s) so the drain can finish
+    restart: unless-stopped
+
+  # Downloads the DB-IP country database (CC BY 4.0) and checks for the new month's file daily.
+  # The API notices a replaced file within 10 minutes.
+  geoip:
+    image: node:22-alpine
+    command: ["sh", "-c", "while true; do node /app/geoip-update.mjs || true; sleep 86400; done"]
+    environment:
+      GEOIP_DB_PATH: /data/geoip/dbip-country-lite.mmdb
+    volumes:
+      - ../../scripts/geoip-update.mjs:/app/geoip-update.mjs:ro
+      - geoip_data:/data/geoip
     restart: unless-stopped
 
   web:
@@ -134,3 +152,4 @@ volumes:
   mongo_data:
   redis_data:
   rabbitmq_data:
+  geoip_data:
