@@ -23,3 +23,9 @@ export function formatDate(value: string | number | Date, locale?: string, timeZ
   const d = new Date(value);
   return valid(d) ? d.toLocaleDateString(locale, { ...DATE_ONLY, timeZone }) : '—';
 }
+
+/** Time of day only ("1:44:05 pm"), for narrow screens where the date is implied. */
+export function formatTimeOfDay(value: string | number | Date, locale?: string, timeZone?: string): string {
+  const d = new Date(value);
+  return valid(d) ? d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone }) : '—';
+}

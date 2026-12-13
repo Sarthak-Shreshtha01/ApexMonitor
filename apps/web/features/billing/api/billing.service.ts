@@ -83,7 +83,7 @@ export function subscriptionStatus(s: BillingSummary): { tone: 'good' | 'warn' |
     default:
       if (s.plan.tier === 'PRO')
         return { tone: 'neutral', title: 'PRO, without AutoPay', detail: `Paid until ${until}. It will not renew by itself.` };
-      return { tone: 'neutral', title: 'Free plan', detail: 'Upgrade to PRO for higher limits and longer retention.' };
+      return { tone: 'neutral', title: 'Free plan', detail: 'Upgrade to PRO for 10× the ingest limit on every project you own.' };
   }
 }
 

@@ -21,7 +21,7 @@ export async function registerViaUi(page: Page, email = uniqueEmail()): Promise<
 }
 
 export async function loginViaUi(page: Page, email: string): Promise<void> {
-  await page.getByLabel('Email Address').fill(email);
+  await page.getByLabel('Email address').fill(email);
   await page.getByPlaceholder('••••••••').fill(PASSWORD);
   await page.getByRole('button', { name: /sign in|log in/i }).click();
 }
@@ -31,12 +31,12 @@ export async function createProjectAndKeyViaUi(page: Page, projectName: string, 
   await page.goto('/keys');
   await page.getByRole('button', { name: 'New Project' }).click();
   await page.getByPlaceholder('Production-Alpha').fill(projectName);
-  await page.getByRole('button', { name: 'Create Project' }).click();
+  await page.getByRole('button', { name: 'Create project' }).click();
 
   const section = page.locator('section', { has: page.getByRole('heading', { name: projectName, exact: false }) }).last();
-  await section.getByRole('button', { name: 'Generate New Key' }).click();
-  await page.getByPlaceholder('Main Gateway Primary').fill(keyLabel);
-  await page.getByRole('button', { name: 'Generate Key' }).click();
+  await section.getByRole('button', { name: 'New key' }).click();
+  await page.getByLabel('Key label').fill(keyLabel);
+  await page.getByRole('button', { name: 'Create key' }).click();
 
   // The plaintext is shown once, right after generation.
   // Each key is rendered twice (mobile and desktop layouts); use the one on screen.

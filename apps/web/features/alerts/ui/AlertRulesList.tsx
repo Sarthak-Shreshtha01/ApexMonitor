@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, CheckCircle2, PauseCircle, Trash2 } from 'lucide-react';
+import { formatDateTime } from '@/shared/format/dates';
 import { AlertRule, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
 function stateBadge(rule: AlertRule) {
@@ -39,11 +40,13 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold tracking-tight text-on-surface">Rules</h2>
-      <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 divide-y divide-outline-variant/10">
+      <h2 className="text-base font-semibold tracking-tight text-on-surface">Rules</h2>
+      <div className="bg-surface-container-low rounded-xl border border-outline-variant divide-y divide-outline-variant">
         {rulesQuery.isLoading && <p className="p-6 text-sm text-secondary">Loading rules…</p>}
         {rulesQuery.isError && <p className="p-6 text-sm text-error">{alertsErrorMessage(rulesQuery.error)}</p>}
-        {rulesQuery.data?.length === 0 && <p className="p-6 text-sm text-secondary">No alert rules yet. Create one below.</p>}
+        {rulesQuery.data?.length === 0 && (
+          <p className="p-6 text-sm text-secondary">No alert rules yet. Create one below to get notified when errors or latency rise.</p>
+        )}
         {rulesQuery.data?.map((rule) => {
           const badge = stateBadge(rule);
           const Icon = badge.icon;
@@ -51,7 +54,7 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
           return (
             <div key={rule.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
               <span
-                className={`inline-flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-xs font-bold ${badge.className}`}
+                className={`inline-flex w-20 justify-center items-center gap-1 self-start sm:self-auto px-2 py-1 rounded-md border text-xs font-bold ${badge.className}`}
               >
                 <Icon className="w-3 h-3" /> {badge.text}
               </span>
@@ -60,7 +63,7 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
                 <p className="text-xs text-secondary truncate">{describe(rule)}</p>
                 <p className="text-[11px] text-secondary/80 mt-0.5">
                   {rule.lastEvaluatedAt
-                    ? `Last check ${new Date(rule.lastEvaluatedAt).toLocaleTimeString()}: ${rule.lastValue === null ? 'no traffic' : `${rule.lastValue}${unit}`}`
+                    ? `Last check ${formatDateTime(rule.lastEvaluatedAt)}: ${rule.lastValue === null ? 'no traffic' : `${rule.lastValue}${unit}`}`
                     : 'Not evaluated yet'}
                   {[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).length > 0
                     ? ` · notifies ${[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).join(', ')}`

@@ -18,7 +18,7 @@ export function ReferrersMap({ referrers }: { referrers: ReferrerRow[] }) {
     1,
   );
   return (
-    <Panel id="referrers" title="Top Referrers" description="Where visitors came from">
+    <Panel id="referrers" title="Top referrers" description="Where visitors came from">
       {referrers.length === 0 ? <p className="py-6 text-center text-sm text-secondary">No referrer data yet.</p> : null}
       <ul className="divide-y divide-outline-variant">
         {referrers.map((ref) => {

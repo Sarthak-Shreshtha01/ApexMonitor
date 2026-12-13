@@ -13,11 +13,11 @@ test('the only owner cannot be demoted or removed; other members can be managed'
   await expect(page.getByText('A project needs at least one owner.').first()).toBeVisible();
 
   // Anyone can be invited by email, with or without an account; they join by accepting.
-  await page.getByRole('button', { name: 'Invite Member' }).click();
+  await page.getByRole('button', { name: 'Invite member' }).click();
   const dialog = page.getByRole('dialog');
   const devEmail = uniqueEmail('dev');
-  await dialog.getByLabel('Email Address').fill(devEmail);
-  await dialog.getByRole('button', { name: 'Send Invite' }).click();
+  await dialog.getByLabel('Email address').fill(devEmail);
+  await dialog.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByText(`Invitation sent to ${devEmail}`)).toBeVisible();
 
   // The invitee signs up and accepts the emailed link (through the API here; the browser flow
@@ -52,7 +52,7 @@ test('an owner renames the project and the new name shows everywhere', async ({ 
   await registerViaUi(page);
   await page.goto('/settings');
 
-  const name = page.getByLabel('Project Name');
+  const name = page.getByLabel('Project name');
   const rename = page.getByRole('button', { name: 'Rename' });
   await expect(rename).toBeDisabled(); // unchanged
   await name.fill('x');
@@ -66,5 +66,5 @@ test('an owner renames the project and the new name shows everywhere', async ({ 
   // The header's project switcher follows without a reload, and the name survives one.
   await expect(page.getByRole('banner').getByRole('combobox').locator('option:checked')).toHaveText(newName);
   await page.reload();
-  await expect(page.getByLabel('Project Name')).toHaveValue(newName);
+  await expect(page.getByLabel('Project name')).toHaveValue(newName);
 });

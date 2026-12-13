@@ -6,7 +6,7 @@ const LCP_TEXT = { Good: 'text-success', 'Needs improvement': 'text-warning', Po
 
 export function TopPagesTable({ rows }: { rows: { path: string; page_views: number; avg_lcp_ms: number }[] }) {
   return (
-    <Panel id="top-pages" title="Top Pages" bodyClassName="px-5 pb-4 pt-2 overflow-x-auto">
+    <Panel id="top-pages" title="Top pages" bodyClassName="px-5 pb-4 pt-2 overflow-x-auto">
       {rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-secondary">No page views in this timeframe.</p>
       ) : (

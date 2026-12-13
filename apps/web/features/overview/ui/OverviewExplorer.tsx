@@ -197,22 +197,22 @@ export function OverviewExplorer() {
             {topEndpoints.length === 0 ? (
               <p className="px-5 pb-6 pt-2 text-center text-sm text-secondary">No requests in this timeframe.</p>
             ) : (
-              <table className="w-full min-w-[640px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-y border-outline-variant text-xs text-secondary">
-                    <th scope="col" className="px-5 py-2 font-medium">
+                    <th scope="col" className="px-4 sm:px-5 py-2 font-medium">
                       Endpoint
                     </th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">
                       Requests
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">
                       Error rate
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="hidden sm:table-cell px-3 py-2 text-right font-medium">
                       Avg
                     </th>
-                    <th scope="col" className="px-5 py-2 text-right font-medium">
+                    <th scope="col" className="hidden sm:table-cell px-5 py-2 text-right font-medium">
                       p99
                     </th>
                   </tr>
@@ -220,13 +220,13 @@ export function OverviewExplorer() {
                 <tbody className="divide-y divide-outline-variant">
                   {topEndpoints.slice(0, 10).map((row) => (
                     <tr key={`${row.method}:${row.endpoint}`} className="hover:bg-surface-container">
-                      <td className="max-w-0 w-full px-5 py-2">
+                      <td className="max-w-0 w-full px-4 sm:px-5 py-2">
                         <Link
                           href={logsSearchUrl(row.endpoint)}
                           className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-primary"
                           aria-label={`${row.method} ${row.endpoint}: view requests`}
                         >
-                          <span className="w-14 shrink-0 font-mono text-[11px] font-medium text-muted">{row.method}</span>
+                          <span className="w-11 sm:w-14 shrink-0 font-mono text-[11px] font-medium text-muted">{row.method}</span>
                           <span className="truncate font-mono text-[13px] text-on-surface hover:text-primary">{row.endpoint}</span>
                         </Link>
                       </td>
@@ -234,10 +234,14 @@ export function OverviewExplorer() {
                       <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[errorRateTone(row.errorRate, row.requests)]}`}>
                         {formatPercent(row.errorRate)}
                       </td>
-                      <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.avgLatency)]}`}>
+                      <td
+                        className={`hidden sm:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.avgLatency)]}`}
+                      >
                         {formatLatency(row.avgLatency)}
                       </td>
-                      <td className={`px-5 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.p99Latency)]}`}>
+                      <td
+                        className={`hidden sm:table-cell px-4 sm:px-5 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(row.p99Latency)]}`}
+                      >
                         {formatLatency(row.p99Latency)}
                       </td>
                     </tr>
@@ -248,7 +252,7 @@ export function OverviewExplorer() {
           </Panel>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Panel id="latency-distribution" title="Latency Distribution">
+            <Panel id="latency-distribution" title="Latency distribution">
               <div className="space-y-4">
                 <LatencyBar
                   label="P50"
@@ -267,7 +271,7 @@ export function OverviewExplorer() {
               </p>
             </Panel>
 
-            <Panel id="status-breakdown" title="Status Breakdown" description="Share of requests by response class">
+            <Panel id="status-breakdown" title="Status breakdown" description="Share of requests by response class">
               {statusTotal === 0 ? (
                 <p className="py-10 text-center text-sm text-secondary">No requests in this timeframe.</p>
               ) : (
@@ -294,8 +298,9 @@ export function OverviewExplorer() {
             </Panel>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <Panel id="sdk-versions" title="SDK Versions" description="Requests by SDK version">
+          {/* Side by side with countries when there are any; otherwise full width, not half an empty row. */}
+          <div className={`grid grid-cols-1 gap-4 ${topRegions.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+            <Panel id="sdk-versions" title="SDK versions" description="Requests by SDK version">
               <div className="space-y-2">
                 {sdkVersions.slice(0, 5).map((item) => (
                   <div

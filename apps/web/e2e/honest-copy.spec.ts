@@ -20,10 +20,10 @@ test('landing and sign-in pages make no claims the product cannot back up', asyn
   await expect(page.getByRole('contentinfo')).toContainText('Built by Sarthak Shreshtha');
 
   await page.goto('/login');
-  await expect(page.getByText('Sign in to your dashboard')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to ApexMonitor' })).toBeVisible();
   await expect(page.getByText(/observatory/i)).toHaveCount(0);
   await page.goto('/register');
-  await expect(page.getByText('Create your account')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await expect(page.getByText(/observatory/i)).toHaveCount(0);
 });
 

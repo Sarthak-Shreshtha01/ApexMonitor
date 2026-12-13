@@ -38,7 +38,7 @@ test.describe('public pages', () => {
 
   test('/about shows the real pricing', async ({ page }) => {
     await page.goto('/about');
-    await expect(page.getByRole('region', { name: 'Pricing' })).toContainText('Free during beta');
+    await expect(page.getByRole('region', { name: 'Pricing' })).toContainText('₹2,999');
   });
 
   test('sign-in pages show no "coming soon" OAuth buttons when no provider is configured', async ({ page }) => {

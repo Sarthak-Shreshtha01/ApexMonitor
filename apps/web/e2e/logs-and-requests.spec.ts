@@ -20,9 +20,9 @@ test('logs list ingested requests, filter by status, and open one request', asyn
     await expect(page.getByText('Showing 3 of 3 logs')).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 45_000 });
 
+  // A select filters at once, without "Apply filters".
   await page.getByLabel('Status').selectOption('5xx');
-  await page.getByRole('button', { name: 'Apply Filters' }).click();
-  await expect(page.getByText('Showing 1 of 1 logs')).toBeVisible();
+  await expect(page.getByText('Showing 1 of 1 log', { exact: true })).toBeVisible();
   const row = page.getByRole('row', { name: /\/api\/payments/ });
   await expect(row).toContainText('502');
   await expect(row).toContainText('POST');

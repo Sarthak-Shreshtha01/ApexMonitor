@@ -24,10 +24,13 @@ test('billing shows the real plan and limits, with no hard-coded payment handle 
   expect(thirdParty).toEqual([]);
 });
 
-test('landing pricing only offers what exists: free during beta (KI-46)', async ({ page }) => {
+test('landing pricing only offers what exists: Free and PRO at the real price (KI-46)', async ({ page }) => {
   await page.goto('/');
   const pricing = page.getByRole('region', { name: 'Pricing' });
-  await expect(pricing.getByText('Free during beta')).toBeVisible();
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible();
+  await expect(pricing.getByRole('heading', { name: 'PRO', exact: true })).toBeVisible();
+  await expect(pricing.getByText('₹2,999')).toBeVisible();
+  await expect(pricing.getByText(/beta/i)).toHaveCount(0);
   await expect(pricing.getByText(/\$49|Enterprise|Contact Sales/)).toHaveCount(0);
   await pricing.getByRole('link', { name: 'Get started free' }).click();
   await expect(page).toHaveURL(/\/register$/);

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { BrandLink } from '@/shared/layout/PublicNavbar';
 import { useRouter } from 'next/navigation';
-import { Activity, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { authService } from '@/features/auth/api/auth.service';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
@@ -67,15 +68,15 @@ export default function RegisterPage() {
   return (
     <main className="grow flex items-center justify-center p-4 sm:p-6 relative z-10 w-full">
       <div className="w-full max-w-xl grow">
-        <div className="flex flex-col items-center mb-10">
-          <div className="w-12 h-12 bg-surface-container-highest rounded-xl flex items-center justify-center border border-outline-variant/30 drop- mb-6">
-            <Activity className="text-primary w-7 h-7" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface mb-2">ApexMonitor</h1>
-          <p className="text-on-surface-variant text-sm font-medium tracking-wide">Create your account</p>
+        <div className="flex justify-center mb-8">
+          <BrandLink />
         </div>
 
         <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/20 rounded-2xl p-5 sm:p-8 md:p-10 shadow-2xl">
+          <header className="mb-8">
+            <h1 className="text-xl font-semibold text-on-surface tracking-tight">Create your account</h1>
+            <p className="text-sm text-secondary mt-1">Free to start. No card needed.</p>
+          </header>
           {error && (
             <div role="alert" className="mb-6 p-3 bg-error/10 border border-error/30 rounded-lg text-error text-sm font-medium">
               {error}
@@ -85,7 +86,7 @@ export default function RegisterPage() {
           <form onSubmit={handleRegister} className="space-y-5">
             <div>
               <label htmlFor="register-name" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                Full Name
+                Full name
               </label>
               <input
                 type="text"
@@ -106,7 +107,7 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="register-email" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                Work Email
+                Work email
               </label>
               <input
                 type="email"
@@ -179,7 +180,7 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="register-job-title" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                  Job Title
+                  Job title
                 </label>
                 <input
                   type="text"
@@ -220,7 +221,7 @@ export default function RegisterPage() {
                 disabled={isLoading}
                 className="w-full bg-primary hover:bg-primary/90 text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
               >
-                <span>{isLoading ? 'Creating...' : 'Create Account'}</span>
+                <span>{isLoading ? 'Creating account…' : 'Create account'}</span>
                 <ArrowRight className="w-5 h-5" />
               </button>
             </div>

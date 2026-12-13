@@ -15,7 +15,8 @@ interface Props {
 
 const time = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleTimeString([], { hour12: false })}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+  // Same clock as the rest of the app (12 or 24 hour by locale), to the millisecond.
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 });
 };
 
 /** The newest requests as they arrive, like `tail -f`; each row opens the request. */

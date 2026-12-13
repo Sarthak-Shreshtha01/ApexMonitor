@@ -4,14 +4,14 @@ import { confirmEmailViaLink, registerViaUi } from './helpers';
 test('create, pause, resume and delete an alert rule', async ({ page }) => {
   await registerViaUi(page);
   await page.goto('/alerts');
-  await expect(page.getByText('No alert rules yet. Create one below.')).toBeVisible();
+  await expect(page.getByText('No alert rules yet.')).toBeVisible();
 
   await page.getByLabel('Name').fill('Slow checkout');
   await page.getByLabel('Metric').selectOption('latency_p99_high');
   await page.getByLabel('Fires when above').fill('750');
   await page.getByLabel('Over the last').selectOption('15');
   await page.getByLabel('Endpoint (optional)').fill('/api/checkout');
-  await page.getByRole('button', { name: 'Save Alert Rule' }).click();
+  await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(page.getByText('Rule saved.')).toBeVisible();
 
   await expect(page.getByText('Slow checkout')).toBeVisible();
@@ -25,7 +25,7 @@ test('create, pause, resume and delete an alert rule', async ({ page }) => {
 
   page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Delete Slow checkout' }).click();
-  await expect(page.getByText('No alert rules yet. Create one below.')).toBeVisible();
+  await expect(page.getByText('No alert rules yet.')).toBeVisible();
 });
 
 test('the API rejects a webhook that points at a private address', async ({ page }) => {
@@ -34,10 +34,10 @@ test('the API rejects a webhook that points at a private address', async ({ page
   await page.goto('/alerts');
   await page.getByLabel('Name').fill('Internal hook');
   await page.getByLabel('Webhook (optional)', { exact: true }).fill('https://127.0.0.1/hook');
-  await page.getByRole('button', { name: 'Save Alert Rule' }).click();
+  await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(page.getByRole('status')).not.toContainText('Rule saved.');
   await expect(page.getByRole('status').locator('.text-error')).toBeVisible();
-  await expect(page.getByText('No alert rules yet. Create one below.')).toBeVisible();
+  await expect(page.getByText('No alert rules yet.')).toBeVisible();
 });
 
 test('notification channels need a confirmed email; then email and Slack can be set', async ({ page }) => {
@@ -51,7 +51,7 @@ test('notification channels need a confirmed email; then email and Slack can be 
   await expect(page.getByLabel(`Email me at ${email}`)).toBeChecked();
   await page.getByLabel('Name').fill('Checkout errors');
   await page.getByLabel('Slack incoming webhook (optional)').fill('https://hooks.slack.com/services/T000/B000/xyz');
-  await page.getByRole('button', { name: 'Save Alert Rule' }).click();
+  await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(page.getByText('Rule saved.')).toBeVisible();
   await expect(page.getByText(/notifies email, Slack/)).toBeVisible();
 });

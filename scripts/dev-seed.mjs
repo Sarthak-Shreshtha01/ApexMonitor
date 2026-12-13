@@ -106,6 +106,37 @@ async function sendLogs(apiKey, logs) {
   }
 }
 
+/** Re-running the seed creates new keys (a key is only readable when created): drop the old demo ones. */
+async function revokeOlderDemoKeys(token, projectId, keepIngestId, keepRumId) {
+  if (!keepIngestId || !keepRumId) return; // never revoke without knowing which key to keep
+  const ingest = await call('GET', '/keys', { token });
+  for (const key of ingest.data?.keys ?? []) {
+    if (key.projectId === projectId && key.id !== keepIngestId && key.label?.startsWith('Demo backend')) {
+      await call('DELETE', `/keys/${key.id}?projectId=${projectId}`, { token });
+    }
+  }
+  const rum = await call('GET', `/keys/rum?projectId=${projectId}`, { token });
+  for (const key of rum.data?.keys ?? []) {
+    if (key.id !== keepRumId && key.label === 'Demo website') {
+      await call('DELETE', `/keys/rum/${key.id}?projectId=${projectId}`, { token });
+    }
+  }
+}
+
+async function confirmDemoEmails(emails) {
+  const uri = process.env.PG_URI ?? 'postgresql://pulse:pulse_dev_password@localhost:9999/apexmonitor';
+  const { default: pg } = await import('pg');
+  const db = new pg.Client({ connectionString: uri });
+  try {
+    await db.connect();
+    await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE email = ANY($1)', [emails]);
+  } catch (error) {
+    console.log(`(demo emails not confirmed: ${error.message}; set PG_URI)`);
+  } finally {
+    await db.end().catch(() => undefined);
+  }
+}
+
 async function main() {
   console.log(`Seeding ${API_URL} …`);
   const health = await fetch(`${API_URL}/health`).catch(() => null);
@@ -123,6 +154,7 @@ async function main() {
   });
   const rum = await call('POST', '/keys/rum', { token, body: { projectId: project.id, label: 'Demo website', allowedOrigins: [] } });
   if (ingest.status !== 201 || rum.status !== 201) throw new Error('Could not create keys');
+  await revokeOlderDemoKeys(token, project.id, ingest.data.keyId, rum.data.keyId);
 
   // A day of traffic, busier in the daytime, plus a dense last 30 minutes for live views.
   const now = Date.now();
@@ -222,7 +254,9 @@ async function main() {
     });
   }
 
-  // A teammate with read-only access.
+  // A teammate with read-only access. Adding members needs a confirmed owner: confirm both demo
+  // accounts directly (local development only; a real user opens the emailed link).
+  await confirmDemoEmails([DEMO.email, TEAMMATE.email]);
   const added = await call('POST', `/projects/${project.id}/members`, { token, body: { email: TEAMMATE.email, role: 'developer' } });
   if (![201, 409].includes(added.status) && added.status >= 400) console.log(`(teammate not added: HTTP ${added.status})`);
 

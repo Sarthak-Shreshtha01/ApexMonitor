@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/settings/api/user.service';
-import { Sliders, Webhook } from 'lucide-react';
+import { Webhook } from 'lucide-react';
 import { AlertCondition, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
 const WINDOWS = [1, 5, 15, 30, 60];
@@ -11,7 +11,7 @@ const DEFAULT_THRESHOLD: Record<AlertCondition, string> = { error_rate_high: '5'
 
 const field =
   'bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3 text-sm font-medium w-full outline-none focus:border-secondary/60';
-const label = 'text-xs font-bold tracking-[0.1em] text-secondary';
+const label = 'text-xs font-medium text-secondary';
 
 /** Creates an alert rule for the active project (owners only; the API enforces it). */
 export function AlertRuleBuilder({ projectId }: { projectId: string }) {
@@ -65,12 +65,9 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Sliders className="text-secondary w-5 h-5" />
-        <h2 className="text-xl font-bold tracking-tight text-on-surface">Alert Rule Builder</h2>
-      </div>
+      <h2 className="text-base font-semibold tracking-tight text-on-surface">New rule</h2>
 
-      <form onSubmit={onSubmit} className="bg-surface-container-low rounded-2xl p-6 sm:p-8 border border-outline-variant/10 space-y-6">
+      <form onSubmit={onSubmit} className="bg-surface-container-low rounded-xl p-5 sm:p-6 border border-outline-variant space-y-6">
         <div className="space-y-2">
           <label htmlFor="alert-name" className={label}>
             Name
@@ -176,7 +173,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
                 disabled={!confirmed}
                 className={`${field} font-mono disabled:opacity-50`}
                 value={notifySlack}
-                placeholder="https://hooks.slack.com/services/…"
+                placeholder="https://hooks.slack.com/…"
                 aria-describedby="alert-slack-help"
                 onChange={(e) => setNotifySlack(e.target.value)}
               />
@@ -202,9 +199,8 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
         </fieldset>
 
         <p className="text-xs text-secondary">
-          The rule notifies once when it starts firing and once when it recovers. A window with no requests changes nothing, so an alert
-          doesn&apos;t clear just because traffic stopped. Webhooks must be public <span className="font-mono">https://</span> URLs; email
-          goes only to confirmed members of the project.
+          A window with no requests changes nothing, so an alert doesn&apos;t clear just because traffic stopped. Webhooks must be public{' '}
+          <span className="font-mono">https://</span> URLs.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-4 border-t border-outline-variant/10 gap-4">
@@ -220,9 +216,9 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
           <button
             type="submit"
             disabled={!canSave}
-            className="bg-surface-container-high border border-outline-variant/20 text-on-surface px-6 py-2.5 rounded-lg text-sm font-bold hover:bg-surface-container-highest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-primary text-on-primary px-5 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {create.isPending ? 'Saving…' : 'Save Alert Rule'}
+            {create.isPending ? 'Saving…' : 'Create rule'}
           </button>
         </div>
       </form>

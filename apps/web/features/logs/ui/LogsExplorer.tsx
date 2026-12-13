@@ -14,7 +14,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { logsService, LogsQuery, LogItem, StatusClass } from '../api/logs.service';
 import { ROUTES } from '@/shared/routes/routes';
-import { formatDateTime } from '@/shared/format/dates';
+import { formatDateTime, formatTimeOfDay } from '@/shared/format/dates';
 import { PageContainer } from '@/shared/ui/Page';
 
 const PAGE_SIZE = 25;
@@ -75,6 +75,13 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
     return connectProjectSocket(activeProjectId, { onTraffic: () => void refetchLogs() });
   }, [activeProjectId, refetchLogs]);
 
+  // A select changes the list at once; typed filters wait for Enter or "Apply filters".
+  const setAndApply = (patch: Partial<DraftFilters>) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
+    setApplied((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  };
+
   const onApplyFilters = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
@@ -119,14 +126,14 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         className="bg-surface-container rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_auto_1fr_auto] gap-2 border border-outline-variant/5"
       >
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20">
-          <span className="text-secondary">Method:</span>
+          <span className="text-secondary">Method</span>
           <select
             aria-label="Method"
             value={draft.method}
-            onChange={(e) => setDraft((prev) => ({ ...prev, method: e.target.value as DraftFilters['method'] }))}
-            className="bg-transparent border-none p-0 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
+            onChange={(e) => setAndApply({ method: e.target.value as DraftFilters['method'] })}
+            className="bg-transparent border-none py-0 pl-0 pr-1 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
           >
-            <option value="">ALL</option>
+            <option value="">All</option>
             <option value="GET">GET</option>
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
@@ -137,14 +144,14 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </div>
 
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20">
-          <span className="text-secondary">Status:</span>
+          <span className="text-secondary">Status</span>
           <select
             aria-label="Status"
             value={draft.statusClass}
-            onChange={(e) => setDraft((prev) => ({ ...prev, statusClass: e.target.value as DraftFilters['statusClass'] }))}
-            className="bg-transparent border-none p-0 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
+            onChange={(e) => setAndApply({ statusClass: e.target.value as DraftFilters['statusClass'] })}
+            className="bg-transparent border-none py-0 pl-0 pr-1 text-on-surface focus:ring-0 text-xs font-medium cursor-pointer outline-none"
           >
-            <option value="">ANY</option>
+            <option value="">Any</option>
             <option value="2xx">2xx</option>
             <option value="3xx">3xx</option>
             <option value="4xx">4xx</option>
@@ -153,13 +160,13 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </div>
 
         <div className="flex items-center bg-surface-container-highest rounded-lg px-3 py-2 gap-2 text-xs font-medium border border-outline-variant/20 min-w-0">
-          <span className="text-secondary">Endpoint:</span>
+          <span className="text-secondary">Endpoint</span>
           <input
             aria-label="Endpoint"
             value={draft.endpoint}
             onChange={(e) => setDraft((prev) => ({ ...prev, endpoint: e.target.value }))}
             placeholder="e.g. /api/users"
-            className="bg-transparent border-none p-0 text-on-surface placeholder:text-muted focus:ring-0 text-xs font-bold outline-none w-full"
+            className="bg-transparent border-none p-0 text-on-surface placeholder:text-muted focus:ring-0 text-xs font-medium font-mono outline-none w-full"
           />
         </div>
 
@@ -176,22 +183,22 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
         </div>
 
         <button type="submit" className="bg-primary text-on-primary font-bold px-4 py-2 rounded-lg text-xs transition-all w-full sm:w-auto">
-          Apply Filters
+          Apply filters
         </button>
       </form>
 
       <div className="bg-surface rounded-lg border border-outline-variant overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-195 lg:min-w-225">
+          <table className="w-full text-left border-collapse sm:min-w-195 lg:min-w-225">
             <thead>
               <tr className="border-b border-outline-variant">
                 {['Time', 'Status', 'Method', 'Path', 'Duration', 'Action'].map((header) => (
                   <th
                     key={header}
                     scope="col"
-                    className={`px-4 py-2.5 text-xs font-medium text-secondary ${header === 'Action' || header === 'Duration' ? 'text-right' : ''}`}
+                    className={`px-3 sm:px-4 py-2.5 text-xs font-medium text-secondary ${header === 'Action' || header === 'Duration' ? 'text-right' : ''} ${header === 'Method' || header === 'Action' ? 'hidden sm:table-cell' : ''}`}
                   >
-                    {header}
+                    {header === 'Action' ? <span className="sr-only">Details</span> : header}
                   </th>
                 ))}
               </tr>
@@ -231,7 +238,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
 
         <div className="bg-surface-container-low px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-outline-variant/10">
           <p className="text-xs text-secondary">
-            Showing {logs.length} of {total} logs
+            Showing {logs.length.toLocaleString()} of {total.toLocaleString()} {total === 1 ? 'log' : 'logs'}
           </p>
           <div className="flex gap-2 items-center">
             <button
@@ -268,18 +275,24 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
           tone === 'bad' ? 'border-l-error bg-error/5' : tone === 'warn' ? 'border-l-warning' : 'border-l-transparent'
         }`}
       >
-        <td className="px-4 py-2 font-mono text-xs text-muted tabular-nums whitespace-nowrap" title={formatDateTime(log.timestamp)}>
-          {formatDateTime(log.timestamp)}
+        <td className="px-3 sm:px-4 py-2 font-mono text-xs text-muted tabular-nums whitespace-nowrap" title={formatDateTime(log.timestamp)}>
+          <span className="sm:hidden">{formatTimeOfDay(log.timestamp)}</span>
+          <span className="hidden sm:inline">{formatDateTime(log.timestamp)}</span>
         </td>
-        <td className="px-4 py-2">
+        <td className="px-3 sm:px-4 py-2">
           <StatusCode code={log.statusCode} />
         </td>
-        <td className="px-4 py-2 font-mono text-xs text-on-surface-variant">{log.method}</td>
-        <td className="px-4 py-2 font-mono text-[13px] text-on-surface truncate max-w-md">{log.endpoint}</td>
-        <td className={`px-4 py-2 text-right font-mono text-xs tabular-nums ${TONE_TEXT_CLASS[latencyTone(log.latencyMs)]}`}>
+        <td className="hidden sm:table-cell px-4 py-2 font-mono text-xs text-on-surface-variant">{log.method}</td>
+        <td className="px-3 sm:px-4 py-2 font-mono text-[13px] text-on-surface truncate max-w-0 sm:max-w-md w-full">
+          <span className="sm:hidden mr-2 text-[11px] text-muted">{log.method}</span>
+          {log.endpoint}
+        </td>
+        <td
+          className={`px-3 sm:px-4 py-2 text-right font-mono text-xs tabular-nums whitespace-nowrap ${TONE_TEXT_CLASS[latencyTone(log.latencyMs)]}`}
+        >
           {formatLatency(log.latencyMs)}
         </td>
-        <td className="px-4 py-2 text-right text-xs">
+        <td className="hidden sm:table-cell px-4 py-2 text-right text-xs">
           <button
             type="button"
             onClick={(event) => {
@@ -296,7 +309,7 @@ function LogRow({ log, expanded, onToggle }: { log: LogItem; expanded: boolean; 
       </tr>
       {expanded ? (
         <tr className="bg-surface-container-high/30">
-          <td colSpan={6} className="px-8 py-6">
+          <td colSpan={6} className="px-3 sm:px-8 py-4 sm:py-6">
             <div className="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/20 font-mono text-xs leading-relaxed overflow-x-auto">
               <div className="flex justify-between items-start mb-4 border-b border-outline-variant/10 pb-4">
                 <div className="flex gap-8">

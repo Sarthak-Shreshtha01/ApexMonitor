@@ -33,7 +33,7 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
   if (project.role !== 'owner') {
     return (
       <div className="space-y-1">
-        <p className="text-secondary text-xs font-bold">Project Name</p>
+        <p className="text-secondary text-xs font-bold">Project name</p>
         <p className="text-sm text-on-surface">{project.name}</p>
         <p className="text-[11px] text-secondary">Only owners can rename the project.</p>
       </div>
@@ -49,7 +49,7 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
   return (
     <form onSubmit={onSubmit} className="space-y-1">
       <label htmlFor="project-name-input" className="text-secondary text-xs font-bold">
-        Project Name
+        Project name
       </label>
       <div className="flex gap-2">
         <input
@@ -63,7 +63,7 @@ export function ProjectNameForm({ project }: { project: ProjectSummary }) {
           }}
           aria-invalid={tooShort}
           aria-describedby="project-name-help"
-          className="min-w-0 flex-1 bg-black border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary"
+          className="min-w-0 flex-1 bg-surface-container-lowest border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary"
         />
         <button
           type="submit"

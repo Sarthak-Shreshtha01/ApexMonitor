@@ -11,7 +11,7 @@ const CARDS = [
     icon: BellRing,
     label: 'Alerts',
     title: 'Rules on error rate and p99',
-    body: 'Set a threshold and a window per project or endpoint. When a rule fires, ApexMonitor calls your webhook and records the event.',
+    body: 'Set a threshold and a window per project or endpoint. When a rule fires or recovers, you hear about it by email, Slack or webhook.',
   },
   {
     icon: Radio,

@@ -15,9 +15,9 @@ export function GlobalPulseCards({
   const pagesPerSession = uniqueSessions > 0 ? (pageViews / uniqueSessions).toFixed(1) : '0';
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatCard label="Page Views" value={compact(pageViews)} />
+      <StatCard label="Page views" value={compact(pageViews)} />
       <StatCard label="Sessions" value={compact(uniqueSessions)} />
-      <StatCard label="Unique Visitors" value={compact(uniqueVisitors)} />
+      <StatCard label="Unique visitors" value={compact(uniqueVisitors)} />
       <StatCard label="Pages per Session" value={pagesPerSession} />
     </div>
   );

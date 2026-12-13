@@ -25,7 +25,7 @@ export function AlertsPageClient() {
     <PageContainer>
       <PageHeader
         title="Alerts"
-        description={`Rules for ${projectName ?? projectId}, checked every minute. Each rule notifies once when it fires and once when it recovers.`}
+        description={`Rules for ${projectName ?? projectId}, checked every minute. Each one notifies when it fires and again when it recovers.`}
       />
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)] gap-8 items-start">
         <div className="space-y-8 min-w-0">

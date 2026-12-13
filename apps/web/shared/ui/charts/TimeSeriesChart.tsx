@@ -216,7 +216,8 @@ export function TimeSeriesChart({
               {axisLabelIndexes(n, Math.min(6, n)).map((i, k, all) => (
                 <span
                   key={i}
-                  className="absolute whitespace-nowrap"
+                  // Phones show first, middle and last only, so labels never overlap.
+                  className={`absolute whitespace-nowrap ${k === 0 || k === all.length - 1 || k === Math.floor((all.length - 1) / 2) ? '' : 'hidden sm:block'}`}
                   style={
                     k === 0 && all.length > 1
                       ? { left: 0 }

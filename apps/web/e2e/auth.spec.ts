@@ -27,7 +27,7 @@ test.describe('signing in and out', () => {
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Account menu' }).click();
-    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     // Signed out for real: the cookie is gone and dashboard pages redirect again.

@@ -37,7 +37,7 @@ test('a developer sees keys and alerts read-only; the owner can manage them', as
   await page.goto('/keys');
   const shared = page.getByRole('heading', { name: "Owner's Project" }).locator('xpath=ancestor::section[1]');
   await expect(shared.getByText('Backend', { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(shared.getByRole('button', { name: 'Generate New Key' })).toHaveCount(0);
+  await expect(shared.getByRole('button', { name: 'New key' })).toHaveCount(0);
   await expect(shared.getByRole('button', { name: /^Revoke key/ })).toHaveCount(0);
   await expect(shared.getByText('Only project owners can create or revoke keys.')).toBeVisible();
   await expect(page.getByRole('button', { name: /generate browser key/i })).toHaveCount(0);
@@ -54,7 +54,7 @@ test('a developer sees keys and alerts read-only; the owner can manage them', as
   await loginViaUi(page, owner.email);
   await expect(page).toHaveURL(/overview/);
   await page.goto('/keys');
-  await expect(page.getByRole('button', { name: 'Generate New Key' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New key' }).first()).toBeVisible();
   let asked = '';
   page.once('dialog', (dialog) => {
     asked = dialog.message();

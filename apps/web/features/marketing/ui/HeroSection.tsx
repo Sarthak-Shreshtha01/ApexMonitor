@@ -44,26 +44,15 @@ export function HeroSection() {
       </div>
 
       <div className="max-w-350 mx-auto px-4 relative hidden lg:block">
-        <div className="grid grid-cols-12 gap-4 min-h-140 xl:h-162.5">
+        <div className="grid grid-cols-12 gap-4 h-112" aria-hidden="true">
           {/* Top Endpoints Panel */}
-          <div className="col-span-3 bg-surface-container/60 backdrop-blur-xl rounded-2xl border border-outline-variant flex flex-col overflow-hidden min-h-100">
+          <div className="col-span-3 bg-surface-container/60 backdrop-blur-xl rounded-2xl border border-outline-variant flex flex-col overflow-hidden">
             <div className="p-4 border-b border-outline-variant flex justify-between items-center bg-white/5">
               <span className="text-xs font-bold text-primary">Slowest endpoints (p95)</span>
               <Network className="w-4 h-4 text-secondary" aria-hidden="true" />
             </div>
-            <div className="grow p-5 font-mono text-[11px]">
-              <ul className="space-y-5">
-                <li className="space-y-1">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-secondary truncate">
-                      <span className="text-primary">GET</span> /users/:id
-                    </span>
-                    <span className="text-on-surface">38ms</span>
-                  </div>
-                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/60 w-[30%]"></div>
-                  </div>
-                </li>
+            <div className="grow p-5 font-mono text-[11px] min-h-0">
+              <ul className="h-full flex flex-col justify-between">
                 <li className="space-y-1">
                   <div className="flex justify-between gap-2">
                     <span className="text-secondary truncate">
@@ -72,7 +61,7 @@ export function HeroSection() {
                     <span className="text-on-surface">212ms</span>
                   </div>
                   <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/60 w-[85%]"></div>
+                    <div className="h-full bg-primary/60 w-[100%]"></div>
                   </div>
                 </li>
                 <li className="space-y-1">
@@ -83,18 +72,7 @@ export function HeroSection() {
                     <span className="text-on-surface">96ms</span>
                   </div>
                   <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/60 w-[55%]"></div>
-                  </div>
-                </li>
-                <li className="space-y-1">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-secondary truncate">
-                      <span className="text-primary">GET</span> /health
-                    </span>
-                    <span className="text-on-surface">4ms</span>
-                  </div>
-                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/60 w-[5%]"></div>
+                    <div className="h-full bg-primary/60 w-[45%]"></div>
                   </div>
                 </li>
                 <li className="space-y-1">
@@ -105,14 +83,36 @@ export function HeroSection() {
                     <span className="text-on-surface">71ms</span>
                   </div>
                   <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary/60 w-[45%]"></div>
+                    <div className="h-full bg-primary/60 w-[33%]"></div>
+                  </div>
+                </li>
+                <li className="space-y-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-secondary truncate">
+                      <span className="text-primary">GET</span> /users/:id
+                    </span>
+                    <span className="text-on-surface">38ms</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-primary/60 w-[18%]"></div>
+                  </div>
+                </li>
+                <li className="space-y-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-secondary truncate">
+                      <span className="text-primary">GET</span> /health
+                    </span>
+                    <span className="text-on-surface">4ms</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-primary/60 w-[4%]"></div>
                   </div>
                 </li>
               </ul>
             </div>
           </div>
           {/* Main Dashboard Panel */}
-          <div className="col-span-6 bg-surface-container/60 backdrop-blur-xl rounded-2xl border border-outline-variant flex flex-col overflow-hidden min-h-100">
+          <div className="col-span-6 bg-surface-container/60 backdrop-blur-xl rounded-2xl border border-outline-variant flex flex-col overflow-hidden">
             <div className="p-4 border-b border-outline-variant flex justify-between items-center bg-white/5">
               <div className="flex gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-red-500/50"></div>
@@ -138,7 +138,7 @@ export function HeroSection() {
                   <span className="text-3xl font-semibold font-mono text-on-surface">2.4k/min</span>
                 </div>
                 <div className="flex flex-col border-l border-outline-variant pl-8">
-                  <span className="text-xs text-secondary font-bold">Error Rate</span>
+                  <span className="text-xs text-secondary font-bold">Error rate</span>
                   <span className="text-3xl font-semibold font-mono text-rose-500">0.4%</span>
                 </div>
               </div>
@@ -191,11 +191,11 @@ export function HeroSection() {
               <span className="text-xs font-bold text-secondary">Request logs</span>
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span className="text-[9px] font-mono text-emerald-500 font-bold">CONNECTED</span>
+                <span className="text-[10px] text-emerald-500 font-medium">Live</span>
               </span>
             </div>
             <div className="grow p-4 font-mono text-[10px] overflow-hidden">
-              <div className="space-y-3">
+              <div className="h-full flex flex-col justify-between">
                 <div className="flex gap-2">
                   <span className="text-muted">12:44:01</span>
                   <span className="text-emerald-400">200</span>
@@ -235,7 +235,7 @@ export function HeroSection() {
             </div>
             <div className="p-3 bg-white/5 border-t border-outline-variant flex gap-2">
               <div className="bg-black/50 border border-outline-variant rounded px-2 py-1 text-[9px] font-mono text-primary">
-                FILTER: status &gt;= 400
+                status ≥ 400
               </div>
             </div>
           </div>

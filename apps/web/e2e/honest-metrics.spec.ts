@@ -7,7 +7,7 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
   await registerViaUi(page);
 
   await page.goto('/overview');
-  const status = page.getByRole('region', { name: 'Status Breakdown' });
+  const status = page.getByRole('region', { name: 'Status breakdown' });
   await expect(status.getByText('No requests in this timeframe.')).toBeVisible();
   await expect(status.getByText('100%')).toHaveCount(0);
   await expect(page.getByText(/Resource Utilization|Cluster Health/i)).toHaveCount(0);
@@ -29,7 +29,7 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
   await expect(page.getByText('No data', { exact: true })).toHaveCount(3); // TTFB, FCP, LCP
 
   await page.goto('/keys');
-  await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'API keys' })).toBeVisible();
   await expect(page.getByText(/Network Health|KEY_GOVERNANCE/i)).toHaveCount(0);
 });
 
@@ -41,16 +41,16 @@ test('with traffic, the overview shows request share per SDK version', async ({ 
   await ingest(page.request, apiKey, [{ endpoint: '/a' }, { endpoint: '/b', statusCode: 500 }]);
 
   await page.goto('/overview');
-  const versions = page.getByRole('region', { name: 'SDK Versions' });
+  const versions = page.getByRole('region', { name: 'SDK versions' });
   await expect(async () => {
     await page.reload();
     await expect(versions.getByText('1.0.0')).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 45_000 });
   await expect(versions.getByText('2 req · 50% errors')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Status Breakdown' }).getByText('No requests in this timeframe.')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Status breakdown' }).getByText('No requests in this timeframe.')).toHaveCount(0);
 
   // KI-44: the distribution uses the server's merged percentiles, so its P99 matches the P99 card.
-  const latency = page.getByRole('region', { name: 'Latency Distribution' });
+  const latency = page.getByRole('region', { name: 'Latency distribution' });
   await expect(latency.getByText('P95')).toBeVisible();
   const p99Card = await page
     .getByText(/^\d+(\.\d+)?ms$/)

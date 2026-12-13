@@ -14,7 +14,7 @@ import { formatDateTime } from '@/shared/format/dates';
 import { ROUTES } from '@/shared/routes/routes';
 import { LiveTail } from './LiveTail';
 
-const clock = (t: string | number) => new Date(t).toLocaleTimeString([], { hour12: false });
+const clock = (t: string | number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const formatRps = (rps: number) => (rps >= 100 ? Math.round(rps).toLocaleString('en-US') : rps >= 10 ? rps.toFixed(1) : rps.toFixed(2));
 
 /** Re-renders every second, for "updated 3 s ago". */
@@ -233,7 +233,7 @@ export function LiveTrafficPageClient() {
             label="Alerts firing"
             value={pulse ? pulse.activeAlerts : '—'}
             valueTone={pulse && pulse.activeAlerts > 0 ? 'bad' : 'neutral'}
-            hint={pulse && pulse.activeAlerts > 0 ? 'Open Alerts' : 'None'}
+            hint={pulse && pulse.activeAlerts > 0 ? 'Open alerts' : 'None'}
             tone={pulse && pulse.activeAlerts > 0 ? 'bad' : 'good'}
           />
         </Link>

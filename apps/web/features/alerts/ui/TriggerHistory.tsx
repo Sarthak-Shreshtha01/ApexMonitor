@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, History } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { alertsErrorMessage, alertsService } from '../api/alerts.service';
 import { formatDateTime } from '@/shared/format/dates';
 
@@ -15,12 +15,9 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <History className="text-tertiary w-5 h-5" />
-        <h2 className="text-xl font-bold tracking-tight text-on-surface">Trigger History</h2>
-      </div>
+      <h2 className="text-base font-semibold tracking-tight text-on-surface">Recent activity</h2>
 
-      <div className="bg-surface-container-low rounded-2xl p-6 border border-outline-variant/10 max-h-[520px] overflow-y-auto">
+      <div className="bg-surface-container-low rounded-xl p-5 sm:p-6 border border-outline-variant max-h-[520px] overflow-y-auto">
         {eventsQuery.isLoading && <p className="text-sm text-secondary">Loading…</p>}
         {eventsQuery.isError && <p className="text-sm text-error">{alertsErrorMessage(eventsQuery.error)}</p>}
         {eventsQuery.data?.length === 0 && <p className="text-sm text-secondary">Nothing has fired yet.</p>}

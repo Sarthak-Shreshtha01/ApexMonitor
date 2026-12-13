@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { BrandLink } from '@/shared/layout/PublicNavbar';
 import { useRouter } from 'next/navigation';
-import { Activity, Mail, Unlock } from 'lucide-react';
+import { Mail, Unlock } from 'lucide-react';
 import { authService, isMfaChallenge } from '@/features/auth/api/auth.service';
 import { MfaCodeStep } from '@/features/auth/ui/MfaCodeStep';
 import { useAuthStore } from '@/features/auth/state/auth.store';
@@ -59,25 +60,23 @@ export default function LoginPage() {
 
   return (
     <main className="relative z-10 w-full max-w-md px-4 sm:px-6">
-      <div className="flex flex-col items-center mb-10">
-        <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-6 group transition-all duration-300">
-          <Activity className="text-on-primary w-6 h-6 font-bold" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-on-surface mb-2">ApexMonitor</h1>
-        <p className="text-sm font-medium text-secondary">Sign in to your dashboard</p>
+      <div className="flex justify-center mb-8">
+        <BrandLink />
       </div>
 
       <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/30 rounded-2xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-24 h-24 bg-primary/10 blur-3xl rounded-full"></div>
 
         <header className="mb-8">
-          <h2 className="text-xl font-bold text-on-surface tracking-tight">{mfaToken ? 'Two-factor sign-in' : 'Sign In'}</h2>
+          <h1 className="text-xl font-semibold text-on-surface tracking-tight">
+            {mfaToken ? 'Two-factor sign-in' : 'Sign in to ApexMonitor'}
+          </h1>
           <p className="text-sm text-secondary mt-1">
             {mfaToken
               ? 'One more step to confirm it is you'
               : invited
                 ? 'Sign in (or sign up) with the address the invitation was sent to'
-                : 'Access your telemetry dashboard'}
+                : 'Welcome back. Enter your details to continue.'}
           </p>
         </header>
 
@@ -96,7 +95,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <label htmlFor="login-email" className="text-xs text-on-surface-variant font-semibold px-1">
-                Email Address
+                Email address
               </label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -146,7 +145,7 @@ export default function LoginPage() {
               disabled={isLoading}
               className="w-full py-4 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg hover:scale-[0.98] transition-all duration-200 text-sm disabled:opacity-70 disabled:hover:scale-100"
             >
-              {isLoading ? 'Authenticating...' : 'Sign In'}
+              {isLoading ? 'Signing in…' : 'Sign in'}
             </button>
 
             <OAuthButtons mode="login" />

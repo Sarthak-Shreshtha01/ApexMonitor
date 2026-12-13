@@ -48,10 +48,10 @@ test('invitations: an owner invites an address; the invitee signs up from the li
 
   const invitee = uniqueEmail('invitee');
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Invite Member' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Invite Team Member' });
-  await dialog.getByLabel('Email Address').fill(invitee);
-  await dialog.getByRole('button', { name: 'Send Invite' }).click();
+  await page.getByRole('button', { name: 'Invite member' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Invite a team member' });
+  await dialog.getByLabel('Email address').fill(invitee);
+  await dialog.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByText(`Invitation sent to ${invitee}`)).toBeVisible();
   const pending = page.getByRole('heading', { name: 'Pending invitations' }).locator('..');
   await expect(pending.getByText(invitee)).toBeVisible();

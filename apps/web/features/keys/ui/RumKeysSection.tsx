@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BUTTON } from '@/shared/ui/Page';
 import { Trash2 } from 'lucide-react';
 import { keysService } from '@/features/keys/api/keys.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -82,10 +83,10 @@ export function RumKeysSection() {
   return (
     <section aria-labelledby="rum-keys-heading" className="space-y-4">
       <div>
-        <h2 id="rum-keys-heading" className="text-lg font-bold text-on-surface">
+        <h2 id="rum-keys-heading" className="text-lg font-semibold tracking-tight text-on-surface">
           Browser (RUM) keys
         </h2>
-        <p className="text-sm text-secondary">
+        <p className="mt-1 text-sm text-secondary max-w-2xl">
           For the browser SDK on your website. These keys end up in public JavaScript, so restrict each one to your site&apos;s origins.
         </p>
       </div>
@@ -102,7 +103,7 @@ export function RumKeysSection() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. Marketing site"
-              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-on-surface"
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary"
             />
           </div>
           <div>
@@ -115,17 +116,13 @@ export function RumKeysSection() {
               onChange={(e) => setOrigins(e.target.value)}
               placeholder="https://shop.example.com"
               aria-describedby="rum-key-origins-help"
-              className="w-full bg-surface-variant border border-outline-variant rounded px-3 py-2 text-sm text-on-surface font-mono"
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary font-mono"
             />
             <p id="rum-key-origins-help" className="mt-1 text-[11px] text-secondary">
-              e.g. https://shop.example.com, separated by commas. Leave empty to accept any site (not recommended).
+              Separate several with commas. Leave empty to accept any site (not recommended).
             </p>
           </div>
-          <button
-            type="submit"
-            disabled={createMutation.isPending}
-            className="md:mt-[1.1rem] px-4 py-2 rounded bg-primary text-on-primary text-xs font-bold disabled:opacity-60"
-          >
+          <button type="submit" disabled={createMutation.isPending} className={`md:mt-5 ${BUTTON.primary} disabled:opacity-60`}>
             {createMutation.isPending ? 'Generating…' : 'Generate browser key'}
           </button>
         </form>
@@ -155,29 +152,43 @@ export function RumKeysSection() {
         </div>
       ) : null}
 
-      <div className="relative overflow-x-auto rounded-lg border border-outline-variant">
-        <table className="w-full text-left text-xs">
-          <thead className="text-xs text-secondary">
+      <div className="relative overflow-x-auto rounded-xl border border-outline-variant">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-surface-container text-xs font-bold text-secondary">
             <tr>
-              <th className="p-3">Label</th>
-              <th className="p-3">Key</th>
-              <th className="p-3">Allowed origins</th>
-              <th className="p-3">Last used</th>
-              <th className="p-3">
+              <th scope="col" className="px-4 sm:px-6 py-3">
+                Label
+              </th>
+              <th scope="col" className="px-4 sm:px-6 py-3">
+                Key
+              </th>
+              <th scope="col" className="px-4 sm:px-6 py-3">
+                Allowed origins
+              </th>
+              <th scope="col" className="px-4 sm:px-6 py-3 hidden md:table-cell">
+                Last used
+              </th>
+              <th scope="col" className="px-4 sm:px-6 py-3">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {keys.map((key) => (
-              <tr key={key.id} className="border-t border-outline-variant">
-                <td className="p-3 text-on-surface">{key.label}</td>
-                <td className="p-3 font-mono text-secondary">{key.keyPrefix}…</td>
-                <td className="p-3 font-mono text-secondary">
+              <tr key={key.id} className="border-t border-outline-variant bg-surface hover:bg-surface-container-low transition-colors">
+                <td className="px-4 sm:px-6 py-3.5 font-semibold text-on-surface">{key.label}</td>
+                <td className="px-4 sm:px-6 py-3.5">
+                  <code className="font-mono text-xs text-primary-foreground bg-app px-2.5 py-1 rounded border border-outline-variant whitespace-nowrap">
+                    {key.keyPrefix}…
+                  </code>
+                </td>
+                <td className="px-4 sm:px-6 py-3.5 font-mono text-xs text-secondary">
                   {key.allowedOrigins.length > 0 ? key.allowedOrigins.join(', ') : <span className="text-tertiary">Any site</span>}
                 </td>
-                <td className="p-3 text-secondary">{key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}</td>
-                <td className="p-3 text-right">
+                <td className="hidden md:table-cell px-4 sm:px-6 py-3.5 font-mono text-xs text-secondary">
+                  {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : 'Never'}
+                </td>
+                <td className="px-4 sm:px-6 py-3.5 text-right">
                   {canManage && (
                     <button
                       type="button"
@@ -197,7 +208,7 @@ export function RumKeysSection() {
             ))}
             {!keysQuery.isLoading && keys.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-3 text-secondary">
+                <td colSpan={5} className="px-4 sm:px-6 py-5 bg-surface text-secondary">
                   No browser keys yet.
                 </td>
               </tr>

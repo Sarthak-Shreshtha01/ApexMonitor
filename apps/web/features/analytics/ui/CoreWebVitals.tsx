@@ -27,12 +27,17 @@ function Vital({ metric, ms, hasData }: { metric: keyof typeof VITALS; ms: numbe
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
   return (
     <div className="p-5 min-w-0">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-sm text-secondary">
-          <span className="font-medium text-on-surface">{t.name}</span> · {t.long}
+      {/* Short name and grade on one line, full name below: every card keeps the value at the same height. */}
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium text-on-surface">
+          {t.name}
+          <span className="sr-only"> ({t.long})</span>
         </h3>
         {g ? <Badge tone={TONE[g]}>{g}</Badge> : <span className="text-xs text-secondary">No data</span>}
       </div>
+      <p className="mt-0.5 text-xs text-secondary truncate" aria-hidden="true">
+        {t.long}
+      </p>
       <p className="mt-2 text-3xl font-semibold tracking-tight text-on-surface tabular-nums">{hasData ? fmt(ms) : '—'}</p>
       <div className="relative mt-4 h-1.5 rounded-full overflow-hidden flex" aria-hidden="true">
         <div className="bg-success/60" style={{ width: pct(t.good) }} />

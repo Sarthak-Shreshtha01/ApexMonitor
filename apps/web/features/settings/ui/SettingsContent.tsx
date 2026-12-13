@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/settings/api/user.service';
 import { teamService } from '@/features/settings/api/team.service';
 import { projectsService, ProjectSummary } from '@/features/projects/api/projects.service';
-import { Check, ClipboardCopy, Loader2, Settings2, Trash2, Users } from 'lucide-react';
+import { Check, ClipboardCopy, Loader2, Trash2, Users } from 'lucide-react';
 import type { ProjectRole } from '@/features/settings/api/team.service';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { ProjectNameForm } from './ProjectNameForm';
@@ -188,15 +188,14 @@ export function SettingsContent({
                       <div className="h-16 w-16 rounded-lg overflow-hidden border border-outline-variant group-hover:border-primary/50 transition-colors flex items-center justify-center bg-linear-to-br from-primary to-chart-2">
                         <span className="text-2xl font-bold text-on-surface">{profileQuery.data.name.charAt(0).toUpperCase()}</span>
                       </div>
-                      <span className="bg-primary/10 text-primary text-xs font-bold px-2 py-1 rounded border border-primary/20">Owner</span>
                     </div>
                     <div className="space-y-4">
                       <div>
-                        <label className="text-secondary text-xs font-bold block mb-1">Display Name</label>
+                        <label className="text-secondary text-xs font-bold block mb-1">Display name</label>
                         <p className="text-lg font-medium">{profileQuery.data.name}</p>
                       </div>
                       <div>
-                        <label className="text-secondary text-xs font-bold block mb-1">Email Address</label>
+                        <label className="text-secondary text-xs font-bold block mb-1">Email address</label>
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-mono text-on-surface-variant">{profileQuery.data.email}</p>
                           <EmailVerificationStatus verifiedAt={profileQuery.data.emailVerifiedAt ?? null} />
@@ -207,7 +206,7 @@ export function SettingsContent({
                         <p className="text-sm text-on-surface-variant">{profileQuery.data.company || 'Not set'}</p>
                       </div>
                       <div>
-                        <label className="text-secondary text-xs font-bold block mb-1">Job Title</label>
+                        <label className="text-secondary text-xs font-bold block mb-1">Job title</label>
                         <p className="text-sm text-on-surface-variant">{profileQuery.data.jobTitle || 'Not set'}</p>
                       </div>
                       <div>
@@ -220,70 +219,21 @@ export function SettingsContent({
                       onClick={handleEditProfileOpen}
                       className="mt-8 w-full py-2 bg-surface-container-highest hover:bg-outline text-on-surface text-xs font-bold transition-all rounded border border-outline-variant hover:border-outline active:scale-95"
                     >
-                      Edit Identity
+                      Edit profile
                     </button>
                   </>
                 ) : null}
               </section>
 
               <TwoFactorSettings />
-
-              {/* Project Configuration Section */}
-              <section className="bg-surface-container p-6 rounded-lg border border-outline-variant">
-                <h3 className="text-xs font-bold text-secondary mb-4 flex items-center gap-2">
-                  <Settings2 className="w-4 h-4" />
-                  Project Config
-                </h3>
-                {projectsQuery.isLoading ? (
-                  <div className="flex items-center justify-center h-32">
-                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                  </div>
-                ) : currentProject ? (
-                  <>
-                    <div className="space-y-5">
-                      <ProjectNameForm key={currentProject.id} project={currentProject} />
-                      <div className="space-y-1">
-                        <p className="text-secondary text-xs font-bold">Project ID</p>
-                        <div className="bg-black border border-dashed border-outline-variant p-3 rounded flex items-center justify-between">
-                          <code className="font-mono text-xs text-primary break-all">{currentProject.id}</code>
-                          <button
-                            type="button"
-                            aria-label={copiedStates['projectId'] ? 'Project ID copied' : 'Copy project ID'}
-                            onClick={() => {
-                              if (currentProject) copyToClipboard(currentProject.id, 'projectId');
-                            }}
-                            className="text-secondary hover:text-on-surface transition-colors ml-2 shrink-0"
-                          >
-                            {copiedStates['projectId'] ? (
-                              <Check className="w-3.5 h-3.5 text-green-400" />
-                            ) : (
-                              <ClipboardCopy className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-secondary text-xs font-bold">Plan</p>
-                        <p className="text-sm text-on-surface capitalize">{currentProject.plan}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-secondary text-xs font-bold">Rate Limit</p>
-                        <p className="text-sm text-on-surface">
-                          {currentProject.rateLimitRpm.toLocaleString('en-US')} requests/min ingest limit
-                        </p>
-                      </div>
-                    </div>
-                  </>
-                ) : null}
-              </section>
             </div>
 
-            {/* Right Column: Team Management */}
-            <div className="lg:col-span-8">
+            {/* Right column: team and project */}
+            <div className="lg:col-span-8 space-y-6 sm:space-y-8">
               <section className="bg-surface-container rounded-lg border border-outline-variant flex flex-col">
-                <div className="p-6 border-b border-outline-variant flex justify-between items-center bg-surface-container-high/50">
+                <div className="p-4 sm:p-6 border-b border-outline-variant flex flex-wrap gap-3 justify-between items-center">
                   <div>
-                    <h3 className="text-lg font-bold tracking-tight">Team Management</h3>
+                    <h3 className="text-base font-semibold tracking-tight">Team</h3>
                     <p className="text-secondary text-xs mt-1">
                       {currentProject ? `Control access for ${currentProject.name}` : 'Loading...'}
                     </p>
@@ -295,7 +245,7 @@ export function SettingsContent({
                     className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-on-primary px-4 py-2 rounded font-bold text-xs transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
                   >
                     {membersQuery.isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
-                    Invite Member
+                    Invite member
                   </button>
                 </div>
 
@@ -310,9 +260,9 @@ export function SettingsContent({
                       <table className="w-full text-left">
                         <thead>
                           <tr className="border-b border-outline-variant bg-surface">
-                            <th className="px-6 py-4 text-xs font-bold text-secondary">Member</th>
-                            <th className="px-6 py-4 text-xs font-bold text-secondary">Role</th>
-                            <th className="px-6 py-4 text-xs font-bold text-secondary">Joined</th>
+                            <th className="px-4 sm:px-6 py-4 text-xs font-bold text-secondary">Member</th>
+                            <th className="px-4 sm:px-6 py-4 text-xs font-bold text-secondary">Role</th>
+                            <th className="hidden sm:table-cell px-6 py-4 text-xs font-bold text-secondary">Joined</th>
                             <th className="px-6 py-4 text-right"></th>
                           </tr>
                         </thead>
@@ -320,18 +270,18 @@ export function SettingsContent({
                           {membersQuery.data &&
                             membersQuery.data.map((member) => (
                               <tr key={member.userId} className="hover:bg-surface-container-high/50 transition-colors group">
-                                <td className="px-6 py-4">
+                                <td className="px-4 sm:px-6 py-4">
                                   <div className="flex items-center gap-3">
                                     <div className="h-8 w-8 rounded-full bg-linear-to-br from-primary to-chart-2 flex items-center justify-center font-bold text-[10px] text-on-surface border border-outline-variant group-hover:border-primary/50 transition-colors">
                                       {member.name.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
                                       <p className="text-sm font-medium text-on-surface">{member.name}</p>
-                                      <p className="text-[11px] text-secondary font-mono">{member.email}</p>
+                                      <p className="text-[11px] text-secondary font-mono break-all">{member.email}</p>
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-6 py-4">
+                                <td className="px-4 sm:px-6 py-4">
                                   <select
                                     aria-label={`Role for ${member.name}`}
                                     aria-describedby={lockReason(member) ? `member-lock-${member.userId}` : undefined}
@@ -343,7 +293,7 @@ export function SettingsContent({
                                       })
                                     }
                                     disabled={updateRoleMutation.isPending || !!lockReason(member)}
-                                    className="bg-black border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:outline-none focus:border-primary capitalize cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="bg-surface-container-lowest border border-outline-variant rounded px-2 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     <option value="owner">Owner</option>
                                     <option value="developer">Developer (read-only)</option>
@@ -354,7 +304,7 @@ export function SettingsContent({
                                     </p>
                                   ) : null}
                                 </td>
-                                <td className="px-6 py-4">
+                                <td className="hidden sm:table-cell px-6 py-4">
                                   <span className="text-xs text-secondary">
                                     {new Date(member.createdAt).toLocaleDateString(undefined, {
                                       month: 'short',
@@ -363,7 +313,7 @@ export function SettingsContent({
                                     })}
                                   </span>
                                 </td>
-                                <td className="px-6 py-4 text-right">
+                                <td className="px-4 sm:px-6 py-4 text-right">
                                   <button
                                     type="button"
                                     aria-label={`Remove ${member.name}`}
@@ -396,6 +346,55 @@ export function SettingsContent({
                 )}
                 {canManageMembers && <PendingInvitations projectId={projectId} onMessage={showToast} />}
               </section>
+
+              {/* Project Configuration Section */}
+              <section className="bg-surface-container p-6 rounded-lg border border-outline-variant">
+                <h3 className="text-base font-semibold tracking-tight mb-1">Project</h3>
+                <p className="text-secondary text-xs mb-5">{currentProject ? `Settings for ${currentProject.name}` : 'Loading...'}</p>
+                {projectsQuery.isLoading ? (
+                  <div className="flex items-center justify-center h-32">
+                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                  </div>
+                ) : currentProject ? (
+                  <>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <ProjectNameForm key={currentProject.id} project={currentProject} />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <div className="space-y-1">
+                          <p className="text-secondary text-xs font-bold">Project ID</p>
+                          <div className="bg-surface-container-lowest border border-outline-variant p-3 rounded flex items-center justify-between">
+                            <code className="font-mono text-xs text-primary break-all">{currentProject.id}</code>
+                            <button
+                              type="button"
+                              aria-label={copiedStates['projectId'] ? 'Project ID copied' : 'Copy project ID'}
+                              onClick={() => {
+                                if (currentProject) copyToClipboard(currentProject.id, 'projectId');
+                              }}
+                              className="text-secondary hover:text-on-surface transition-colors ml-2 shrink-0"
+                            >
+                              {copiedStates['projectId'] ? (
+                                <Check className="w-3.5 h-3.5 text-green-400" />
+                              ) : (
+                                <ClipboardCopy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-secondary text-xs font-bold">Plan</p>
+                        <p className="text-sm text-on-surface capitalize">{currentProject.plan}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-secondary text-xs font-bold">Ingest rate limit</p>
+                        <p className="text-sm text-on-surface">{currentProject.rateLimitRpm.toLocaleString('en-US')} requests/min</p>
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+              </section>
             </div>
           </div>
         </PageContainer>
@@ -411,13 +410,13 @@ export function SettingsContent({
             className="bg-surface-container border border-outline-variant p-5 sm:p-8 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
           >
             <h3 id="edit-profile-title" className="text-xl font-bold mb-2">
-              Edit Identity
+              Edit profile
             </h3>
-            <p className="text-sm text-secondary mb-6">Update your display name and email.</p>
+            <p className="text-sm text-secondary mb-6">Your name and contact details, shown to people on your projects.</p>
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
                 <label htmlFor="profile-name" className="block text-xs font-bold text-secondary mb-1">
-                  Display Name
+                  Display name
                 </label>
                 <input
                   id="profile-name"
@@ -430,7 +429,7 @@ export function SettingsContent({
               </div>
               <div>
                 <label htmlFor="profile-email" className="block text-xs font-bold text-secondary mb-1">
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id="profile-email"
@@ -455,7 +454,7 @@ export function SettingsContent({
               </div>
               <div>
                 <label htmlFor="profile-job-title" className="block text-xs font-bold text-secondary mb-1">
-                  Job Title
+                  Job title
                 </label>
                 <input
                   id="profile-job-title"
@@ -490,7 +489,7 @@ export function SettingsContent({
                   disabled={updateProfileMutation.isPending}
                   className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-bold rounded disabled:opacity-50"
                 >
-                  {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  {updateProfileMutation.isPending ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </form>
@@ -508,7 +507,7 @@ export function SettingsContent({
             className="bg-surface-container border border-outline-variant p-8 rounded-lg w-full max-w-md"
           >
             <h3 id="add-member-title" className="text-xl font-bold mb-2">
-              Invite Team Member
+              Invite a team member
             </h3>
             <p className="text-sm text-secondary mb-6">
               We email them a link. They join when they accept it, signed in (or signed up) with that address. The link expires in 7 days.
@@ -516,7 +515,7 @@ export function SettingsContent({
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
                 <label htmlFor="add-member-email" className="block text-xs font-bold text-secondary mb-1">
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id="add-member-email"
@@ -558,7 +557,7 @@ export function SettingsContent({
                   disabled={addMemberMutation.isPending}
                   className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-bold rounded disabled:opacity-50"
                 >
-                  {addMemberMutation.isPending ? 'Sending...' : 'Send Invite'}
+                  {addMemberMutation.isPending ? 'Sending…' : 'Send invitation'}
                 </button>
               </div>
             </form>

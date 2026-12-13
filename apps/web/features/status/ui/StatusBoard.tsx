@@ -46,7 +46,9 @@ export function StatusBoard() {
       </ul>
 
       <p className="mt-4 text-xs text-on-surface-variant">
-        {query.data ? `Checked ${new Date(query.data.updatedAt).toLocaleTimeString()}. ` : ''}
+        {query.data
+          ? `Checked ${new Date(query.data.updatedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })}. `
+          : ''}
         This page refreshes every 30 seconds.
       </p>
     </section>
