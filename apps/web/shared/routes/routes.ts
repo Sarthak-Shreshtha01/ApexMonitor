@@ -42,6 +42,7 @@ export const ROUTES = {
   legal: {
     terms: '/terms',
     privacy: '/privacy',
+    refunds: '/refunds',
   },
 } as const;
 
@@ -57,4 +58,5 @@ export const PUBLIC_PATHS = [
   ROUTES.marketing.status,
   ROUTES.legal.terms,
   ROUTES.legal.privacy,
+  ROUTES.legal.refunds,
 ] as const;

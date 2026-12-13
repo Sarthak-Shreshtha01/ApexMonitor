@@ -95,7 +95,12 @@ Open before selling widely:
 
 1. Configure `SMTP_URL` on the production server (password reset and email confirmation are built, 2026-12-12, but send nothing without it).
 2. Billing: AutoPay, dunning and invoices are built (2026-12-12); a real UAT mandate and the webhook check above remain, and a CA should confirm the invoice format for your GST registration.
-3. Legal pages (terms, privacy) need a lawyer's review for the markets you sell in.
+3. Legal pages (`/terms`, `/privacy`, `/refunds`) are drafts written from what the code does; they need a lawyer's review for the markets you sell in. Decisions they leave to you:
+   - **Refund policy** (`/refunds`): drafted as no refund for the current period, refund of mistaken charges reported within 30 days, and a pro-rata refund if you end the service. Refunds are made by hand in the PhonePe dashboard; the code never refunds.
+   - **Governing law and courts**: not stated yet (for example the laws of India, courts in your city).
+   - **Legal entity**: set `NEXT_PUBLIC_OPERATOR_NAME` to the registered business name and `NEXT_PUBLIC_OPERATOR_CONTACT` to an address that is read; the privacy page names that contact as the grievance officer (IT Rules 2011, DPDP Act 2023) with a 30-day reply.
+   - **Invoice retention** (CA): invoices are never deleted, which covers the GST and income-tax periods; confirm with your CA.
+   - PhonePe's merchant review usually checks for terms, privacy, refund and contact pages on the site; all four are linked from the footer.
 4. A real deployment: the one-server setup, backups and a tested restore exist (2026-12-12, see deployment.md); still to do on the real server: create it, run one restore there, failure drills for Postgres/Mongo/Redis, and point an external uptime monitor at `/ready` and `/status` (the public status page exists, 2026-12-12).
 5. ~~Dev-tool advisories that need Vitest 4~~ Done 2026-12-12: Vitest 5, `npm audit` clean, coverage re-baselined with sign-off.
 

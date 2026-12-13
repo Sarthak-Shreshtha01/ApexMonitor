@@ -9,4 +9,4 @@ export const OPERATOR = {
 };
 
 /** Bump when the text changes. */
-export const LEGAL_UPDATED = '11 December 2026';
+export const LEGAL_UPDATED = '13 December 2026';

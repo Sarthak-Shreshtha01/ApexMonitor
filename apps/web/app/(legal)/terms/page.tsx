@@ -23,7 +23,15 @@ export default function TermsPage() {
           Keep your password and API keys secret. You are responsible for what is done with your account and keys; revoke a key as soon as
           you think it has leaked.
         </li>
-        <li>Project owners decide who joins their projects and what they can do.</li>
+        <li>
+          Project owners decide who joins their projects and what they can do. An invitation link is for the address it was sent to;
+          don&apos;t forward it.
+        </li>
+        <li>
+          If you turn on two-factor sign-in, keep your recovery codes safe: without your authenticator app or a code we may not be able to
+          give you your account back.
+        </li>
+        <li>The service is for businesses and professionals, not for anyone under 18.</li>
       </ul>
 
       <h2>Your data</h2>
@@ -46,9 +54,27 @@ export default function TermsPage() {
 
       <h2>Plans and payment</h2>
       <p>
-        The free plan has the limits shown on the billing page. Paid plans are charged in advance through the payment provider; the price
-        and period are shown before you pay.
+        The free plan has the limits shown on the billing page. Paid plans are charged in advance through PhonePe; the price (including GST)
+        and the period are shown before you pay, and every payment comes with a tax invoice.
       </p>
+      <ul>
+        <li>
+          <strong>UPI AutoPay.</strong> When you subscribe you approve a recurring UPI mandate in your UPI app. The first payment is taken
+          straight away; after that the plan renews every period for the price you approved. A few days before each renewal you get a notice
+          from your bank or UPI app, and the debit happens at least 24 hours after it.
+        </li>
+        <li>
+          <strong>Failed renewals.</strong> If a renewal fails we try again once a day, up to three times, and email you each time. Your
+          paid plan stays active until the end of the period you already paid for; if no payment succeeds, your account returns to the free
+          plan.
+        </li>
+        <li>
+          <strong>Cancelling.</strong> You can cancel AutoPay at any time on the billing page or in your UPI app. Nothing more is taken, and
+          the paid plan lasts until the end of the period already paid for. See{' '}
+          <Link href={ROUTES.legal.refunds}>cancellation and refunds</Link>.
+        </li>
+        <li>Prices may change; a new price applies only from a renewal after we have told you about it, and you can cancel before then.</li>
+      </ul>
 
       <h2>Availability and liability</h2>
       <p>
@@ -58,6 +84,11 @@ export default function TermsPage() {
         limited by law.
       </p>
 
+      <h2>Your data when you leave</h2>
+      <p>
+        When your account is deleted, your projects and their telemetry are deleted with it. Invoices are kept for as long as tax law
+        requires.
+      </p>
       <h2>Changes and ending</h2>
       <p>
         We may change these terms and will show the new date above; material changes will be announced before they apply. You can stop using

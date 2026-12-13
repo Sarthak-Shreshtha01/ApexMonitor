@@ -27,12 +27,24 @@ export default function PrivacyPage() {
         </li>
         <li>Which projects you belong to and your role in each.</li>
         <li>
+          If a project owner invites you: your email address, the project, the role and who invited you, kept as a record with the
+          invitation (whether or not you accept it).
+        </li>
+        <li>
+          If you turn on two-factor sign-in: the key your authenticator app uses, stored encrypted, and your recovery codes, stored only as
+          one-way hashes.
+        </li>
+        <li>
           An audit log of security-relevant actions (signing in, creating or revoking keys, changing members, renaming projects), with the
           IP address and browser of the request. It is kept as a security record and is not deleted automatically.
         </li>
         <li>
-          If you upgrade, the payment provider (PhonePe) processes the payment. We store the plan and the transaction reference, not card or
-          bank details.
+          If you upgrade, the payment provider (PhonePe) processes the payment. We store the plan, the AutoPay mandate and payment
+          references and their status, not your UPI ID, card or bank details.
+        </li>
+        <li>
+          Billing details you enter for invoices (legal name, GSTIN, address, state) and the invoices issued to you. Invoices are tax
+          records: they are kept for as long as tax law requires, even after your account is deleted.
         </li>
       </ul>
 
@@ -68,19 +80,23 @@ export default function PrivacyPage() {
         <li>Request logs: 90 days. Raw browser analytics events: 7 days. Daily visitor counters: 8 days.</li>
         <li>Hourly totals (request counts, latency, page views) contain no per-user data and are kept while your project exists.</li>
         <li>Account and audit data: while your account exists, and audit entries as a security record afterwards.</li>
+        <li>Sign-in links and invitations expire (60 minutes to 7 days); the record that one was sent is kept with your account.</li>
       </ul>
 
       <h2>Who else sees it</h2>
       <p>
         Members of a project see that project&apos;s data. We don&apos;t sell or share data with anyone else, except the payment provider
-        for payments, the sign-in provider you choose, and the hosting the operator runs this instance on. Webhooks you configure send alert
-        details to the addresses you enter.
+        for payments, the sign-in provider you choose, the email provider that delivers our emails (sign-in links, invitations, alerts,
+        receipts), and the hosting the operator runs this instance on. Webhooks and Slack channels you configure send alert details to the
+        addresses you enter.
       </p>
 
       <h2>Your rights</h2>
       <p>
         You can see and change your profile and project data in the dashboard. To get a copy of your data or have your account deleted,
         contact us; depending on where you live you may have further rights, such as to object or complain to a data protection authority.
+        Questions or complaints about how your data is handled go to the contact below, who acts as the grievance officer; we reply within
+        30 days.
       </p>
       <ContactLine />
       <p>
