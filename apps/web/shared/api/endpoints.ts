@@ -12,6 +12,13 @@ export const ENDPOINTS = {
     resetPassword: '/api/v1/auth/password/reset',
     verifyEmail: '/api/v1/auth/email/verify',
     sendVerification: '/api/v1/auth/email/verification',
+    /** Second sign-in step when two-factor is on. */
+    loginMfa: '/api/v1/auth/login/2fa',
+    mfa: '/api/v1/auth/2fa',
+    mfaSetup: '/api/v1/auth/2fa/setup',
+    mfaEnable: '/api/v1/auth/2fa/enable',
+    mfaDisable: '/api/v1/auth/2fa/disable',
+    mfaRecoveryCodes: '/api/v1/auth/2fa/recovery-codes',
   },
   user: {
     profile: '/api/v1/users/me',
@@ -36,6 +43,8 @@ export const ENDPOINTS = {
     addMember: (projectId: string) => `/api/v1/projects/${projectId}/members`,
     updateMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
     removeMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
+    invitations: (projectId: string) => `/api/v1/projects/${projectId}/invitations`,
+    invitation: (projectId: string, invitationId: number) => `/api/v1/projects/${projectId}/invitations/${invitationId}`,
   },
   logs: {
     list: '/api/v1/logs',
@@ -69,5 +78,9 @@ export const ENDPOINTS = {
     rules: '/api/v1/alerts/rules',
     rule: (ruleId: number) => `/api/v1/alerts/rules/${ruleId}`,
     events: '/api/v1/alerts/events',
+  },
+  invitations: {
+    check: '/api/v1/invitations/check',
+    accept: '/api/v1/invitations/accept',
   },
 } as const;

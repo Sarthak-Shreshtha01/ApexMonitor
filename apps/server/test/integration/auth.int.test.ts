@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, refreshCookieValue, registerTenant, Tenant } from './harness';
+import { api, refreshCookieValue, registerTenant, Tenant, pgQuery } from './harness';
 
 describe('authentication (real stack)', () => {
   let t: Tenant;
@@ -113,7 +113,7 @@ describe('authentication (real stack)', () => {
     const { AuthService } = await import('@modules/auth/auth.service');
     const fresh = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
     const issued = { accessToken: fresh.body.data.accessToken, refreshToken: refreshCookieValue(fresh.headers) };
-    const code = await new AuthService().createOAuthLoginCode(issued);
+    const code = await new AuthService().createOAuthLoginCode({ ...issued, user: fresh.body.data.user });
 
     const first = await api('POST', '/api/v1/auth/oauth/exchange', { body: { code } });
     expect(first.status).toBe(200);
@@ -123,6 +123,17 @@ describe('authentication (real stack)', () => {
 
     expect((await api('POST', '/api/v1/auth/oauth/exchange', { body: { code } })).status).toBe(401);
     expect((await api('POST', '/api/v1/auth/oauth/exchange', { body: { code: 'nope' } })).status).toBe(400);
+
+    // With two-factor on, the provider's word is not enough: a challenge, no tokens, no cookie.
+    await pgQuery(`UPDATE users SET totp_enabled_at = NOW() WHERE id = $1`, [t.userId]);
+    try {
+      const gated = await new AuthService().createOAuthLoginCode({ ...issued, user: fresh.body.data.user });
+      const res = await api('POST', '/api/v1/auth/oauth/exchange', { body: { code: gated } });
+      expect(res.body.data).toEqual({ mfaRequired: true, mfaToken: expect.any(String) });
+      expect(res.headers.get('set-cookie')).toBeNull();
+    } finally {
+      await pgQuery(`UPDATE users SET totp_enabled_at = NULL WHERE id = $1`, [t.userId]);
+    }
   });
 
   it('OAuth start without provider configuration → 503; unknown provider → 400; callback validation → 400', async () => {

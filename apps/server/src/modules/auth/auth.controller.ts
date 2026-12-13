@@ -5,6 +5,7 @@ import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 import { OAuthExchangeDto } from './dto/oauth.dto';
 import { LoginDto } from '@modules/users/dto/user.dto';
+import { MfaLoginDto } from './dto/mfa.dto';
 import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 
 export class AuthController {
@@ -85,6 +86,10 @@ export class AuthController {
       }
 
       const tokens = await this.service.exchangeOAuthLoginCode(parsed.data.code);
+      if ('mfaRequired' in tokens) {
+        res.status(200).json(successBody(res, tokens));
+        return;
+      }
       setSessionCookies(res, tokens.accessToken, tokens.refreshToken);
       res.status(200).json(successBody(res, sessionBody(tokens)));
     } catch (error) {
@@ -101,17 +106,12 @@ export class AuthController {
     try {
       const { email, password } = LoginDto.parse(req.body); // invalid → 400 via the error handler
       const result = await this.service.login(email, password);
-      setSessionCookies(res, result.accessToken, result.refreshToken);
-      void auditLogService.recordSafe({
-        actorUserId: result.user.id,
-        action: 'auth.login',
-        resourceType: 'user_session',
-        resourceId: result.user.id,
-        metadata: { email: result.user.email },
-        ipAddress: req.ip,
-        userAgent: req.get('user-agent') ?? null,
-      });
-      res.status(200).json(successBody(res, sessionBody(result)));
+      if ('mfaRequired' in result) {
+        // Password right; no session until the second factor (POST /auth/login/2fa).
+        res.status(200).json(successBody(res, result));
+        return;
+      }
+      this.startSession(req, res, result);
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_CREDENTIALS') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid email or password'));
@@ -121,6 +121,44 @@ export class AuthController {
       next(error);
     }
   };
+
+  /** Second step of a sign-in with two-factor on: the challenge token plus an app or recovery code. */
+  public loginMfa = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { mfaToken, code } = MfaLoginDto.parse(req.body);
+      const result = await this.service.completeMfaLogin(mfaToken, code);
+      this.startSession(req, res, result, true);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'INVALID_MFA_TOKEN') {
+        res.status(401).json(errorBody(res, 'MFA_EXPIRED', 'This sign-in expired. Enter your password again.'));
+        return;
+      }
+      if (error instanceof Error && error.message === 'INVALID_MFA_CODE') {
+        res.status(401).json(errorBody(res, 'INVALID_MFA_CODE', 'That code is not right. Try the current code from your app.'));
+        return;
+      }
+      next(error);
+    }
+  };
+
+  private startSession(
+    req: Request,
+    res: Response,
+    result: { accessToken: string; refreshToken: string; user: { id: string; email: string } },
+    secondFactor = false,
+  ): void {
+    setSessionCookies(res, result.accessToken, result.refreshToken);
+    void auditLogService.recordSafe({
+      actorUserId: result.user.id,
+      action: 'auth.login',
+      resourceType: 'user_session',
+      resourceId: result.user.id,
+      metadata: { email: result.user.email, secondFactor },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    });
+    res.status(200).json(successBody(res, sessionBody(result)));
+  }
 
   public refresh = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

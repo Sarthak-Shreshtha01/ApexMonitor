@@ -32,6 +32,8 @@ export const ROUTES = {
     /** Printable invoice; numbers contain slashes (AM/26-27/000001), kept as path segments. */
     invoice: (number: string) => `/billing/invoices/${number.split('/').map(encodeURIComponent).join('/')}`,
     settings: '/settings',
+    /** Accept an emailed project invitation (`?token=`). */
+    invite: '/invite',
   },
   marketing: {
     about: '/about',

@@ -1,3 +1,4 @@
+import { MfaService } from '@modules/auth/mfa.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import argon2 from 'argon2';
 import { config } from '@config';
@@ -269,15 +270,26 @@ describe('AuthService OAuth login codes (KI-4)', () => {
     const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } } as never);
     expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const name = `oauth:login_code:${digestKey(code)}`;
-    expect(JSON.parse(redis.store.get(name)!)).toEqual(pair); // only the two tokens, nothing else
+    // The two tokens and whose they are (so the exchange can ask for a second factor), nothing else.
+    expect(JSON.parse(redis.store.get(name)!)).toEqual({ ...pair, userId: 'u' });
     expect(redis.ttl.get(name)).toBe(60);
     expect([...redis.store.keys()].some((k) => k.includes(code))).toBe(false);
   });
 
   it('a code can be exchanged exactly once', async () => {
-    const code = await service.createOAuthLoginCode(pair);
+    const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } });
     await expect(service.exchangeOAuthLoginCode(code)).resolves.toEqual(pair);
     await expect(service.exchangeOAuthLoginCode(code)).rejects.toThrow('INVALID_OAUTH_CODE');
+  });
+
+  it('with two-factor on, the exchange gives a challenge instead of the tokens', async () => {
+    const spy = vi.spyOn(MfaService.prototype, 'isEnabled').mockResolvedValue(true);
+    const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } });
+    const result = await service.exchangeOAuthLoginCode(code);
+    expect(result).toEqual({ mfaRequired: true, mfaToken: expect.any(String) });
+    expect(JSON.stringify(result)).not.toContain('access-1');
+    expect(spy).toHaveBeenCalledWith('u');
+    spy.mockRestore();
   });
 
   it('unknown codes are rejected', async () => {

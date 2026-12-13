@@ -10,6 +10,8 @@ export interface UserProfile {
   timezone: string | null;
   /** Set once the current address was confirmed through an emailed link. */
   emailVerifiedAt: string | null;
+  /** Two-factor sign-in (authenticator app) is on. */
+  twoFactorEnabled?: boolean;
   createdAt: string;
 }
 

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { API_URL, PASSWORD, confirmEmailViaLink, registerViaUi, uniqueEmail } from './helpers';
+import { API_URL, PASSWORD, confirmEmailViaLink, latestEmailLink, registerViaUi, uniqueEmail } from './helpers';
 
 // KI-52: Settings only offers member changes the API will accept, and says why when it won't.
-test('the only owner cannot be demoted or removed; other members can be managed', async ({ page }) => {
+test('the only owner cannot be demoted or removed; other members can be managed', async ({ page, request }) => {
   const ownerEmail = await registerViaUi(page);
   await confirmEmailViaLink(page, ownerEmail); // adding members needs a confirmed account
   await page.goto('/settings');
@@ -12,30 +12,28 @@ test('the only owner cannot be demoted or removed; other members can be managed'
   await expect(page.getByRole('button', { name: 'Remove E2E User' })).toBeDisabled();
   await expect(page.getByText('A project needs at least one owner.').first()).toBeVisible();
 
-  // Unknown email: the API's reason, not "Request failed with status code 404".
-  await page.getByRole('button', { name: 'Add Member' }).click();
+  // Anyone can be invited by email, with or without an account; they join by accepting.
+  await page.getByRole('button', { name: 'Invite Member' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Email Address').fill(uniqueEmail('nobody'));
-  await dialog
-    .getByRole('button', { name: /add|invite/i })
-    .last()
-    .click();
-  await expect(page.getByText('No user with that email or id exists.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-
-  // A second, existing user.
   const devEmail = uniqueEmail('dev');
-  const reg = await page.request.post(`${API_URL}/api/v1/auth/register`, {
+  await dialog.getByLabel('Email Address').fill(devEmail);
+  await dialog.getByRole('button', { name: 'Send Invite' }).click();
+  await expect(page.getByText(`Invitation sent to ${devEmail}`)).toBeVisible();
+
+  // The invitee signs up and accepts the emailed link (through the API here; the browser flow
+  // is covered in two-factor-invite.spec.ts). Its own request context: page.request shares the
+  // browser's cookies, and signing up there would replace the owner's session.
+  const reg = await request.post(`${API_URL}/api/v1/auth/register`, {
     data: { email: devEmail, password: PASSWORD, name: 'Dev Member' },
   });
   expect(reg.status()).toBe(201);
-  await page.getByRole('button', { name: 'Add Member' }).click();
-  await page.getByRole('dialog').getByLabel('Email Address').fill(devEmail);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /add|invite/i })
-    .last()
-    .click();
+  const token = new URLSearchParams((await latestEmailLink(devEmail, 'invite')).split('?')[1]).get('token');
+  const accepted = await request.post(`${API_URL}/api/v1/invitations/accept`, {
+    headers: { authorization: `Bearer ${(await reg.json()).data.accessToken}` },
+    data: { token },
+  });
+  expect(accepted.status()).toBe(200);
+  await page.reload();
 
   const devRole = page.getByRole('combobox', { name: 'Role for Dev Member' });
   await expect(devRole).toBeEnabled();

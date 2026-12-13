@@ -134,8 +134,9 @@ Goal: correct numbers at real volume, with no silent loss.
 ### 4a. Accounts and organisations
 - [ ] Organisation model: `organizations`, `org_members (role: owner|admin|member|viewer)`, projects belong to orgs, optional `environments` per project (prod/staging).
 - [x] Email verification, forgot/reset password, change email (2026-12-12: single-use emailed links through the outbox, SMTP mailer, rate-limited auth endpoints).
-- [ ] Invitations by email with expiring tokens.
-- [ ] 2FA (TOTP) and session list / revoke-all.
+- [x] Invitations by email with expiring tokens (2026-12-13: 0018, `/projects/:id/invitations`, `/invitations/accept`).
+- [x] 2FA (TOTP) with recovery codes (2026-12-13: 0018, `/auth/2fa/*`, `/auth/login/2fa`).
+- [ ] Session list / sign out everywhere.
 - [ ] Refresh-token rotation with reuse detection, stored server-side (hashed).
 - [x] Move web auth to httpOnly cookies; stop persisting tokens in localStorage via redux-persist. (KI-17)
 - [ ] Audit log viewer + export (table already exists).

@@ -164,7 +164,7 @@ export class UserRepository {
 
   async findById(userId: string) {
     const { rows } = await this.db.query(
-      `SELECT id, email, name, company, job_title, timezone, email_verified_at, created_at FROM users WHERE id = $1`,
+      `SELECT id, email, name, company, job_title, timezone, email_verified_at, totp_enabled_at, created_at FROM users WHERE id = $1`,
       [userId],
     );
     return rows[0];
@@ -182,7 +182,7 @@ export class UserRepository {
            email_verified_at = CASE WHEN email = $2::varchar THEN email_verified_at ELSE NULL END,
            updated_at = NOW()
        WHERE id = $6
-       RETURNING id, email, name, company, job_title, timezone, email_verified_at, created_at`,
+       RETURNING id, email, name, company, job_title, timezone, email_verified_at, totp_enabled_at, created_at`,
       [name, email, company ?? null, jobTitle ?? null, timezone ?? null, userId],
     );
     return rows[0];

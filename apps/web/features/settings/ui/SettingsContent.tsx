@@ -10,6 +10,8 @@ import type { ProjectRole } from '@/features/settings/api/team.service';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { ProjectNameForm } from './ProjectNameForm';
 import { EmailVerificationStatus } from './EmailVerificationStatus';
+import { TwoFactorSettings } from './TwoFactorSettings';
+import { PendingInvitations } from './PendingInvitations';
 import { PageContainer, PageHeader } from '@/shared/ui/Page';
 
 interface SettingsContentProps {
@@ -81,15 +83,16 @@ export function SettingsContent({
   });
 
   const addMemberMutation = useMutation({
-    mutationFn: (data: { email: string; role: ProjectRole }) => teamService.addMember(projectId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projectMembers', projectId] });
+    // An emailed invitation: the person joins when they accept it, signed in with that address.
+    mutationFn: (data: { email: string; role: ProjectRole }) => teamService.invite(projectId, data),
+    onSuccess: (invitation) => {
+      queryClient.invalidateQueries({ queryKey: ['projectInvitations', projectId] });
       setIsAddMemberOpen(false);
       setAddMemberFormData({ email: '', role: 'developer' });
-      showToast('Member added successfully');
+      showToast(`Invitation sent to ${invitation.email}`);
     },
     onError: (error: unknown) => {
-      showToast(apiErrorMessage(error, 'Failed to add member.'));
+      showToast(apiErrorMessage(error, 'Failed to send the invitation.'));
     },
   });
 
@@ -223,6 +226,8 @@ export function SettingsContent({
                 ) : null}
               </section>
 
+              <TwoFactorSettings />
+
               {/* Project Configuration Section */}
               <section className="bg-surface-container p-6 rounded-lg border border-outline-variant">
                 <h3 className="text-xs font-bold text-secondary mb-4 flex items-center gap-2">
@@ -285,11 +290,12 @@ export function SettingsContent({
                   </div>
                   <button
                     onClick={() => setIsAddMemberOpen(true)}
-                    disabled={membersQuery.isLoading}
+                    disabled={membersQuery.isLoading || !canManageMembers}
+                    title={canManageMembers ? undefined : 'Only project owners can invite people.'}
                     className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-on-primary px-4 py-2 rounded font-bold text-xs transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
                   >
                     {membersQuery.isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
-                    Add Member
+                    Invite Member
                   </button>
                 </div>
 
@@ -385,9 +391,10 @@ export function SettingsContent({
                   </>
                 ) : (
                   <div className="flex items-center justify-center h-64">
-                    <p className="text-secondary">No members yet. Add your first team member!</p>
+                    <p className="text-secondary">No members yet. Invite your first team member!</p>
                   </div>
                 )}
+                {canManageMembers && <PendingInvitations projectId={projectId} onMessage={showToast} />}
               </section>
             </div>
           </div>
@@ -503,7 +510,9 @@ export function SettingsContent({
             <h3 id="add-member-title" className="text-xl font-bold mb-2">
               Invite Team Member
             </h3>
-            <p className="text-sm text-secondary mb-6">Add a new member to your team.</p>
+            <p className="text-sm text-secondary mb-6">
+              We email them a link. They join when they accept it, signed in (or signed up) with that address. The link expires in 7 days.
+            </p>
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
                 <label htmlFor="add-member-email" className="block text-xs font-bold text-secondary mb-1">
@@ -549,7 +558,7 @@ export function SettingsContent({
                   disabled={addMemberMutation.isPending}
                   className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-bold rounded disabled:opacity-50"
                 >
-                  {addMemberMutation.isPending ? 'Adding...' : 'Send Invite'}
+                  {addMemberMutation.isPending ? 'Sending...' : 'Send Invite'}
                 </button>
               </div>
             </form>

@@ -80,21 +80,27 @@ Each operation has one canonical route (ADR-0007). The old paths below still wor
 | Method | Path | Auth | Body / Query | Notes |
 |---|---|---|---|---|
 | POST | `/register` | none | `{email, password(8–100), name, company?, jobTitle?, timezone?}` | Creates user + default project; returns `{data: {user, accessToken}}` and sets the `refresh_token` cookie. `409 EMAIL_IN_USE` |
-| POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie |
+| POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie. With two-factor on, a correct password returns `200 {mfaRequired: true, mfaToken}` instead, with no cookie: finish with `/login/2fa` |
+| POST | `/login/2fa` | none | `{mfaToken, code}` | Second step: `code` is a 6-digit authenticator code (each accepted once) or a recovery code (`xxxxx-xxxxx`, single use). Success is the same as `/login`. `401 INVALID_MFA_CODE` wrong code; `401 MFA_EXPIRED` once the challenge is used, 5 minutes old, or after 5 wrong codes (enter the password again). Rate limited |
 | POST | `/refresh` | cookie | none | Returns `{accessToken}` and rotates the cookie. Reads the `refresh_token` cookie only (a body token is ignored); requires the `X-Requested-With` header (`403` otherwise) |
 | POST | `/logout` | none | n/a | Clears cookie |
 | GET | `/oauth/providers` | none | | `{providers: ('google'\|'github')[]}`: providers with client id, secret and redirect URI configured. The dashboard shows sign-in buttons only for these |
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
-| POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. 400 malformed, 401 unknown/expired/used |
+| POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. With two-factor on: `{mfaRequired: true, mfaToken}` and no cookie, finished with `/login/2fa`. 400 malformed, 401 unknown/expired/used |
 | POST | `/password/forgot` | none | `{email}` | `202` whether or not the email has an account (no account discovery). Queues a reset email (link to `${FRONTEND_URL}/reset-password?token=…`, single use, 60 min) unless one was sent in the last minute |
 | POST | `/password/reset/check` | none | `{token}` | `{valid}`: whether the link can still be used |
 | POST | `/password/reset` | none | `{token, password(8–100)}` | Sets the password, retires the user's other reset links, refuses refresh tokens issued before now (every session signs out; access tokens expire within 15 min) and clears this browser's cookie. Verifies the email the link went to. `400 INVALID_TOKEN` if invalid, expired or used |
 | POST | `/email/verify` | none | `{token}` | Confirms the address the link was sent to; `400 INVALID_TOKEN` if invalid, expired, used, or the account's email changed since |
 | POST | `/email/verification` | JWT | none | `202 {alreadyVerified, sent}`: emails a new confirmation link to the current address. `sent: false` when verified or a link went out in the last minute |
+| GET | `/2fa` | JWT | | `{enabled, recoveryCodesLeft}` |
+| POST | `/2fa/setup` | JWT | none | `{secret, otpauthUri}`: a new base32 TOTP key (SHA-1, 6 digits, 30 s) to add to an authenticator app; valid 15 min until confirmed. `409` if already on |
+| POST | `/2fa/enable` | JWT | `{code}` | Confirms with a code from the new key and turns two-factor on: `{recoveryCodes}` (10, shown once). Emails a notice. `400 MFA_SETUP_EXPIRED`, `400 INVALID_MFA_CODE` |
+| POST | `/2fa/disable` | JWT | `{code}` | App or recovery code; turns it off, deletes the recovery codes, emails a notice. `409` if off |
+| POST | `/2fa/recovery-codes` | JWT | `{code}` | App or recovery code; replaces all recovery codes: `{recoveryCodes}` |
 | POST | `/keys`, `/rum-keys` | | | Deprecated, see above |
 
-`/register`, `/login`, `/password/*` and `/email/verify` are rate limited: `AUTH_RATE_LIMIT_RPM` attempts a minute per email address and five times that per client IP; over it they answer `429 RATE_LIMIT_EXCEEDED` with `Retry-After`. Sign-up queues a confirmation email with the account.
+`/register`, `/login`, `/login/2fa`, `/2fa/enable|disable|recovery-codes`, `/password/*` and `/email/verify` are rate limited: `AUTH_RATE_LIMIT_RPM` attempts a minute per email address and five times that per client IP; over it they answer `429 RATE_LIMIT_EXCEEDED` with `Retry-After`. Sign-up queues a confirmation email with the account.
 
 ## Users: `/api/v1/users`
 
@@ -114,9 +120,19 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | POST | `/` | JWT | `{name(2–100)}` | |
 | PATCH | `/:projectId` | JWT+O [params] | `{name(2–100)}` | Rename; returns `{project}`; audited as `project.renamed` |
 | GET | `/:projectId/members` | JWT+P [params] | n/a | `{data: {members}}` |
-| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user. `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email, `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
+| GET | `/:projectId/invitations` | JWT+O [params] | n/a | `{data: {invitations: [{id, email, role, invitedBy, expiresAt, createdAt}]}}`: pending ones |
+| POST | `/:projectId/invitations` | JWT+O [params] | `{email, role}` | Emails a single-use link (`${FRONTEND_URL}/invite?token=…`, 7 days) to any address, with or without an account; re-inviting replaces the old link. `201 {invitation}`. `409 CONFLICT` already a member or 50 pending; `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
+| DELETE | `/:projectId/invitations/:invitationId` | JWT+O [params] | n/a | Revokes; `404` if not pending |
+| POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user directly (the dashboard sends invitations instead). `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email, `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
 | PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
 | DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner |
+
+## Invitations: `/api/v1/invitations`
+
+| Method | Path | Auth | Body | Notes |
+|---|---|---|---|---|
+| POST | `/check` | none (rate limited) | `{token}` | `{invitation: {projectName, email, role, invitedBy, expiresAt}}`; `400 INVALID_TOKEN` if invalid, expired, revoked or used |
+| POST | `/accept` | JWT (rate limited) | `{token}` | Joins the project with the invited role (an existing membership keeps its role) and marks the caller's email confirmed (the link reached that mailbox). `{projectId, projectName, role}`. `403 INVITATION_EMAIL_MISMATCH` if signed in with another address; `400 INVALID_TOKEN` |
 
 ## API keys: `/api/v1/keys`
 

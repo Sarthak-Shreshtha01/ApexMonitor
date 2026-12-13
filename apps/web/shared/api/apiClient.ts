@@ -86,6 +86,7 @@ const AUTH_ENDPOINTS = [
   ENDPOINTS.auth.refresh,
   ENDPOINTS.auth.logout,
   ENDPOINTS.auth.oauthExchange,
+  ENDPOINTS.auth.loginMfa,
 ];
 
 const isAuthEndpoint = (url?: string): boolean => {

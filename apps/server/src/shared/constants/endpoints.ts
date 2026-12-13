@@ -17,6 +17,7 @@ export const SERVER_ENDPOINTS = {
     keys: '/keys',
     traces: '/traces',
     alerts: '/alerts',
+    invitations: '/invitations',
   },
   auth: {
     register: '/register',
@@ -38,6 +39,14 @@ export const SERVER_ENDPOINTS = {
     verifyEmail: '/email/verify',
     /** Signed in: email a new verification link to the current address. */
     sendVerification: '/email/verification',
+    /** Second step of a sign-in when two-factor is on: { mfaToken, code } → session. */
+    loginMfa: '/login/2fa',
+    /** Signed in: two-factor settings. */
+    mfa: '/2fa',
+    mfaSetup: '/2fa/setup',
+    mfaEnable: '/2fa/enable',
+    mfaDisable: '/2fa/disable',
+    mfaRecoveryCodes: '/2fa/recovery-codes',
   },
   users: {
     me: '/me',
@@ -81,6 +90,14 @@ export const SERVER_ENDPOINTS = {
     project: '/:projectId',
     members: '/:projectId/members',
     member: '/:projectId/members/:memberId',
+    invitations: '/:projectId/invitations',
+    invitation: '/:projectId/invitations/:invitationId',
+  },
+  invitations: {
+    /** Public, rate limited: { token } → what the invitation is for. */
+    check: '/check',
+    /** Signed in with the invited address: { token } → join the project. */
+    accept: '/accept',
   },
   billing: {
     checkout: '/checkout',

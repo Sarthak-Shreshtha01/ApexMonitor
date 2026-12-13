@@ -11,6 +11,7 @@ import { authRouter } from '@modules/auth/auth.router';
 import { userRouter } from '@modules/users/user.router';
 import { billingRouter } from '@modules/billing/billing.router';
 import { projectsRouter } from '@modules/projects/projects.router';
+import { invitationsRouter } from '@modules/invitations/invitation.router';
 import { logsRouter } from '@modules/logs/logs.router';
 import { insightsRouter } from '@modules/insights/insights.router';
 import { keysRouter } from '@modules/keys/keys.router';
@@ -75,6 +76,7 @@ export function createApp(): Application {
   v1.use(SERVER_ENDPOINTS.modules.keys, keysRouter);
   v1.use(SERVER_ENDPOINTS.modules.traces, tracesRouter);
   v1.use(SERVER_ENDPOINTS.modules.alerts, alertsRouter);
+  v1.use(SERVER_ENDPOINTS.modules.invitations, invitationsRouter);
 
   app.use(API_PREFIX, v1);
 

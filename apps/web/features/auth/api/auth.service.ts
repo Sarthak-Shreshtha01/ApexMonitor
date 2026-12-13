@@ -25,6 +25,14 @@ export interface AuthResponse {
   };
 }
 
+/** A correct password (or OAuth sign-in) with two-factor on: send a code with this token. */
+export interface MfaChallenge {
+  mfaRequired: true;
+  mfaToken: string;
+}
+
+export const isMfaChallenge = (r: object): r is MfaChallenge => 'mfaRequired' in r && (r as MfaChallenge).mfaRequired === true;
+
 export interface RefreshResponse {
   accessToken: string;
 }
@@ -42,12 +50,17 @@ export const authService = {
     return `${baseUrl}${ENDPOINTS.auth.oauthStart(provider, mode)}`;
   },
   /** Swaps the one-time code from the OAuth redirect for session tokens. */
-  exchangeOAuthCode: async (code: string): Promise<RefreshResponse> => {
-    const response = await apiClient.post<RefreshResponse>(ENDPOINTS.auth.oauthExchange, { code });
+  exchangeOAuthCode: async (code: string): Promise<RefreshResponse | MfaChallenge> => {
+    const response = await apiClient.post<RefreshResponse | MfaChallenge>(ENDPOINTS.auth.oauthExchange, { code });
     return response.data;
   },
-  login: async (data: LoginDto): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>(ENDPOINTS.auth.login, data);
+  login: async (data: LoginDto): Promise<AuthResponse | MfaChallenge> => {
+    const response = await apiClient.post<AuthResponse | MfaChallenge>(ENDPOINTS.auth.login, data);
+    return response.data;
+  },
+  /** Second step: an authenticator code or a recovery code. */
+  completeMfaLogin: async (mfaToken: string, code: string): Promise<AuthResponse> => {
+    const response = await apiClient.post<AuthResponse>(ENDPOINTS.auth.loginMfa, { mfaToken, code });
     return response.data;
   },
   register: async (data: RegisterDto): Promise<AuthResponse> => {

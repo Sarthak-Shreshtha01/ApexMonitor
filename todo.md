@@ -6,7 +6,7 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ---
 
@@ -33,7 +33,8 @@ _All done (see Done)._
 
 ## Backlog: product (P3–P7, see plan.md)
 
-- [ ] Orgs, invitations, 2FA; optionally require a verified email for owner actions (P4a)
+- [ ] Organisations: `organizations` + `org_members`, projects and the subscription owned by an org instead of a user (P4a, P5; fixes KI-7). Touches row-level security, billing and every project listing: needs its own design pass
+- [ ] Session list and sign out everywhere (P4a)
 - [ ] PagerDuty / Discord / Teams alert channels and an HMAC-signed generic webhook (P4b; email and Slack done)
 - [ ] Fastify and Next route-handler adapters for the request monitor; switch the Overview first-request guide to the monitor snippets (P4d)
 - [ ] OTLP ingest + real distributed traces (P4c)
@@ -49,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-13: Project invitations by email and two-factor sign-in (P4a). Owners invite any address (single-use link, 7 days, re-invite replaces, revoke, max 50 pending, only from a confirmed account); the invitee accepts signed in with that address, which also confirms it. Two-factor: TOTP from an authenticator app (secret encrypted at rest, each code accepted once), 10 single-use recovery codes, notice emails on/off; password and OAuth sign-ins both ask for the code (5 tries, 5 minutes). Dashboard: code step at sign-in, Settings panel with QR code, invite dialog + pending list, `/invite` page; sign-up now returns to `?next=`
 - [x] 2026-12-12: Vitest 5.1.2 in every TS workspace (`npm audit`: 0 advisories, was 7 incl. 2 critical). Coverage thresholds re-baselined with the owner's sign-off, because Vitest 4+ counts many more branches (same code: 86.5 % → 71.2 %): now 84 / 73 / 81 / 85 % (statements/branches/functions/lines), just under the measured 84.3 / 73.9 / 81.5 / 85.3 %
 - [x] 2026-12-12: PhonePe UPI AutoPay, renewals, dunning and GST invoices. Mandate setup (the first debit approves it), renewals 3 days before the period ends (notify → debit ≥ 24 h later → status), a failed renewal retried daily up to 3 times with an email each time, cancel (PRO stays to the period end), revoked/paused mandates synced from PhonePe. Webhooks are authenticated and only trigger a status check. Every payment, one-off ones too, issues an invoice in the same transaction that extends PRO (gapless numbers per financial year, seller/buyer copied in, CGST+SGST or IGST from the seller GSTIN). Billing page: subscription status, billing details (GSTIN), invoices, printable invoice. Found and fixed while testing: period ends passed through a JS `Date` lost their microseconds, so renewal retries were never counted and silently skipped. Production Compose now passes the PhonePe and seller settings
 - [x] 2026-12-12: Status page for ApexMonitor itself (not the customer uptime checks below). `GET /status` (public, cached 15 s, no internals) reports the dashboard/API, ingestion (consumers attached, backlog), alert evaluation (a heartbeat the alert loop writes after each pass) and notifications (oldest due undelivered outbox row); `/status` in the dashboard shows it and says "not answering" when the API is down. deployment.md lists the external monitor checks to set up (`/ready`, `/status`, `/login`, backup age)

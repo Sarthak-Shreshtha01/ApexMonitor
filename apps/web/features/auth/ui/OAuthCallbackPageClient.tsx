@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/features/auth/state/auth.store';
-import { authService } from '@/features/auth/api/auth.service';
+import { authService, isMfaChallenge } from '@/features/auth/api/auth.service';
+import { MfaCodeStep } from './MfaCodeStep';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { ROUTES } from '@/shared/routes/routes';
@@ -27,6 +28,17 @@ export function OAuthCallbackPageClient() {
   const searchParams = useSearchParams();
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const setProjects = useProjectStore((s) => s.setProjects);
+  /** Two-factor is on: the provider signed the user in, the code step finishes it. */
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+
+  const finish = async (accessToken: string) => {
+    setAccessToken(accessToken); // refresh token is the httpOnly cookie
+    try {
+      setProjects(await projectsService.listMine());
+    } finally {
+      router.replace(ROUTES.dashboard.overview);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +54,10 @@ export function OAuthCallbackPageClient() {
       try {
         const tokens = await exchangeOnce(code);
         if (cancelled) return;
+        if (isMfaChallenge(tokens)) {
+          setMfaToken(tokens.mfaToken);
+          return;
+        }
         setAccessToken(tokens.accessToken); // refresh token is the httpOnly cookie
       } catch {
         // Expired or already used (e.g. the page was reloaded): start the sign-in again.
@@ -68,6 +84,17 @@ export function OAuthCallbackPageClient() {
       cancelled = true;
     };
   }, [router, searchParams, setAccessToken, setProjects]);
+
+  if (mfaToken) {
+    return (
+      <main className="min-h-screen bg-app text-on-surface flex items-center justify-center p-6">
+        <section className="w-full max-w-md rounded-2xl border border-outline-variant/30 bg-surface-container-low p-8">
+          <h1 className="text-xl font-bold tracking-tight mb-6">Two-factor sign-in</h1>
+          <MfaCodeStep mfaToken={mfaToken} onDone={(t) => void finish(t)} onRestart={() => router.replace(ROUTES.auth.login)} />
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-app text-on-surface flex items-center justify-center p-6">

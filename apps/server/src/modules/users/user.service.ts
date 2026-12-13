@@ -44,6 +44,7 @@ export interface UserProfile {
   timezone: string | null;
   /** When the current address was confirmed through an emailed link; null until then. */
   emailVerifiedAt: string | null;
+  twoFactorEnabled: boolean;
   createdAt: string;
 }
 
@@ -165,6 +166,7 @@ export class UserService {
       jobTitle: user.job_title ?? null,
       timezone: user.timezone ?? null,
       emailVerifiedAt: user.email_verified_at ? new Date(user.email_verified_at).toISOString() : null,
+      twoFactorEnabled: Boolean(user.totp_enabled_at),
       createdAt: user.created_at,
     };
   }
@@ -193,6 +195,7 @@ export class UserService {
       jobTitle: user.job_title ?? null,
       timezone: user.timezone ?? null,
       emailVerifiedAt: user.email_verified_at ? new Date(user.email_verified_at).toISOString() : null,
+      twoFactorEnabled: Boolean(user.totp_enabled_at),
       createdAt: user.created_at,
     };
   }
@@ -322,6 +325,13 @@ export class UserService {
     }
 
     await this.repo.removeMember(projectId, memberId);
+  }
+
+  /** A new session for a user who has already proven who they are (after the second factor). */
+  async issueSession(userId: string): Promise<AuthResult> {
+    const user = await this.repo.findById(userId);
+    if (!user) throw new Error('INVALID_CREDENTIALS');
+    return this.buildAuthResult({ id: user.id, email: user.email, name: user.name });
   }
 
   private buildAuthResult(user: AuthUser): AuthResult {

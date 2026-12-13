@@ -86,7 +86,7 @@ export async function ingest(request: APIRequestContext, apiKey: string, logs: F
  * The link in the newest account email queued for `to` (read from the API's outbox in the
  * isolated e2e database: the e2e server has no SMTP and only logs emails).
  */
-export async function latestEmailLink(to: string, page: 'reset-password' | 'verify-email'): Promise<string> {
+export async function latestEmailLink(to: string, page: 'reset-password' | 'verify-email' | 'invite'): Promise<string> {
   const { Client } = await import('pg');
   const db = new Client({
     connectionString: process.env.E2E_PG_URI ?? 'postgresql://pulse:pulse_dev_password@127.0.0.1:9999/apexmonitor_e2e',
@@ -118,4 +118,26 @@ export async function confirmEmailViaLink(page: Page, email: string): Promise<vo
   const link = await latestEmailLink(email, 'verify-email');
   await page.goto(link);
   await expect(page.getByText('Thanks, your email address is confirmed.')).toBeVisible();
+}
+
+/** The current 6-digit TOTP code for a base32 secret (RFC 6238), as an authenticator app shows it. */
+export async function totpNow(secret: string, offsetSteps = 0): Promise<string> {
+  const crypto = await import('node:crypto');
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of secret.replace(/\s/g, '').toUpperCase()) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offsetSteps));
+  const h = crypto.createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }

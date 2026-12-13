@@ -9,11 +9,14 @@ import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { ROUTES } from '@/shared/routes/routes';
+import { nextPathFromSearch } from '@/shared/routes/session-gate';
+import { useLocationSearch } from '@/shared/routes/useLocationSearch';
 import { OAuthButtons } from '@/features/auth/ui/OAuthButtons';
 import { apiErrorMessage, apiFieldErrors } from '@/shared/api/errors';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const search = useLocationSearch();
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const setProjects = useProjectStore((s) => s.setProjects);
 
@@ -49,7 +52,8 @@ export default function RegisterPage() {
       const projects = await projectsService.listMine();
       setProjects(projects);
 
-      router.push(ROUTES.dashboard.overview);
+      // Back to where sign-up started (?next=, e.g. an invitation), if it is a safe dashboard path.
+      router.push(nextPathFromSearch(window.location.search));
     } catch (error: unknown) {
       // Field problems go next to the field; anything else goes in the banner (KI-47).
       const fields = apiFieldErrors(error);
@@ -239,7 +243,7 @@ export default function RegisterPage() {
         <div className="mt-8 text-center">
           <p className="text-sm text-on-surface-variant">
             Already have an account?{' '}
-            <Link href={ROUTES.auth.login} className="text-primary font-semibold hover:underline transition-colors ml-1">
+            <Link href={`${ROUTES.auth.login}${search}`} className="text-primary font-semibold hover:underline transition-colors ml-1">
               Log in
             </Link>
           </p>

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createIngestKey, createRumKey, logEntry, pgQuery, registerTenant, Tenant, waitFor } from './harness';
+import { api, confirmEmail, createIngestKey, createRumKey, logEntry, pgQuery, registerTenant, Tenant, waitFor } from './harness';
 
 /**
  * Postgres row-level security (ADR-0002, migration 0013): even a query that forgets its
@@ -56,6 +56,12 @@ describe("row-level security: no tenant can reach another tenant's rows (real Po
       `INSERT INTO outbox (topic, project_id, payload, delivered_at) VALUES ('alert.realtime', $1, jsonb_build_object('eventId', $2::int), NOW())`,
       [t.projectId, Number(event.id)],
     );
+    await confirmEmail(t);
+    const invitation = await api('POST', `/api/v1/projects/${t.projectId}/invitations`, {
+      token: t.accessToken,
+      body: { email: `rls-${crypto.randomUUID()}@example.test`, role: 'developer' },
+    });
+    expect(invitation.status).toBe(201);
     await waitFor(async () => (await pgQuery('SELECT 1 FROM hourly_metrics WHERE project_id = $1', [t.projectId])).length > 0, {
       label: 'hourly_metrics',
     });

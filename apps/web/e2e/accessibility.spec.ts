@@ -56,8 +56,8 @@ test('dialogs and forms opened from the dashboard have no WCAG violations', asyn
   await page.getByRole('button', { name: 'Edit Identity' }).click();
   await check('settings: edit profile');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('button', { name: 'Add Member' }).click();
-  await check('settings: add member');
+  await page.getByRole('button', { name: 'Invite Member' }).click();
+  await check('settings: invite member');
 
   expect(found).toEqual({});
 });

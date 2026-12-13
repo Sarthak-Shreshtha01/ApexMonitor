@@ -7,17 +7,20 @@ import { signToken, verifyToken } from '@shared/auth/tokens';
 import { cacheValidatedKey, digestKey, readCachedKey } from './key-cache';
 import { configuredOAuthProviders, OAuthProvider } from './oauth-providers';
 import { displayPrefix, keyLookupHash, verifyKeyHash } from './key-material';
+import { MfaChallenge, MfaService } from './mfa.service';
 
 /** How long the web app has to exchange an OAuth login code for tokens. */
 export const OAUTH_LOGIN_CODE_TTL_SECONDS = 60;
 
 type SessionTokens = { accessToken: string; refreshToken: string };
+type LoginResult = Awaited<ReturnType<UserService['login']>>;
 
 type OAuthMode = 'login' | 'register';
 
 export class AuthService {
   private repo = new AuthRepository();
   private userService = new UserService();
+  private mfa = new MfaService();
 
   async validateApiKey(rawKey: string): Promise<string> {
     const redis = getRedis();
@@ -92,8 +95,17 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string) {
-    return this.userService.login({ email, password });
+  /** With two-factor sign-in on, a correct password only yields a challenge for the code. */
+  async login(email: string, password: string): Promise<LoginResult | MfaChallenge> {
+    const result = await this.userService.login({ email, password });
+    if (await this.mfa.isEnabled(result.user.id)) return this.mfa.challenge(result.user.id);
+    return result;
+  }
+
+  /** The second step of a sign-in: the challenge token and a code. */
+  async completeMfaLogin(mfaToken: string, code: string): Promise<LoginResult> {
+    const userId = await this.mfa.completeChallenge(mfaToken, code);
+    return this.userService.issueSession(userId);
   }
 
   async refreshSession(refreshToken: string) {
@@ -148,11 +160,11 @@ export class AuthService {
    * redirects the browser with this code instead of the tokens themselves, so tokens
    * never appear in URLs, browser history, proxy logs or Referer headers.
    */
-  async createOAuthLoginCode(tokens: SessionTokens): Promise<string> {
+  async createOAuthLoginCode(tokens: SessionTokens & { user: { id: string } }): Promise<string> {
     const code = crypto.randomBytes(32).toString('base64url');
     await getRedis().set(
       `oauth:login_code:${digestKey(code)}`,
-      JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
+      JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, userId: tokens.user.id }),
       'EX',
       OAUTH_LOGIN_CODE_TTL_SECONDS,
     );
@@ -160,10 +172,13 @@ export class AuthService {
   }
 
   /** Returns the tokens for a login code exactly once (GETDEL), or throws INVALID_OAUTH_CODE. */
-  async exchangeOAuthLoginCode(code: string): Promise<SessionTokens> {
+  async exchangeOAuthLoginCode(code: string): Promise<SessionTokens | MfaChallenge> {
     const stored = await getRedis().getdel(`oauth:login_code:${digestKey(code)}`);
     if (!stored) throw new Error('INVALID_OAUTH_CODE');
-    return JSON.parse(stored) as SessionTokens;
+    const { userId, ...tokens } = JSON.parse(stored) as SessionTokens & { userId?: string };
+    // The provider vouched for the email; the second factor is still ours to ask for.
+    if (userId && (await this.mfa.isEnabled(userId))) return this.mfa.challenge(userId);
+    return tokens;
   }
 
   async handleOAuthCallback(provider: OAuthProvider, code: string, state: string) {

@@ -23,6 +23,20 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
   AUTOPAY_ALREADY_ACTIVE: { status: 409, code: 'CONFLICT', message: 'AutoPay is already set up for this account' },
   AUTOPAY_NOT_ACTIVE: { status: 409, code: 'CONFLICT', message: 'There is no AutoPay mandate to cancel' },
   INVOICE_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Invoice not found' },
+  MFA_ALREADY_ENABLED: { status: 409, code: 'CONFLICT', message: 'Two-factor sign-in is already on' },
+  MFA_NOT_ENABLED: { status: 409, code: 'CONFLICT', message: 'Two-factor sign-in is not on' },
+  MFA_SETUP_EXPIRED: { status: 400, code: 'VALIDATION_ERROR', message: 'The setup expired. Start again to get a new key.' },
+  // 400, not 401: a wrong code in Settings must not look like an expired session to the dashboard.
+  INVALID_MFA_CODE: { status: 400, code: 'INVALID_MFA_CODE', message: 'That code is not right. Try the current code from your app.' },
+  ALREADY_MEMBER: { status: 409, code: 'CONFLICT', message: 'That person is already a member of this project' },
+  TOO_MANY_INVITATIONS: { status: 409, code: 'CONFLICT', message: 'This project has too many pending invitations. Revoke some first.' },
+  INVITATION_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Invitation not found' },
+  INVALID_INVITATION: { status: 400, code: 'INVALID_TOKEN', message: 'This invitation is invalid, expired, revoked or already used' },
+  INVITATION_EMAIL_MISMATCH: {
+    status: 403,
+    code: 'INVITATION_EMAIL_MISMATCH',
+    message: 'This invitation is for a different email address. Sign in with the address it was sent to.',
+  },
   INVALID_SIGNATURE: { status: 401, code: 'UNAUTHORIZED', message: 'Invalid webhook signature' },
   INVALID_WEBHOOK_PAYLOAD: { status: 400, code: 'VALIDATION_ERROR', message: 'Webhook payload is not valid base64 JSON' },
 };

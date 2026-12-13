@@ -27,8 +27,10 @@ erDiagram
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone`, `email_verified_at`, `password_changed_at` | v2 + v4 + v15. `email_verified_at` is cleared when the email changes; OAuth sign-ups start verified. Refresh tokens issued before `password_changed_at` are refused |
+| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone`, `email_verified_at`, `password_changed_at`, `totp_secret_enc`, `totp_enabled_at`, `totp_last_step` | v2 + v4 + v15 + v18. `email_verified_at` is cleared when the email changes; OAuth sign-ups start verified. Refresh tokens issued before `password_changed_at` are refused. Two-factor: the TOTP secret is AES-256-GCM encrypted with a key derived (HKDF) from `ARGON2_PEPPER`; `totp_last_step` is the last accepted 30-second step, so no code works twice |
+| `mfa_recovery_codes` | `id`, `user_id` → users (CASCADE), `code_hash` (SHA-256 of the code without dash, lowercase), `used_at` | v18. 10 single-use codes per user, replaced as a set. User-level, not under row-level security |
 | `account_tokens` | `id`, `user_id` → users (CASCADE), `purpose` (`password_reset` / `email_verification`), `token_hash` (SHA-256, unique), `email` (where the link was sent), `expires_at`, `used_at` | v15. Single-use emailed links (reset 60 min, verification 24 h); a new link retires the user's open ones of that purpose; at most one a minute and five an hour per user and purpose. No `project_id`: user-level, not under row-level security |
+| `project_invitations` | `id`, `project_id` → projects (CASCADE), `email`, `role`, `token_hash` (SHA-256, unique), `invited_by`, `expires_at` (7 days), `accepted_at`, `accepted_by`, `revoked_at` | v18. One pending invitation per project and address (partial unique index on `lower(email)`). Under row-level security; accepting runs unscoped (the invitee isn't a member yet) |
 | `projects` | `id` PK (`proj_…`), `name`, `owner_user_id` → users (RESTRICT), `plan`, `rate_limit_rpm`, `log_retention_days` (90) | `log_retention_days` is written from `LOG_RETENTION_DAYS` (`shared/constants/retention.ts`) and shown on Billing. `plan` and `rate_limit_rpm` are stored defaults only: the API reports (and ingest enforces) the owner's subscription tier and `ingestLimitForTier()` (`RATE_LIMIT_RPM`, ×10 for PRO) |
 | `project_members` | `project_id` → projects (CASCADE), `user_id`, `role` (`owner`/`developer`, CHECK constraint since v9), unique(project,user) | `user_id` has no FK |
 | `subscriptions` | `user_id` PK → users (CASCADE), `plan_tier` (`FREE`/`PRO`), `last_tx_id`, `payment_status`, `current_period_end` | Per user, not per org. PRO is in effect only while `current_period_end > NOW()` (`sqlEffectiveTier` in `shared/rate-limit/ingest-limit.ts`); read it through that, never `plan_tier` alone |
@@ -78,7 +80,9 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 
 | Pattern | Type | TTL | Writer → Reader |
 |---|---|---|---|
-| `oauth:login_code:<sha256(code)>` | JSON `{accessToken, refreshToken}`; read once with `GETDEL` | 60 s | auth.service (OAuth callback → exchange) |
+| `oauth:login_code:<sha256(code)>` | JSON `{accessToken, refreshToken, userId}`; read once with `GETDEL` | 60 s | auth.service (OAuth callback → exchange) |
+| `mfa:setup:<userId>` | sealed (encrypted) TOTP secret waiting for its first code | 15 min | mfa.service (setup → enable) |
+| `mfa:challenge:<sha256(mfaToken)>` | JSON `{userId, attempts}`; deleted on success or the 5th wrong code | 5 min | mfa.service (password/OAuth sign-in → `/login/2fa`) |
 | `api_key:cache:<sha256(key)>` | JSON `{projectId}` | 300 s | auth/key-cache |
 | `api_key:ref:<keyId>` | sha256 of the key (lets revoke find the cache entry) | 300 s | auth/key-cache |
 | `api_key:revoked:<keyId>` | `1` tombstone; blocks re-caching after revoke | 600 s | auth/key-cache |
@@ -137,4 +141,4 @@ Neither message carries a schema version.
 
 ## Row-level security (v13)
 
-Role `apexmonitor_tenant` (NOLOGIN) and functions `app_project_ids()` / `app_user_id()` (from the transaction-local settings `app.project_ids` / `app.user_id`). Policy `tenant_isolation` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `insights`, `outbox` (`project_id` in the caller's projects), `projects` (also the owner), `project_members` (also your own rows; inserts only into your or your owned projects) and `audit_logs` (also your own actions). View `hourly_apdex` has `security_invoker = true`. Details: [backend.md](backend.md#row-level-security).
+Role `apexmonitor_tenant` (NOLOGIN) and functions `app_project_ids()` / `app_user_id()` (from the transaction-local settings `app.project_ids` / `app.user_id`). Policy `tenant_isolation` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `insights`, `outbox`, `project_invitations` (`project_id` in the caller's projects), `projects` (also the owner), `project_members` (also your own rows; inserts only into your or your owned projects) and `audit_logs` (also your own actions). View `hourly_apdex` has `security_invoker = true`. Details: [backend.md](backend.md#row-level-security).
