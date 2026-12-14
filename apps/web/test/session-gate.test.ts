@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTES } from '@/shared/routes/routes';
-import { loginUrlFor, nextPathFromSearch, proxyRedirectFor, safeNextPath } from '@/shared/routes/session-gate';
+import fs from 'node:fs';
+import path from 'node:path';
+import { isProtectedPath, loginUrlFor, nextPathFromSearch, proxyRedirectFor, safeNextPath } from '@/shared/routes/session-gate';
 import { config } from '@/proxy';
 
 describe('safeNextPath (open-redirect guard)', () => {
@@ -66,5 +68,25 @@ describe('proxy gate (KI-30)', () => {
     expect(re.test('/_next/static/chunk.js')).toBe(false);
     expect(re.test('/api/health')).toBe(false);
     expect(re.test('/favicon.ico')).toBe(false);
+  });
+});
+
+describe('which pages need a session', () => {
+  it('an unknown address gets the 404 page, not a sign-in redirect', () => {
+    expect(isProtectedPath('/does-not-exist')).toBe(false);
+    expect(isProtectedPath('/keysmith')).toBe(false);
+    expect(proxyRedirectFor({ pathname: '/does-not-exist', search: '', hasRefreshCookie: false, cookieCheckEnabled: true })).toBeNull();
+  });
+
+  it('covers every page in the (dashboard) route group, nested pages included', () => {
+    const dir = path.join(__dirname, '..', 'app', '(dashboard)');
+    const segments = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    expect(segments.length).toBeGreaterThan(5);
+    for (const segment of segments) expect(isProtectedPath(`/${segment}`), segment).toBe(true);
+    expect(isProtectedPath('/requests/req_1')).toBe(true);
+    expect(isProtectedPath('/billing/invoices/AM/26-27/000001')).toBe(true);
   });
 });

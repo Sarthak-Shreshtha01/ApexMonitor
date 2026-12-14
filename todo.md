@@ -6,7 +6,7 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ---
 
@@ -50,6 +50,7 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-14: UI polish, second pass. An unknown address shows the 404 page (redesigned) instead of sending signed-out visitors to sign-in: the session gate now covers only dashboard routes, with a test that every `app/(dashboard)` folder is gated. Web Analytics no longer asks you to create a browser key when one exists; it says when a key last sent data. Chart time labels fit the chart's width (no overlap); the live request list keeps times on one line and says when it is showing older requests. Insights: plain-language description, table styled like the rest, phone layout
 - [x] 2026-12-13: UI polish pass. Sentence case across the dashboard; one clock format (Live Traffic and the status page matched the rest); public navbar links home, no longer marks "Features" active on every page, and adds Status; sign-in and sign-up have one heading and a home link. Logs: method and status filter at once, phone layout without sideways scrolling, "1 log" not "1 logs". Overview endpoints table fits phones; SDK panel goes full width when there are no countries; chart time labels no longer overlap on phones. Keys: "New key" button, ingest and browser key tables styled alike, count in the header instead of a stat card. Alerts: consistent headings, aligned state badges, a primary "Create rule" button. Settings: no hard-coded Owner badge, project settings next to the team. Web vitals values line up. Landing pricing shows Free and PRO (₹2,999 / 30 days, 10× ingest) instead of "free during beta"; Billing no longer promises longer retention for PRO. `dev:seed` confirms the demo accounts (the teammate step failed with 403) and revokes its older demo keys
 - [x] 2026-12-13: Legal drafts updated for what shipped since: AutoPay terms (mandate, pre-debit notice, retries, cancelling), billing details and invoice retention, invitations, two-factor data, the email provider, a grievance contact, an 18+ rule. New `/refunds` page (cancellation and refunds), linked from the footer and the terms. Still drafts: refund policy, governing law and the legal entity need the owner's and a lawyer's decision (launch-readiness.md)
 - [x] 2026-12-13: Project invitations by email and two-factor sign-in (P4a). Owners invite any address (single-use link, 7 days, re-invite replaces, revoke, max 50 pending, only from a confirmed account); the invitee accepts signed in with that address, which also confirms it. Two-factor: TOTP from an authenticator app (secret encrypted at rest, each code accepted once), 10 single-use recovery codes, notice emails on/off; password and OAuth sign-ins both ask for the code (5 tries, 5 minutes). Dashboard: code step at sign-in, Settings panel with QR code, invite dialog + pending list, `/invite` page; sign-up now returns to `?next=`

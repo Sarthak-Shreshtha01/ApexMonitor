@@ -2,6 +2,9 @@
 
 import { GeoAttribution } from '@/shared/ui/GeoAttribution';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { keysService } from '@/features/keys/api/keys.service';
+import { formatDateTime } from '@/shared/format/dates';
 import { RefreshCcw } from 'lucide-react';
 import { ROUTES } from '@/shared/routes/routes';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -23,6 +26,17 @@ export function WebAnalyticsExplorer() {
   const analytics = useRumAnalytics(activeProjectId, timeframe);
 
   const overview = analytics.overview.data;
+  // Whether setup is done decides what the empty state says.
+  const rumKeys = useQuery({
+    queryKey: ['rumKeys', activeProjectId],
+    queryFn: () => keysService.listRum(activeProjectId!),
+    enabled: !!activeProjectId,
+  });
+  const lastRumUse = (rumKeys.data ?? [])
+    .map((k) => k.lastUsedAt)
+    .filter((t): t is string => Boolean(t))
+    .sort()
+    .at(-1);
   const series = analytics.series.data ?? [];
   const paths = analytics.paths.data ?? [];
   const devices = analytics.devices.data ?? [];
@@ -69,20 +83,40 @@ export function WebAnalyticsExplorer() {
         </div>
       ) : null}
 
-      {overview && (overview.page_views ?? 0) === 0 ? (
-        <section aria-labelledby="rum-setup-heading" className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-2">
-          <h2 id="rum-setup-heading" className="text-sm font-semibold text-on-surface">
-            Set up web analytics
-          </h2>
-          <p className="text-sm text-secondary">
-            No page views in this timeframe. Create a browser key for this project, then add the
-            <code className="mx-1 font-mono text-on-surface">@apexmonitor/browser-sdk</code>
-            snippet shown with it to your site.
-          </p>
-          <Link href={ROUTES.dashboard.keys} className={BUTTON.primary + ' mt-2'}>
-            Create a browser key
-          </Link>
-        </section>
+      {overview && (overview.page_views ?? 0) === 0 && rumKeys.isSuccess ? (
+        rumKeys.data.length === 0 ? (
+          <section aria-labelledby="rum-setup-heading" className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-2">
+            <h2 id="rum-setup-heading" className="text-sm font-semibold text-on-surface">
+              Set up web analytics
+            </h2>
+            <p className="text-sm text-secondary">
+              Create a browser key for this project, then add the
+              <code className="mx-1 font-mono text-on-surface">@apexmonitor/browser-sdk</code>
+              snippet shown with it to your site. Page views appear here within a minute.
+            </p>
+            <Link href={ROUTES.dashboard.keys} className={BUTTON.primary + ' mt-2'}>
+              Create a browser key
+            </Link>
+          </section>
+        ) : (
+          // A key exists, so setup is done: the site just sent nothing in this timeframe.
+          <section
+            aria-labelledby="rum-quiet-heading"
+            className="rounded-xl border border-outline-variant bg-surface-container-low p-5 space-y-2"
+          >
+            <h2 id="rum-quiet-heading" className="text-sm font-semibold text-on-surface">
+              No page views in the last {timeframe}
+            </h2>
+            <p className="text-sm text-secondary">
+              {lastRumUse
+                ? `A browser key last sent data ${formatDateTime(lastRumUse)}. Pick a longer timeframe above, or check that the snippet is still on your site.`
+                : 'This project has a browser key that has never sent data. Check that the snippet is on your site and its origin is allowed.'}
+            </p>
+            <Link href={ROUTES.dashboard.keys} className={BUTTON.secondary + ' mt-2'}>
+              View browser keys
+            </Link>
+          </section>
+        )
       ) : null}
 
       <GlobalPulseCards

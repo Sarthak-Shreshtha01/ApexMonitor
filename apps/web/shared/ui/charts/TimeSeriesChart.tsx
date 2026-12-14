@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useId, useState } from 'react';
+import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { axisLabelIndexes } from '@/shared/format/metrics';
 import { formatCompact, niceTicks } from './scale';
 
@@ -54,6 +54,16 @@ export function TimeSeriesChart({
 }: Props) {
   const gradientId = useId().replace(/:/g, '');
   const [hovered, setHovered] = useState<number | null>(null);
+  // As many x labels as fit the chart's width (about 110px each), so they never overlap.
+  const axisRef = useRef<HTMLDivElement>(null);
+  const [axisWidth, setAxisWidth] = useState(0);
+  useEffect(() => {
+    const el = axisRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setAxisWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const totals = data.map((p) =>
     kind === 'bar' ? series.reduce((sum, s) => sum + (p.values[s.key] ?? 0), 0) : Math.max(0, ...series.map((s) => p.values[s.key] ?? 0)),
@@ -212,12 +222,11 @@ export function TimeSeriesChart({
             </div>
 
             {/* x-axis: labels spread over the whole series */}
-            <div className="relative h-5 mt-2 text-[11px] text-muted tabular-nums" aria-hidden="true">
-              {axisLabelIndexes(n, Math.min(6, n)).map((i, k, all) => (
+            <div ref={axisRef} className="relative h-5 mt-2 text-[11px] text-muted tabular-nums" aria-hidden="true">
+              {axisLabelIndexes(n, Math.min(axisWidth > 0 ? Math.max(2, Math.floor(axisWidth / 110)) : 4, 6, n)).map((i, k, all) => (
                 <span
                   key={i}
-                  // Phones show first, middle and last only, so labels never overlap.
-                  className={`absolute whitespace-nowrap ${k === 0 || k === all.length - 1 || k === Math.floor((all.length - 1) / 2) ? '' : 'hidden sm:block'}`}
+                  className="absolute whitespace-nowrap"
                   style={
                     k === 0 && all.length > 1
                       ? { left: 0 }

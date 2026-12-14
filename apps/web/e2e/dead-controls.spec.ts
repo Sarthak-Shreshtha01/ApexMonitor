@@ -92,7 +92,7 @@ test.describe('dashboard', () => {
     await expect(page).toHaveURL(/\/insights$/);
     await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible();
     await expect(page.getByText(/coming soon/i)).toHaveCount(0);
-    await expect(page.getByText('No anomalies detected in this project yet.')).toBeVisible();
+    await expect(page.getByText('No slowdowns detected yet.')).toBeVisible();
 
     await page.route(new RegExp(`${API_URL}/api/v1/insights\\?`), (route) =>
       route.fulfill({
@@ -124,4 +124,12 @@ test.describe('dashboard', () => {
     await expect(row).toContainText('180ms');
     await expect(row.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', '/logs?search=%2Fcheckout');
   });
+});
+
+test('an unknown address shows the 404 page to a signed-out visitor, not a sign-in prompt', async ({ page }) => {
+  await page.goto('/no-such-page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  await expect(page).toHaveURL(/\/no-such-page$/);
+  await page.getByRole('link', { name: 'Home page' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

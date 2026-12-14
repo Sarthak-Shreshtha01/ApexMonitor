@@ -10,6 +10,31 @@ export function isPublicPath(pathname: string): boolean {
   return (PUBLIC_PATHS as readonly string[]).includes(pathname);
 }
 
+/** First path segment of every signed-in page (the `(dashboard)` route group). */
+const DASHBOARD_SEGMENTS = [
+  'overview',
+  'live-traffic',
+  'logs',
+  'analytics',
+  'requests',
+  'traces',
+  'keys',
+  'alerts',
+  'insights',
+  'billing',
+  'settings',
+  'invite',
+];
+
+/**
+ * Pages that need a session. Anything else that isn't public is an unknown address: it gets the
+ * 404 page, not a sign-in prompt (a mistyped link shouldn't ask a visitor to sign in).
+ */
+export function isProtectedPath(pathname: string): boolean {
+  if (isPublicPath(pathname)) return false;
+  return DASHBOARD_SEGMENTS.includes(pathname.split('/')[1] ?? '');
+}
+
 /**
  * Returns `raw` only if it is a same-origin dashboard path, otherwise the overview.
  * Rejects absolute URLs, protocol-relative `//host` and `/\host` (open redirects) and
@@ -49,6 +74,6 @@ export function proxyRedirectFor(input: {
   hasRefreshCookie: boolean;
   cookieCheckEnabled: boolean;
 }): string | null {
-  if (!input.cookieCheckEnabled || input.hasRefreshCookie || isPublicPath(input.pathname)) return null;
+  if (!input.cookieCheckEnabled || input.hasRefreshCookie || !isProtectedPath(input.pathname)) return null;
   return loginUrlFor(input.pathname, input.search);
 }

@@ -4,7 +4,7 @@ import { ReactNode, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { refreshAccessToken } from '@/shared/api/apiClient';
-import { isPublicPath, loginUrlFor } from '@/shared/routes/session-gate';
+import { isProtectedPath, loginUrlFor } from '@/shared/routes/session-gate';
 
 /**
  * Protects dashboard pages. Tokens are kept in memory only, so after a page load the
@@ -15,7 +15,7 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const status = useAuthStore((state) => state.status);
-  const isPublic = isPublicPath(pathname);
+  const isPublic = !isProtectedPath(pathname);
 
   useEffect(() => {
     if (isPublic || status !== 'unknown') return;

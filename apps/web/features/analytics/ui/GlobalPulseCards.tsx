@@ -18,7 +18,7 @@ export function GlobalPulseCards({
       <StatCard label="Page views" value={compact(pageViews)} />
       <StatCard label="Sessions" value={compact(uniqueSessions)} />
       <StatCard label="Unique visitors" value={compact(uniqueVisitors)} />
-      <StatCard label="Pages per Session" value={pagesPerSession} />
+      <StatCard label="Pages per session" value={pagesPerSession} />
     </div>
   );
 }

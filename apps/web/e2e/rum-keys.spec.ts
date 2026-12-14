@@ -28,6 +28,12 @@ test('create a browser key, send a page view with it, see it counted, revoke it'
   await expect(created.locator('pre')).toContainText(key);
   await expect(rum.getByRole('row', { name: /Storefront/ })).toContainText(ORIGIN);
 
+  // With a key but no page views yet, the page no longer asks to create a key.
+  await page.goto('/analytics');
+  const quiet = page.getByRole('region', { name: /No page views in the last/ });
+  await expect(quiet).toContainText('never sent data');
+  await expect(page.getByRole('region', { name: 'Set up web analytics' })).toHaveCount(0);
+
   const send = () =>
     page.request.post(`${API_URL}/api/v1/rum`, {
       headers: { 'x-rum-key': key, origin: ORIGIN },

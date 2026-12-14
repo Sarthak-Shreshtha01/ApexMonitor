@@ -33,14 +33,11 @@ export function InsightsExplorer() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Insights"
-        description="Latency anomalies found automatically. Every minute, each endpoint's p99 is compared with its own 30-minute baseline; a jump well outside that baseline and above a noise floor is recorded here (at most once per endpoint every 5 minutes)."
-      />
+      <PageHeader title="Insights" description="Endpoints that suddenly got much slower than usual, found automatically." />
 
       <section
         aria-labelledby="insights-heading"
-        className="min-w-0 max-w-full rounded-lg border border-outline-variant bg-surface-container-low"
+        className="min-w-0 max-w-full overflow-hidden rounded-xl border border-outline-variant bg-surface"
       >
         <h2 id="insights-heading" className="sr-only">
           Detected anomalies
@@ -52,15 +49,25 @@ export function InsightsExplorer() {
         ) : null}
         {/* relative: the sr-only header label is absolutely positioned and widened the page. */}
         <div className="relative overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="text-xs text-secondary">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-container text-xs font-medium text-secondary">
               <tr>
-                <th className="p-3">Detected</th>
-                <th className="p-3">Endpoint</th>
-                <th className="p-3 text-right">p99</th>
-                <th className="p-3 text-right">Baseline p99</th>
-                <th className="p-3 text-right">Change</th>
-                <th className="p-3">
+                <th scope="col" className="px-4 sm:px-5 py-3">
+                  Detected
+                </th>
+                <th scope="col" className="px-4 sm:px-5 py-3">
+                  Endpoint
+                </th>
+                <th scope="col" className="px-4 sm:px-5 py-3 text-right">
+                  p99
+                </th>
+                <th scope="col" className="hidden md:table-cell px-4 sm:px-5 py-3 text-right">
+                  Usual p99
+                </th>
+                <th scope="col" className="hidden sm:table-cell px-4 sm:px-5 py-3 text-right">
+                  Change
+                </th>
+                <th scope="col" className="px-4 sm:px-5 py-3">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -69,18 +76,24 @@ export function InsightsExplorer() {
               {insights.map((insight) => {
                 const meta = insight.metadata as { method?: string; currentP99?: number; baselineP99?: number };
                 return (
-                  <tr key={insight.id} className="border-t border-outline-variant">
-                    <td className="p-3 text-secondary whitespace-nowrap">{when(insight.createdAt)}</td>
-                    <td className="p-3 font-mono text-on-surface break-all">
-                      {meta.method ? <span className="mr-2 text-secondary">{meta.method}</span> : null}
+                  <tr key={insight.id} className="border-t border-outline-variant hover:bg-surface-container-low transition-colors">
+                    <td className="px-4 sm:px-5 py-3 text-xs text-secondary whitespace-nowrap">{when(insight.createdAt)}</td>
+                    <td className="px-4 sm:px-5 py-3 font-mono text-[13px] text-on-surface break-all">
+                      {meta.method ? <span className="mr-2 text-[11px] text-muted">{meta.method}</span> : null}
                       {insight.endpoint ?? '—'}
                     </td>
-                    <td className="p-3 text-right font-mono text-error">{ms(meta.currentP99)}</td>
-                    <td className="p-3 text-right font-mono text-secondary">{ms(meta.baselineP99)}</td>
-                    <td className="p-3 text-right font-mono text-on-surface">{change(insight)}</td>
-                    <td className="p-3 text-right">
+                    <td className="px-4 sm:px-5 py-3 text-right font-mono text-xs text-error whitespace-nowrap">{ms(meta.currentP99)}</td>
+                    <td className="hidden md:table-cell px-4 sm:px-5 py-3 text-right font-mono text-xs text-secondary whitespace-nowrap">
+                      {ms(meta.baselineP99)}
+                    </td>
+                    <td className="hidden sm:table-cell px-4 sm:px-5 py-3 text-right">
+                      <span className="inline-block rounded-md border border-error/30 bg-error/10 px-2 py-0.5 font-mono text-xs text-error">
+                        {change(insight)}
+                      </span>
+                    </td>
+                    <td className="px-4 sm:px-5 py-3 text-right whitespace-nowrap">
                       {insight.endpoint ? (
-                        <Link href={logsSearchUrl(insight.endpoint)} className="font-bold text-primary hover:underline">
+                        <Link href={logsSearchUrl(insight.endpoint)} className="text-xs font-semibold text-primary hover:underline">
                           View logs
                         </Link>
                       ) : null}
@@ -90,8 +103,8 @@ export function InsightsExplorer() {
               })}
               {!insightsQuery.isLoading && !insightsQuery.isError && insights.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-6 text-sm text-secondary">
-                    No anomalies detected in this project yet.
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-secondary">
+                    No slowdowns detected yet. They appear here, and on Live Traffic, as soon as one happens.
                   </td>
                 </tr>
               ) : null}
@@ -99,6 +112,10 @@ export function InsightsExplorer() {
           </table>
         </div>
       </section>
+      <p className="text-xs text-secondary max-w-3xl">
+        How it works: every minute each endpoint&apos;s p99 latency is compared with its own last 30 minutes. A jump far outside that range,
+        and above a small noise floor, is recorded here (at most once per endpoint every 5 minutes).
+      </p>
     </PageContainer>
   );
 }

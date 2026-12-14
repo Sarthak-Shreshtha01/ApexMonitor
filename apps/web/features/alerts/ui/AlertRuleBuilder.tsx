@@ -77,7 +77,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
             className={field}
             value={name}
             maxLength={100}
-            placeholder="Checkout errors"
+            placeholder="e.g. Checkout errors"
             onChange={(e) => setName(e.target.value)}
           />
         </div>
@@ -140,7 +140,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               id="alert-endpoint"
               className={`${field} font-mono`}
               value={endpointFilter}
-              placeholder="/orders/:id"
+              placeholder="e.g. /orders/:id"
               aria-describedby="alert-endpoint-help"
               onChange={(e) => setEndpointFilter(e.target.value)}
             />
