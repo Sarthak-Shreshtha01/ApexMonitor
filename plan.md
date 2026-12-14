@@ -122,7 +122,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] **DLQ tooling:** admin endpoint/CLI to inspect and replay DLQ messages; alert when DLQ depth > 0.
 - [ ] **Cardinality guards:** per-project caps on distinct endpoints/tags; overflow bucketed to `__other__`; improve endpoint normalisation (hex IDs, slugs, Mongo ObjectIds, base64 tokens).
 - [ ] **Rate limiting:** real sliding window (Redis sorted set or GCRA via Lua), limits per plan read from DB not hardcoded, return `X-RateLimit-*` headers. Pipeline the Redis live-counter updates (currently one round trip per log).
-- [ ] **Retention jobs:** per-plan retention enforced by TTL/partition drop; `projects.log_retention_days` actually used.
+- [ ] **Retention jobs:** per-plan retention enforced by TTL/partition drop; `projects.log_retention_days` actually used. _(Postgres summaries are now pruned by `RetentionWorker`; per-plan retention remains.)_
 - [ ] **Load test:** k6 scripts in `tests/load/`; publish results in `docs/operations/capacity.md`.
 
 **Exit criteria:** load test target from the launch gate passes; aggregate numbers match a brute-force recomputation from raw events within 1%.
@@ -136,7 +136,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [x] Email verification, forgot/reset password, change email (2026-12-12: single-use emailed links through the outbox, SMTP mailer, rate-limited auth endpoints).
 - [x] Invitations by email with expiring tokens (2026-12-13: 0018, `/projects/:id/invitations`, `/invitations/accept`).
 - [x] 2FA (TOTP) with recovery codes (2026-12-13: 0018, `/auth/2fa/*`, `/auth/login/2fa`).
-- [ ] Session list / sign out everywhere.
+- [x] Session list / sign out everywhere.
 - [ ] Refresh-token rotation with reuse detection, stored server-side (hashed).
 - [x] Move web auth to httpOnly cookies; stop persisting tokens in localStorage via redux-persist. (KI-17)
 - [ ] Audit log viewer + export (table already exists).

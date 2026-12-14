@@ -27,7 +27,8 @@ erDiagram
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone`, `email_verified_at`, `password_changed_at`, `totp_secret_enc`, `totp_enabled_at`, `totp_last_step` | v2 + v4 + v15 + v18. `email_verified_at` is cleared when the email changes; OAuth sign-ups start verified. Refresh tokens issued before `password_changed_at` are refused. Two-factor: the TOTP secret is AES-256-GCM encrypted with a key derived (HKDF) from `ARGON2_PEPPER`; `totp_last_step` is the last accepted 30-second step, so no code works twice |
+| `users` | `id` PK, `email` unique, `password_hash`, `name`, `company`, `job_title`, `timezone`, `email_verified_at`, `password_changed_at`, `totp_secret_enc`, `totp_enabled_at`, `totp_last_step` | v2 + v4 + v15 + v18. `email_verified_at` is cleared when the email changes; OAuth sign-ups start verified. Refresh tokens issued before `password_changed_at` are refused (and a reset ends every `user_sessions` row). Two-factor: the TOTP secret is AES-256-GCM encrypted with a key derived (HKDF) from `ARGON2_PEPPER`; `totp_last_step` is the last accepted 30-second step, so no code works twice |
+| `user_sessions` | `id` PK (`ses_` + 32 hex), `user_id` → users (cascade), `user_agent`, `created_at`, `last_used_at`, `expires_at`, `revoked_at` | v20. One row per sign-in on a device. Refresh tokens carry the id (`sid`) and refreshing needs a live row (not revoked, not expired); each refresh slides `expires_at` 30 days. Revoking sets `revoked_at` and `expires_at = NOW()`. User data, not project data: no `project_id`; a `user_isolation` policy limits scoped queries to `app_user_id()`. Deleted 30 days after ending (`RetentionWorker`) |
 | `mfa_recovery_codes` | `id`, `user_id` → users (CASCADE), `code_hash` (SHA-256 of the code without dash, lowercase), `used_at` | v18. 10 single-use codes per user, replaced as a set. User-level, not under row-level security |
 | `account_tokens` | `id`, `user_id` → users (CASCADE), `purpose` (`password_reset` / `email_verification`), `token_hash` (SHA-256, unique), `email` (where the link was sent), `expires_at`, `used_at` | v15. Single-use emailed links (reset 60 min, verification 24 h); a new link retires the user's open ones of that purpose; at most one a minute and five an hour per user and purpose. No `project_id`: user-level, not under row-level security |
 | `project_invitations` | `id`, `project_id` → projects (CASCADE), `email`, `role`, `token_hash` (SHA-256, unique), `invited_by`, `expires_at` (7 days), `accepted_at`, `accepted_by`, `revoked_at` | v18. One pending invitation per project and address (partial unique index on `lower(email)`). Under row-level security; accepting runs unscoped (the invitee isn't a member yet) |
@@ -74,7 +75,7 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | Collection | Model | Fields | Indexes / TTL |
 |---|---|---|---|
 | `api_logs` | `ApiLog` (`modules/logs/logs.schema.ts`) | reqId (unique), projectId, method, endpoint, statusCode, latencyMs, ip (hashed), userAgent, region (ISO country from GeoIP of the reported client IP, looked up before hashing; `XX` when unknown), timestamp, sdkVersion, tags | (projectId, timestamp), (projectId, endpoint, timestamp), (projectId, statusCode, timestamp), `logs_summary_covering` (projectId, timestamp, statusCode, method, latencyMs: the Logs page summary reads only this index); **TTL `LOG_RETENTION_DAYS` (90 days)** on timestamp |
-| `rum_raw_events` | `RumRawEvent` (`modules/rum/rum.schema.ts`) | eventId (unique), projectId, type, path, referrerSource, sessionHash, visitorHash, ttfb/fcp/lcpMs, browserName, osName, deviceType, countryCode, regionCode, timestamp, sdkVersion, ingestedAt | (projectId, timestamp), (projectId, path, timestamp); **TTL `RUM_RAW_EVENT_RETENTION_DAYS` (7 days)** on ingestedAt. Postgres aggregates (`hourly_metrics`, `hourly_rum_metrics`), insights and alert events are kept indefinitely |
+| `rum_raw_events` | `RumRawEvent` (`modules/rum/rum.schema.ts`) | eventId (unique), projectId, type, path, referrerSource, sessionHash, visitorHash, ttfb/fcp/lcpMs, browserName, osName, deviceType, countryCode, regionCode, timestamp, sdkVersion, ingestedAt | (projectId, timestamp), (projectId, path, timestamp); **TTL `RUM_RAW_EVENT_RETENTION_DAYS` (7 days)** on ingestedAt. Postgres aggregates, insights and alert events are pruned by `RetentionWorker` (see [Retention summary](#retention-summary)) |
 
 ## Redis keys
 
@@ -137,7 +138,13 @@ Neither message carries a schema version.
 |---|---|---|
 | Raw request logs | 90 days | Mongo TTL index (not per plan) |
 | Raw RUM events | 7 days | Mongo TTL index |
-| Hourly aggregates, insights, alert events, audit logs | forever | none |
+| Hourly aggregates (`hourly_metrics`, `hourly_rum_metrics`) | 400 days | `RetentionWorker`, hourly, by `hour_bucket` |
+| Insights | 90 days (as long as the logs they point at) | `RetentionWorker`, by `created_at` |
+| Alert events | 400 days | `RetentionWorker`, by `triggered_at` |
+| Ended sessions (`user_sessions`) | 30 days after expiry or sign-out | `RetentionWorker`, by `expires_at` |
+| Audit logs, invoices | kept | none (invoices are kept as tax law requires) |
+
+The day counts are constants in `shared/constants/retention.ts`. `RetentionWorker` (`workers/retention.worker.ts`) runs once an hour on one replica (Redis lock `retention:tick`) and deletes in batches of 5,000 using the time-only indexes from migration 0019.
 
 ## Row-level security (v13)
 

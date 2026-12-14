@@ -19,5 +19,8 @@ describe('two-factor sign-in and invitations', () => {
     expect(ENDPOINTS.auth.loginMfa).toBe('/api/v1/auth/login/2fa');
     expect(ENDPOINTS.projects.invitation('p1', 7)).toBe('/api/v1/projects/p1/invitations/7');
     expect(ENDPOINTS.invitations.accept).toBe('/api/v1/invitations/accept');
+    expect(ENDPOINTS.auth.sessions).toBe('/api/v1/auth/sessions');
+    expect(ENDPOINTS.auth.session('ses_1')).toBe('/api/v1/auth/sessions/ses_1');
+    expect(ENDPOINTS.auth.sessionsRevokeOthers).toBe('/api/v1/auth/sessions/revoke-others');
   });
 });

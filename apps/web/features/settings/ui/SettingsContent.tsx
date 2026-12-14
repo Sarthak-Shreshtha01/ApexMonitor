@@ -11,6 +11,7 @@ import { apiErrorMessage } from '@/shared/api/errors';
 import { ProjectNameForm } from './ProjectNameForm';
 import { EmailVerificationStatus } from './EmailVerificationStatus';
 import { TwoFactorSettings } from './TwoFactorSettings';
+import { SessionsSettings } from './SessionsSettings';
 import { PendingInvitations } from './PendingInvitations';
 import { PageContainer, PageHeader } from '@/shared/ui/Page';
 
@@ -226,6 +227,7 @@ export function SettingsContent({
               </section>
 
               <TwoFactorSettings />
+              <SessionsSettings />
             </div>
 
             {/* Right column: team and project */}

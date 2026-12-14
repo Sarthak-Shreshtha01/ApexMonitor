@@ -6,7 +6,7 @@ Priority-ordered: **top = do first**. Pick from the top of **Now**.
 - When new work is discovered, insert it at the right priority, not at the bottom.
 - `KI-n` = entry in [`docs/known-issues.md`](docs/known-issues.md). `Pn` = phase in [`plan.md`](plan.md).
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ---
 
@@ -34,11 +34,10 @@ _All done (see Done)._
 ## Backlog: product (P3–P7, see plan.md)
 
 - [ ] Organisations: `organizations` + `org_members`, projects and the subscription owned by an org instead of a user (P4a, P5; fixes KI-7). Touches row-level security, billing and every project listing: needs its own design pass
-- [ ] Session list and sign out everywhere (P4a)
 - [ ] PagerDuty / Discord / Teams alert channels and an HMAC-signed generic webhook (P4b; email and Slack done)
 - [ ] Fastify and Next route-handler adapters for the request monitor; switch the Overview first-request guide to the monitor snippets (P4d)
 - [ ] OTLP ingest + real distributed traces (P4c)
-- [ ] ClickHouse migration + mergeable percentiles + rollup tiers (P3); prune or partition Postgres aggregates, insights and alert events (KI-53)
+- [ ] ClickHouse migration + mergeable percentiles + rollup tiers (P3)
 - [ ] Error tracking, uptime checks, status pages, infra metrics (P4c). For uptime checks: schedule in Postgres with claimed turns, fair claiming so one tenant can't starve others, backpressure (course episodes 9–11)
 - [ ] OpenAPI spec + cursor pagination (P4e)
 - [ ] Usage metering, plans in DB, org subscriptions, entitlements and feature flags (P5; course episodes 16–19: entitlements as data with a cached client, kill-switch flags, usage counted once, quotas rebuildable from the source of truth)
@@ -50,6 +49,8 @@ _All done (see Done)._
 
 ## Done
 
+- [x] 2026-12-15: Signed-in sessions (P4a). Every sign-in records a session (`user_sessions`, migration 0020); refresh tokens exist only for a session and carry its id, and refreshing needs it to be live. Settings → "Where you're signed in" lists devices ("Chrome on macOS", last active) with Sign out per device and "Sign out everywhere else". Signing out (also the normal sign-out button and a password reset) ends the session server-side: its refresh token stops at once and its access tokens on the next request (Redis marker checked by `requireAuth`). The OAuth one-time code now stores only who signed in; the session starts at the exchange. Tokens from before this change are refused, so users sign in again once. Tests: unit (service, middleware, routes, device names), integration against the real stack (list, revoke one, revoke others, cross-user isolation, logout, reset ends sessions)
+- [x] 2026-12-15: Postgres summaries are pruned (KI-53). `RetentionWorker` runs hourly on one replica (Redis lock) and deletes, in batches of 5,000, hourly aggregates and alert events older than 400 days, insights older than 90 and ended sessions after 30; migration 0019 adds the time indexes it needs. Tests: unit (batching, lock, overlap) and integration against real Postgres
 - [x] 2026-12-14: UI polish, third pass. Request page leads with status, duration (marked slow) and time, has a copy button for the request ID and a link to other requests to the endpoint. Sign-up asks only for name, email and password (time zone taken from the browser; company and job title stay in Settings) and matches sign-in. Billing shows the PRO price and what it adds next to the upgrade button. One plan and role chip in the header ("Read-only" for developers); "Live traffic" and "Web analytics" in sentence case
 - [x] 2026-12-14: UI polish, second pass. An unknown address shows the 404 page (redesigned) instead of sending signed-out visitors to sign-in: the session gate now covers only dashboard routes, with a test that every `app/(dashboard)` folder is gated. Web Analytics no longer asks you to create a browser key when one exists; it says when a key last sent data. Chart time labels fit the chart's width (no overlap); the live request list keeps times on one line and says when it is showing older requests. Insights: plain-language description, table styled like the rest, phone layout
 - [x] 2026-12-13: UI polish pass. Sentence case across the dashboard; one clock format (Live Traffic and the status page matched the rest); public navbar links home, no longer marks "Features" active on every page, and adds Status; sign-in and sign-up have one heading and a home link. Logs: method and status filter at once, phone layout without sideways scrolling, "1 log" not "1 logs". Overview endpoints table fits phones; SDK panel goes full width when there are no countries; chart time labels no longer overlap on phones. Keys: "New key" button, ingest and browser key tables styled alike, count in the header instead of a stat card. Alerts: consistent headings, aligned state badges, a primary "Create rule" button. Settings: no hard-coded Owner badge, project settings next to the team. Web vitals values line up. Landing pricing shows Free and PRO (₹2,999 / 30 days, 10× ingest) instead of "free during beta"; Billing no longer promises longer retention for PRO. `dev:seed` confirms the demo accounts (the teammate step failed with 403) and revokes its older demo keys

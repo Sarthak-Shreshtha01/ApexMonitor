@@ -12,7 +12,8 @@ import { MfaChallenge, MfaService } from './mfa.service';
 /** How long the web app has to exchange an OAuth login code for tokens. */
 export const OAUTH_LOGIN_CODE_TTL_SECONDS = 60;
 
-type SessionTokens = { accessToken: string; refreshToken: string };
+/** Who a finished OAuth sign-in proved to be; the controller opens the session. */
+type SignedInUser = { user: { id: string; email: string } };
 type LoginResult = Awaited<ReturnType<UserService['login']>>;
 
 type OAuthMode = 'login' | 'register';
@@ -108,10 +109,6 @@ export class AuthService {
     return this.userService.issueSession(userId);
   }
 
-  async refreshSession(refreshToken: string) {
-    return this.userService.refreshSession(refreshToken);
-  }
-
   oauthProviders(): OAuthProvider[] {
     return configuredOAuthProviders(config);
   }
@@ -156,29 +153,30 @@ export class AuthService {
   }
 
   /**
-   * Stores freshly issued tokens under a random single-use code. The OAuth callback
-   * redirects the browser with this code instead of the tokens themselves, so tokens
-   * never appear in URLs, browser history, proxy logs or Referer headers.
+   * Stores who signed in under a random single-use code. The OAuth callback redirects the browser
+   * with this code, never with tokens, so tokens don't appear in URLs, history, proxy logs or
+   * Referer headers. The session (and its tokens) starts when the code is exchanged.
    */
-  async createOAuthLoginCode(tokens: SessionTokens & { user: { id: string } }): Promise<string> {
+  async createOAuthLoginCode(result: SignedInUser): Promise<string> {
     const code = crypto.randomBytes(32).toString('base64url');
     await getRedis().set(
       `oauth:login_code:${digestKey(code)}`,
-      JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, userId: tokens.user.id }),
+      JSON.stringify({ userId: result.user.id, email: result.user.email }),
       'EX',
       OAUTH_LOGIN_CODE_TTL_SECONDS,
     );
     return code;
   }
 
-  /** Returns the tokens for a login code exactly once (GETDEL), or throws INVALID_OAUTH_CODE. */
-  async exchangeOAuthLoginCode(code: string): Promise<SessionTokens | MfaChallenge> {
+  /** Returns who a login code is for, exactly once (GETDEL), or throws INVALID_OAUTH_CODE. */
+  async exchangeOAuthLoginCode(code: string): Promise<SignedInUser | MfaChallenge> {
     const stored = await getRedis().getdel(`oauth:login_code:${digestKey(code)}`);
     if (!stored) throw new Error('INVALID_OAUTH_CODE');
-    const { userId, ...tokens } = JSON.parse(stored) as SessionTokens & { userId?: string };
+    const { userId, email } = JSON.parse(stored) as { userId?: string; email?: string };
+    if (!userId || !email) throw new Error('INVALID_OAUTH_CODE');
     // The provider vouched for the email; the second factor is still ours to ask for.
-    if (userId && (await this.mfa.isEnabled(userId))) return this.mfa.challenge(userId);
-    return tokens;
+    if (await this.mfa.isEnabled(userId)) return this.mfa.challenge(userId);
+    return { user: { id: userId, email } };
   }
 
   async handleOAuthCallback(provider: OAuthProvider, code: string, state: string) {

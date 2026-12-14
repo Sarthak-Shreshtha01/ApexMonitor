@@ -3,6 +3,7 @@ import { UserService } from './user.service';
 import { AddMemberDto, RegisterDto, UpdateMemberRoleDto, UpdateProfileDto } from './dto/user.dto';
 import { auditLogService } from '@shared/services/audit-log.service';
 import { sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
+import { SessionService } from '@modules/auth/session.service';
 import { errorBody, successBody } from '@shared/http/api-contract';
 
 /**
@@ -27,12 +28,15 @@ function sendUserError(res: Response, error: unknown): boolean {
 
 export class UserController {
   private service = new UserService();
+  private sessions = new SessionService();
 
   public register = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = RegisterDto.parse(req.body);
-      const result = await this.service.register(data);
-      setSessionCookies(res, result.accessToken, result.refreshToken);
+      const registered = await this.service.register(data);
+      const session = await this.sessions.open(registered.user, req.get('user-agent'));
+      const result = { ...registered, accessToken: session.accessToken, token: session.accessToken };
+      setSessionCookies(res, session.accessToken, session.refreshToken);
       void auditLogService.recordSafe({
         actorUserId: result.user.id,
         action: 'user.registered',

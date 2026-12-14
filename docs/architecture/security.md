@@ -49,6 +49,7 @@
 ## Browser sessions
 
 - The web app keeps the access token (15 min) in memory only and never writes tokens to localStorage.
+- Every sign-in is a recorded session (`user_sessions`, `modules/auth/session.*`). A refresh token exists only for a session and carries its id (`sid`); refreshing needs the session to be live, and both tokens carry the id. Signing a session out (sign out, Settings → "Where you're signed in", "Sign out everywhere else", a password reset) revokes the row and sets a Redis marker for 16 minutes, so `requireAuth` refuses that session's access tokens at once instead of when they expire. If Redis is down the marker check lets signed, unexpired tokens through. Refresh tokens from before sessions existed carry no id and are refused: users sign in again once after the upgrade.
 - The refresh token reaches browsers only as the httpOnly `refresh_token` cookie: `Secure` by default in production, `SameSite=Lax`, path `/`, 30 days (`COOKIE_SECURE`, `COOKIE_SAMESITE`, `COOKIE_DOMAIN`).
 - CSRF: a refresh that relies on the cookie must send `X-Requested-With`. A custom header forces a CORS preflight, which only `CORS_ORIGINS` pass, so other sites can't make a browser renew a session. With `SameSite=Lax` the cookie isn't sent on cross-site POSTs anyway.
 
@@ -71,7 +72,7 @@ Any new outbound call to a user-supplied URL must use `sendWebhook` (or the same
 
 ## Account recovery
 
-Password reset and email verification use single-use links (`modules/auth/account.*`, migration 0015). The token is 32 random bytes; only its SHA-256 is stored, so a database reader can't use a pending link. Links expire (reset 60 min, verification 24 h), a new one retires the older ones, and using one is an `UPDATE … RETURNING`, so two concurrent uses can't both succeed. Forgot-password answers the same for unknown emails. A reset refuses every refresh token issued before it. Emails go through the outbox (`email.send`) and `shared/net/mailer.ts`; without SMTP in production they are not sent rather than logged (the log would then hold working reset links). Login, sign-up and the recovery endpoints are rate limited per email and per IP (`shared/middleware/auth-rate-limit.ts`); a Redis outage lets requests through rather than locking everyone out.
+Password reset and email verification use single-use links (`modules/auth/account.*`, migration 0015). The token is 32 random bytes; only its SHA-256 is stored, so a database reader can't use a pending link. Links expire (reset 60 min, verification 24 h), a new one retires the older ones, and using one is an `UPDATE … RETURNING`, so two concurrent uses can't both succeed. Forgot-password answers the same for unknown emails. A reset ends every session: their refresh and access tokens stop at once. Emails go through the outbox (`email.send`) and `shared/net/mailer.ts`; without SMTP in production they are not sent rather than logged (the log would then hold working reset links). Login, sign-up and the recovery endpoints are rate limited per email and per IP (`shared/middleware/auth-rate-limit.ts`); a Redis outage lets requests through rather than locking everyone out.
 
 ## Audit
 

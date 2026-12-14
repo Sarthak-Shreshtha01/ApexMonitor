@@ -51,7 +51,7 @@ const { AuthService } = await import('@modules/auth/auth.service');
 const { cacheValidatedKey, digestKey, evictRevokedKey, keyCacheNames } = await import('@modules/auth/key-cache');
 const { keyLookupHash } = await import('@modules/auth/key-material');
 const { UserService } = await import('@modules/users/user.service');
-const { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } = await import('@shared/auth/tokens');
+const { signAccessToken, verifyAccessToken } = await import('@shared/auth/tokens');
 
 const fastHash = (v: string) =>
   argon2.hash(v + config.ARGON2_PEPPER, { type: argon2.argon2id, memoryCost: 1024, timeCost: 2, parallelism: 1 });
@@ -264,36 +264,39 @@ describe('AuthService.validateRumWriteKey', () => {
 
 describe('AuthService OAuth login codes (KI-4)', () => {
   const service = new AuthService();
-  const pair = { accessToken: 'access-1', refreshToken: 'refresh-1' };
+  const signedIn = { user: { id: 'u', email: 'u@x.test' } };
 
-  it('stores the tokens under a hashed random code for 60 seconds', async () => {
-    const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } } as never);
+  it('stores who signed in (never tokens) under a hashed random code for 60 seconds', async () => {
+    const code = await service.createOAuthLoginCode({ ...signedIn, accessToken: 'access-1' } as never);
     expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const name = `oauth:login_code:${digestKey(code)}`;
-    // The two tokens and whose they are (so the exchange can ask for a second factor), nothing else.
-    expect(JSON.parse(redis.store.get(name)!)).toEqual({ ...pair, userId: 'u' });
+    // Only whose sign-in it is; the session and its tokens start at the exchange.
+    expect(JSON.parse(redis.store.get(name)!)).toEqual({ userId: 'u', email: 'u@x.test' });
     expect(redis.ttl.get(name)).toBe(60);
     expect([...redis.store.keys()].some((k) => k.includes(code))).toBe(false);
   });
 
   it('a code can be exchanged exactly once', async () => {
-    const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } });
-    await expect(service.exchangeOAuthLoginCode(code)).resolves.toEqual(pair);
+    const code = await service.createOAuthLoginCode(signedIn);
+    await expect(service.exchangeOAuthLoginCode(code)).resolves.toEqual(signedIn);
     await expect(service.exchangeOAuthLoginCode(code)).rejects.toThrow('INVALID_OAUTH_CODE');
   });
 
   it('with two-factor on, the exchange gives a challenge instead of the tokens', async () => {
     const spy = vi.spyOn(MfaService.prototype, 'isEnabled').mockResolvedValue(true);
-    const code = await service.createOAuthLoginCode({ ...pair, user: { id: 'u' } });
+    const code = await service.createOAuthLoginCode(signedIn);
     const result = await service.exchangeOAuthLoginCode(code);
     expect(result).toEqual({ mfaRequired: true, mfaToken: expect.any(String) });
-    expect(JSON.stringify(result)).not.toContain('access-1');
+    expect(result).not.toHaveProperty('user');
     expect(spy).toHaveBeenCalledWith('u');
     spy.mockRestore();
   });
 
-  it('unknown codes are rejected', async () => {
+  it('unknown codes, and codes stored in the old token format, are rejected', async () => {
     await expect(service.exchangeOAuthLoginCode('z'.repeat(43))).rejects.toThrow('INVALID_OAUTH_CODE');
+    const old = 'o'.repeat(43);
+    redis.store.set(`oauth:login_code:${digestKey(old)}`, JSON.stringify({ accessToken: 'a', refreshToken: 'r', userId: 'u' }));
+    await expect(service.exchangeOAuthLoginCode(old)).rejects.toThrow('INVALID_OAUTH_CODE');
   });
 });
 
@@ -356,7 +359,8 @@ describe('AuthService OAuth', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('https://oauth2.googleapis.com/token');
     expect(String(fetchMock.mock.calls[0][1].body)).toContain('code=the-code');
     expect(verifyAccessToken(result.accessToken)).toEqual({ id: 'usr_g', email: 'g@example.test' });
-    expect(verifyRefreshToken(result.refreshToken).id).toBe('usr_g');
+    // No refresh token until a session is recorded (SessionService.open in the controller).
+    expect(result).not.toHaveProperty('refreshToken');
   });
 
   it('fails the Google flow when the provider exchange or profile fails', async () => {
@@ -426,17 +430,6 @@ describe('UserService', () => {
     userRepo.findByEmail.mockResolvedValue({ id: 'usr_1', email: 'a@b.co', name: 'A', password_hash: hash });
     await expect(service.login({ email: 'a@b.co', password: 'wrong' })).rejects.toThrow('INVALID_CREDENTIALS');
     await expect(service.login({ email: 'a@b.co', password: 'right-password' })).resolves.toMatchObject({ user: { id: 'usr_1' } });
-  });
-
-  it('refreshSession accepts refresh tokens only and checks the user still matches', async () => {
-    userRepo.findByEmail.mockResolvedValue({ id: 'usr_1', email: 'a@b.co', name: 'A' });
-    const refreshed = await service.refreshSession(signRefreshToken({ id: 'usr_1', email: 'a@b.co' }));
-    expect(verifyAccessToken(refreshed.accessToken).id).toBe('usr_1');
-    await expect(service.refreshSession(signAccessToken({ id: 'usr_1', email: 'a@b.co' }))).rejects.toThrow('INVALID_REFRESH_TOKEN');
-    await expect(service.refreshSession('garbage')).rejects.toThrow('INVALID_REFRESH_TOKEN');
-    await expect(service.refreshSession(signRefreshToken({ id: 'usr_other', email: 'a@b.co' }))).rejects.toThrow('INVALID_REFRESH_TOKEN');
-    userRepo.findByEmail.mockResolvedValue(undefined);
-    await expect(service.refreshSession(signRefreshToken({ id: 'usr_1', email: 'a@b.co' }))).rejects.toThrow('INVALID_REFRESH_TOKEN');
   });
 
   it('profile read/update', async () => {

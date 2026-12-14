@@ -6,7 +6,7 @@
 
 1. `config/config.ts` loads `<repo-root>/.env` if present (not in tests) and validates the environment with Zod. The process exits on invalid or missing values.
 2. Connects MongoDB, PostgreSQL, Redis, RabbitMQ in parallel. RabbitMQ connect also asserts the exchange/queue topology (`infrastructure/rabbitmq.ts`).
-3. Starts consumers: `RawLogWorker`, `AggregationWorker`, `AnomalyWorker`, `RumWorker`; starts `AlertWorker` interval loop (not awaited).
+3. Starts consumers: `RawLogWorker`, `AggregationWorker`, `AnomalyWorker`, `RumWorker`; starts the `AlertWorker` and `RetentionWorker` interval loops (not awaited).
 4. Builds the Express app (`createApp()` in `app.ts`), wraps it in `http.createServer`, attaches `WebSocketService`.
 5. Listens on `PORT` (default 3000). SIGTERM closes the HTTP server only.
 
@@ -90,6 +90,7 @@ Publishing (`publish()`) uses a separate confirm channel and resolves only when 
 | `AggregationWorker` | `aggregation_queue` | 100 | Groups by project/endpoint/method/hour, computes stats, upserts `hourly_metrics`, emits `aggregation.completed` |
 | `AnomalyWorker` | `anomaly_queue` | 50 | Counts each request into a per-minute latency histogram for its method + endpoint (by the request's timestamp, so batching doesn't matter). For recent minutes: p99 vs the p99s of up to 30 earlier minutes (≥5 minutes with ≥3 requests each); a spike (z > 3, ≥1.5× and ≥50 ms above normal) → `insights` row + `anomaly.detected`, then a 5-minute cooldown per endpoint. Tuning: `ANOMALY` in `shared/utils/anomaly.utils.ts` |
 | `RumWorker` | `rum_queue` | 150 | Writes `rum_raw_events` (Mongo, 7-day TTL), aggregates into `hourly_rum_metrics`, HyperLogLog for uniques |
+| `RetentionWorker` | n/a (interval 1 h) | n/a | One replica per hour (Redis lock `retention:tick`); deletes `hourly_metrics`/`hourly_rum_metrics` and `alert_events` older than 400 days, `insights` older than 90 and ended `user_sessions` after 30, in batches of 5,000 ([data-model.md](data-model.md#retention-summary)) |
 | `AlertWorker` | n/a (interval 60 s) | n/a | One replica per minute (Redis lock `alerts:evaluation-pass`); evaluates active `alert_rules` over raw logs; a transition records the event and queues its notifications in `outbox` in the same statement |
 | `OutboxRelay` | n/a (poll 2 s, woken after a transition) | 50 per claim | Every replica. Claims due `outbox` rows (`FOR UPDATE SKIP LOCKED`, 60 s lease), delivers them (`alert.realtime` → `alert.triggered` event, `alert.webhook` and `alert.slack` → `sendWebhook`, `alert.email` and `email.send` → mailer), retries failures with backoff, deletes delivered rows after 7 days. See [Transactional outbox](#transactional-outbox) |
 

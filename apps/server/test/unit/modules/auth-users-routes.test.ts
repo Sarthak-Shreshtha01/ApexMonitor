@@ -76,6 +76,23 @@ vi.mock('@modules/keys/keys.service', () => ({
   },
 }));
 
+const sessionSvc = {
+  open: vi.fn(async () => ({ sessionId: 'ses_1', accessToken: 'acc', refreshToken: 'ref' })),
+  refresh: vi.fn(),
+  endByRefreshToken: vi.fn(async () => undefined),
+  list: vi.fn(async () => []),
+  revoke: vi.fn(async () => undefined),
+  revokeOthers: vi.fn(async () => 0),
+};
+vi.mock('@modules/auth/session.service', () => ({
+  SessionService: class {
+    static isRevoked = vi.fn(async () => false);
+    constructor() {
+      return sessionSvc;
+    }
+  },
+}));
+
 const { authRouter } = await import('@modules/auth/auth.router');
 const { userRouter } = await import('@modules/users/user.router');
 const { projectsRouter } = await import('@modules/projects/projects.router');
@@ -97,6 +114,55 @@ beforeEach(() => {
 });
 
 describe('auth routes', () => {
+  it('session routes: list, end one, end all others; ids are validated; logout ends the session', async () => {
+    const SID = 'ses_' + 'a'.repeat(32);
+    const withSession = { authorization: `Bearer ${signAccessToken({ id: 'usr_1', email: 'u@x.test', sessionId: SID })}` };
+    sessionSvc.list.mockResolvedValueOnce([{ id: SID, device: 'Chrome on macOS', current: true }] as never);
+    const list = await request(await app)
+      .get('/auth/sessions')
+      .set(withSession);
+    expect(list.body.data.sessions[0].current).toBe(true);
+    expect(sessionSvc.list).toHaveBeenLastCalledWith('usr_1', SID);
+
+    sessionSvc.revokeOthers.mockResolvedValueOnce(3);
+    const others = await request(await app)
+      .post('/auth/sessions/revoke-others')
+      .set(withSession);
+    expect([others.status, others.body.data]).toEqual([200, { ended: 3 }]);
+    expect(sessionSvc.revokeOthers).toHaveBeenLastCalledWith('usr_1', SID);
+    expect(sessionSvc.revoke).not.toHaveBeenCalled(); // not swallowed by /sessions/:sessionId
+
+    expect(
+      (
+        await request(await app)
+          .delete(`/auth/sessions/${SID}`)
+          .set(withSession)
+      ).status,
+    ).toBe(204);
+    expect(sessionSvc.revoke).toHaveBeenLastCalledWith('usr_1', SID);
+    sessionSvc.revoke.mockRejectedValueOnce(new Error('SESSION_NOT_FOUND'));
+    expect(
+      (
+        await request(await app)
+          .delete(`/auth/sessions/${SID}`)
+          .set(withSession)
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await request(await app)
+          .delete('/auth/sessions/nope')
+          .set(withSession)
+      ).status,
+    ).toBe(400);
+    expect((await request(await app).get('/auth/sessions')).status).toBe(401);
+
+    await request(await app)
+      .post('/auth/logout')
+      .set('cookie', 'refresh_token=the-cookie');
+    expect(sessionSvc.endByRefreshToken).toHaveBeenLastCalledWith('the-cookie');
+  });
+
   it('POST /auth/login sets the refresh cookie + X-Access-Token and returns the envelope', async () => {
     authSvc.login.mockResolvedValueOnce(tokens);
     const res = await request(await app)
@@ -119,14 +185,14 @@ describe('auth routes', () => {
   });
 
   it('POST /auth/refresh uses only the cookie; 401 when missing/invalid', async () => {
-    authSvc.refreshSession.mockResolvedValue(tokens);
+    sessionSvc.refresh.mockResolvedValue(tokens);
     const csrf = { 'x-requested-with': 'XMLHttpRequest' };
     await request(await app)
       .post('/auth/refresh')
       .set('cookie', 'refresh_token=from-cookie')
       .set(csrf)
       .send({ refreshToken: 'from-body' });
-    expect(authSvc.refreshSession).toHaveBeenLastCalledWith('from-cookie');
+    expect(sessionSvc.refresh).toHaveBeenLastCalledWith('from-cookie');
     expect(
       (
         await request(await app)
@@ -135,7 +201,7 @@ describe('auth routes', () => {
           .send({})
       ).status,
     ).toBe(401);
-    authSvc.refreshSession.mockRejectedValueOnce(new Error('INVALID_REFRESH_TOKEN'));
+    sessionSvc.refresh.mockRejectedValueOnce(new Error('INVALID_REFRESH_TOKEN'));
     expect(
       (
         await request(await app)
@@ -149,8 +215,8 @@ describe('auth routes', () => {
 
   it('refresh tokens never appear in response bodies and are not accepted from the body (KI-42)', async () => {
     authSvc.login.mockResolvedValueOnce(tokens);
-    authSvc.refreshSession.mockResolvedValueOnce(tokens);
-    authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ accessToken: 'acc', refreshToken: 'ref' });
+    sessionSvc.refresh.mockResolvedValueOnce(tokens);
+    authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ user: { id: 'usr_1', email: 'u@x.test' } });
     userSvc.register.mockResolvedValueOnce(tokens).mockResolvedValueOnce(tokens);
     authSvc.login.mockResolvedValueOnce(tokens);
     const csrf = { 'x-requested-with': 'XMLHttpRequest' };
@@ -183,23 +249,23 @@ describe('auth routes', () => {
       expect(res.headers['set-cookie'][0]).toContain('refresh_token=ref');
     }
 
-    authSvc.refreshSession.mockClear();
+    sessionSvc.refresh.mockClear();
     const bodyOnly = await request(await app)
       .post('/auth/refresh')
       .set(csrf)
       .send({ refreshToken: 'from-body' });
     expect(bodyOnly.status).toBe(401);
-    expect(authSvc.refreshSession).not.toHaveBeenCalled();
+    expect(sessionSvc.refresh).not.toHaveBeenCalled();
   });
 
   it('refreshing with only the cookie requires x-requested-with, so other sites cannot trigger it (KI-17)', async () => {
-    authSvc.refreshSession.mockClear();
+    sessionSvc.refresh.mockClear();
     const res = await request(await app)
       .post('/auth/refresh')
       .set('cookie', 'refresh_token=from-cookie')
       .send({});
     expect(res.status).toBe(403);
-    expect(authSvc.refreshSession).not.toHaveBeenCalled();
+    expect(sessionSvc.refresh).not.toHaveBeenCalled();
   });
 
   it('the refresh cookie is httpOnly, SameSite=Lax, path /, 30 days (KI-17)', async () => {
@@ -255,7 +321,7 @@ describe('auth routes', () => {
   });
 
   it('POST /auth/oauth/exchange swaps a valid code for tokens and sets the refresh cookie', async () => {
-    authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ accessToken: 'acc', refreshToken: 'ref' });
+    authSvc.exchangeOAuthLoginCode.mockResolvedValueOnce({ user: { id: 'usr_1', email: 'u@x.test' } });
     const res = await request(await app)
       .post('/auth/oauth/exchange')
       .send({ code: 'x'.repeat(43) });

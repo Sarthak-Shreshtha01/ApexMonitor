@@ -14,6 +14,7 @@ const { MfaService, MFA_CHALLENGE_ATTEMPTS, hashRecoveryCode } = await import('@
 const { MfaController } = await import('@modules/auth/mfa.controller');
 const { AuthController } = await import('@modules/auth/auth.controller');
 const { AuthService } = await import('@modules/auth/auth.service');
+const { SessionService } = await import('@modules/auth/session.service');
 const { InvitationService, invitationMail, MAX_OPEN_INVITATIONS } = await import('@modules/invitations/invitation.service');
 const { InvitationController } = await import('@modules/invitations/invitation.controller');
 const { asyncHandler } = await import('@shared/middleware/async-handler');
@@ -216,10 +217,13 @@ describe('MFA and login HTTP handlers', () => {
     complete.mockRejectedValueOnce(new Error('boom'));
     complete.mockResolvedValueOnce({
       user: { id: USER, email: 'a@b.co', name: 'Ada' },
-      accessToken: 'acc',
-      refreshToken: 'ref',
-      token: 'acc',
+      accessToken: 'unused',
+      token: 'unused',
     });
+    // The session is recorded only after the second factor; its tokens are what the client gets.
+    const open = vi
+      .spyOn(SessionService.prototype, 'open')
+      .mockResolvedValue({ sessionId: 'ses_1', accessToken: 'acc', refreshToken: 'ref' });
     const body = { mfaToken: 't'.repeat(43), code: '123456' };
     expect((await request(app).post('/login/2fa').send(body)).body.error).toBe('MFA_EXPIRED');
     expect((await request(app).post('/login/2fa').send(body)).body.error).toBe('INVALID_MFA_CODE');
@@ -228,6 +232,8 @@ describe('MFA and login HTTP handlers', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.data).toEqual({ user: { id: USER, email: 'a@b.co', name: 'Ada' }, accessToken: 'acc' });
     expect(ok.headers['set-cookie'][0]).toContain('refresh_token=ref');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith({ id: USER, email: 'a@b.co', name: 'Ada' }, undefined);
     expect((await request(app).post('/login/2fa').send({ code: '1' })).status).toBe(400);
   });
 

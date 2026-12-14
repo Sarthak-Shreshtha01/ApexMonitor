@@ -83,14 +83,17 @@ Each operation has one canonical route (ADR-0007). The old paths below still wor
 | POST | `/login` | none | `{email, password}` | Returns `{accessToken, user}`; the refresh token is only set as the httpOnly `refresh_token` cookie. With two-factor on, a correct password returns `200 {mfaRequired: true, mfaToken}` instead, with no cookie: finish with `/login/2fa` |
 | POST | `/login/2fa` | none | `{mfaToken, code}` | Second step: `code` is a 6-digit authenticator code (each accepted once) or a recovery code (`xxxxx-xxxxx`, single use). Success is the same as `/login`. `401 INVALID_MFA_CODE` wrong code; `401 MFA_EXPIRED` once the challenge is used, 5 minutes old, or after 5 wrong codes (enter the password again). Rate limited |
 | POST | `/refresh` | cookie | none | Returns `{accessToken}` and rotates the cookie. Reads the `refresh_token` cookie only (a body token is ignored); requires the `X-Requested-With` header (`403` otherwise) |
-| POST | `/logout` | none | n/a | Clears cookie |
+| POST | `/logout` | none | n/a | Ends the session of the `refresh_token` cookie (if valid) and clears the cookie |
+| GET | `/sessions` | JWT | n/a | `{sessions: [{id, device, createdAt, lastUsedAt, current}]}`: where you are signed in, most recently used first. `device` is "Chrome on macOS" style; `current` is the session of this access token |
+| POST | `/sessions/revoke-others` | JWT | n/a | Signs out every session except this one: `{ended}`. Their refresh tokens stop at once and their access tokens on the next request |
+| DELETE | `/sessions/:sessionId` | JWT | n/a | Signs that session out (`204`). `404 NOT_FOUND` if it is not yours or already ended |
 | GET | `/oauth/providers` | none | | `{providers: ('google'\|'github')[]}`: providers with client id, secret and redirect URI configured. The dashboard shows sign-in buttons only for these |
 | GET | `/oauth/:provider/start` | none | `?mode=login\|register` | `provider` = `google` \| `github`; 302 to provider |
 | GET | `/oauth/:provider/callback` | none | provider params | 302 to `${FRONTEND_URL}/oauth/callback?code&provider`; `code` is single-use and valid for 60 s |
 | POST | `/oauth/exchange` | none | `{code}` | Swaps the callback `code` for `{accessToken}` and sets the `refresh_token` cookie. With two-factor on: `{mfaRequired: true, mfaToken}` and no cookie, finished with `/login/2fa`. 400 malformed, 401 unknown/expired/used |
 | POST | `/password/forgot` | none | `{email}` | `202` whether or not the email has an account (no account discovery). Queues a reset email (link to `${FRONTEND_URL}/reset-password?token=…`, single use, 60 min) unless one was sent in the last minute |
 | POST | `/password/reset/check` | none | `{token}` | `{valid}`: whether the link can still be used |
-| POST | `/password/reset` | none | `{token, password(8–100)}` | Sets the password, retires the user's other reset links, refuses refresh tokens issued before now (every session signs out; access tokens expire within 15 min) and clears this browser's cookie. Verifies the email the link went to. `400 INVALID_TOKEN` if invalid, expired or used |
+| POST | `/password/reset` | none | `{token, password(8–100)}` | Sets the password, retires the user's other reset links, ends every session (their refresh and access tokens stop at once) and clears this browser's cookie. Verifies the email the link went to. `400 INVALID_TOKEN` if invalid, expired or used |
 | POST | `/email/verify` | none | `{token}` | Confirms the address the link was sent to; `400 INVALID_TOKEN` if invalid, expired, used, or the account's email changed since |
 | POST | `/email/verification` | JWT | none | `202 {alreadyVerified, sent}`: emails a new confirmation link to the current address. `sent: false` when verified or a link went out in the last minute |
 | GET | `/2fa` | JWT | | `{enabled, recoveryCodesLeft}` |

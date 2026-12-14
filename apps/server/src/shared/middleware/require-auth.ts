@@ -3,12 +3,13 @@ import { verifyAccessToken } from '@shared/auth/tokens';
 import { errorBody } from '@shared/http/api-contract';
 import { isRowLevelSecurityActive, runInTenantScope } from '@shared/tenancy/tenant-scope';
 import { getPg } from '@infrastructure/db/postgres';
+import { SessionService } from '@modules/auth/session.service';
 
 // Extend Express Request type
 declare global {
   namespace Express {
     interface Request {
-      user?: { id: string; email: string };
+      user?: { id: string; email: string; sessionId?: string };
     }
   }
 }
@@ -36,6 +37,18 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     req.user = verifyAccessToken(token);
   } catch {
     return res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid or expired token'));
+  }
+
+  // A signed-out session's access tokens stop at once, not when they expire (up to 15 min later).
+  if (req.user.sessionId) {
+    try {
+      if (await SessionService.isRevoked(req.user.sessionId)) {
+        return res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'This session has been signed out'));
+      }
+    } catch (error) {
+      // Redis down: the token is still signed and unexpired, so let it through rather than lock everyone out.
+      console.error('[require-auth] session revocation check failed:', (error as Error).message);
+    }
   }
 
   if (!isRowLevelSecurityActive()) return next();

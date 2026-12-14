@@ -111,13 +111,13 @@ describe('authentication (real stack)', () => {
 
   it('OAuth login codes: exchanged once for working tokens, then refused (KI-4)', async () => {
     const { AuthService } = await import('@modules/auth/auth.service');
-    const fresh = await api('POST', '/api/v1/auth/login', { body: { email: t.email, password: t.password } });
-    const issued = { accessToken: fresh.body.data.accessToken, refreshToken: refreshCookieValue(fresh.headers) };
-    const code = await new AuthService().createOAuthLoginCode({ ...issued, user: fresh.body.data.user });
+    const signedIn = { user: { id: t.userId, email: t.email } };
+    const code = await new AuthService().createOAuthLoginCode(signedIn);
 
+    // The exchange starts a recorded session: its own tokens, its own row.
     const first = await api('POST', '/api/v1/auth/oauth/exchange', { body: { code } });
     expect(first.status).toBe(200);
-    expect(first.body.data).toEqual({ accessToken: issued.accessToken });
+    expect(Object.keys(first.body.data)).toEqual(['accessToken']);
     expect(first.headers.get('set-cookie')).toContain('refresh_token=');
     expect((await api('GET', '/api/v1/users/me', { token: first.body.data.accessToken })).status).toBe(200);
 
@@ -127,13 +127,70 @@ describe('authentication (real stack)', () => {
     // With two-factor on, the provider's word is not enough: a challenge, no tokens, no cookie.
     await pgQuery(`UPDATE users SET totp_enabled_at = NOW() WHERE id = $1`, [t.userId]);
     try {
-      const gated = await new AuthService().createOAuthLoginCode({ ...issued, user: fresh.body.data.user });
+      const gated = await new AuthService().createOAuthLoginCode(signedIn);
       const res = await api('POST', '/api/v1/auth/oauth/exchange', { body: { code: gated } });
       expect(res.body.data).toEqual({ mfaRequired: true, mfaToken: expect.any(String) });
       expect(res.headers.get('set-cookie')).toBeNull();
     } finally {
       await pgQuery(`UPDATE users SET totp_enabled_at = NULL WHERE id = $1`, [t.userId]);
     }
+  });
+
+  it('sessions: each sign-in is listed; signing one out or all others stops their tokens at once (P4a)', async () => {
+    const csrf = { 'x-requested-with': 'XMLHttpRequest' };
+    const signIn = async (ua: string) => {
+      const res = await api('POST', '/api/v1/auth/login', {
+        body: { email: t.email, password: t.password },
+        headers: { 'user-agent': ua },
+      });
+      expect(res.status).toBe(200);
+      return { access: res.body.data.accessToken as string, refresh: refreshCookieValue(res.headers) };
+    };
+    const refresh = (token: string) => api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${token}`, ...csrf } });
+    const laptop = await signIn(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    );
+    const phone = await signIn(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    );
+    const tablet = await signIn('Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0');
+
+    const listed = await api('GET', '/api/v1/auth/sessions', { token: laptop.access });
+    expect(listed.status).toBe(200);
+    const mine = listed.body.data.sessions as { id: string; device: string; current: boolean }[];
+    const current = mine.find((x) => x.current)!;
+    expect(current.device).toBe('Chrome on macOS');
+    expect(mine.map((x) => x.device)).toEqual(expect.arrayContaining(['Safari on iOS', 'Firefox on Linux']));
+
+    // Sign the phone out: its refresh token and its live access token both stop.
+    const phoneId = mine.find((x) => x.device === 'Safari on iOS')!.id;
+    expect((await api('DELETE', `/api/v1/auth/sessions/${phoneId}`, { token: laptop.access })).status).toBe(204);
+    expect((await refresh(phone.refresh)).status).toBe(401);
+    expect((await api('GET', '/api/v1/users/me', { token: phone.access })).status).toBe(401);
+    expect((await api('DELETE', `/api/v1/auth/sessions/${phoneId}`, { token: laptop.access })).status).toBe(404);
+
+    // Another user cannot see or end these sessions.
+    const other = await registerTenant('sessions-other');
+    expect(
+      (await api('GET', '/api/v1/auth/sessions', { token: other.accessToken })).body.data.sessions.map((x: { id: string }) => x.id),
+    ).not.toContain(current.id);
+    expect((await api('DELETE', `/api/v1/auth/sessions/${current.id}`, { token: other.accessToken })).status).toBe(404);
+
+    // Everywhere else: the tablet stops, this laptop keeps working and can still refresh.
+    const others = await api('POST', '/api/v1/auth/sessions/revoke-others', { token: laptop.access });
+    expect(others.body.data.ended).toBeGreaterThanOrEqual(1);
+    expect((await refresh(tablet.refresh)).status).toBe(401);
+    expect((await api('GET', '/api/v1/users/me', { token: tablet.access })).status).toBe(401);
+    expect((await api('GET', '/api/v1/users/me', { token: laptop.access })).status).toBe(200);
+    const renewed = await refresh(laptop.refresh);
+    expect(renewed.status).toBe(200);
+    expect((await api('GET', '/api/v1/auth/sessions', { token: renewed.body.data.accessToken })).body.data.sessions).toEqual([
+      expect.objectContaining({ id: current.id, current: true }),
+    ]);
+
+    // Signing out ends the session server-side: the copied refresh token no longer works.
+    await api('POST', '/api/v1/auth/logout', { headers: { cookie: `refresh_token=${laptop.refresh}` } });
+    expect((await refresh(laptop.refresh)).status).toBe(401);
   });
 
   it('OAuth start without provider configuration → 503; unknown provider → 400; callback validation → 400', async () => {

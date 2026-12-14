@@ -13,6 +13,7 @@ import { WebSocketService } from '@modules/websocket';
 import { AnomalyWorker } from '@workers/anomaly.worker';
 import { AlertWorker } from '@workers/alert.worker';
 import { BillingWorker } from '@workers/billing.worker';
+import { RetentionWorker } from '@workers/retention.worker';
 import { OutboxRelay } from '@workers/outbox.relay';
 import { RumWorker } from '@workers/rum.worker';
 
@@ -46,6 +47,9 @@ async function bootstrap() {
     // AutoPay renewals and payment status checks (only with PhonePe v2 credentials).
     const billingWorker = isAutopayEnabled() ? new BillingWorker() : null;
     billingWorker?.start();
+    // Deletes Postgres summaries past their retention, once an hour on one replica (KI-53).
+    const retentionWorker = new RetentionWorker();
+    retentionWorker.start();
 
     // 2. Start HTTP Server
     const app = createApp();
@@ -86,6 +90,13 @@ async function bootstrap() {
             run: async () => {
               billingWorker?.stop();
               await waitUntil(() => !billingWorker?.isBusy(), 10_000);
+            },
+          },
+          {
+            name: 'stop retention worker',
+            run: async () => {
+              retentionWorker.stop();
+              await waitUntil(() => !retentionWorker.isBusy(), 10_000);
             },
           },
           {

@@ -47,6 +47,10 @@ export const SERVER_ENDPOINTS = {
     mfaEnable: '/2fa/enable',
     mfaDisable: '/2fa/disable',
     mfaRecoveryCodes: '/2fa/recovery-codes',
+    /** Signed in: where you are signed in, sign one device out, or all but this one. */
+    sessions: '/sessions',
+    session: '/sessions/:sessionId',
+    sessionsRevokeOthers: '/sessions/revoke-others',
   },
   users: {
     me: '/me',

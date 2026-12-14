@@ -73,6 +73,7 @@ export class FakeRedis {
     this.ttl.set(key, seconds);
     return 'OK';
   });
+  exists = vi.fn(async (...keys: string[]) => keys.filter((k) => this.store.has(k)).length);
   del = vi.fn(async (...keys: string[]) => {
     let n = 0;
     for (const k of keys) if (this.store.delete(k) || this.zsets.delete(k) || this.lists.delete(k) || this.hashes.delete(k)) n++;

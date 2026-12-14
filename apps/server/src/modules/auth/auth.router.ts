@@ -43,6 +43,11 @@ router.post(SERVER_ENDPOINTS.auth.mfaEnable, requireAuth, authRateLimit('mfa'), 
 router.post(SERVER_ENDPOINTS.auth.mfaDisable, requireAuth, authRateLimit('mfa'), asyncHandler(mfa.disable));
 router.post(SERVER_ENDPOINTS.auth.mfaRecoveryCodes, requireAuth, authRateLimit('mfa'), asyncHandler(mfa.recoveryCodes));
 
+// Signed-in sessions (P4a). revoke-others is registered before :sessionId, which would match it.
+router.get(SERVER_ENDPOINTS.auth.sessions, requireAuth, asyncHandler(controller.listSessions));
+router.post(SERVER_ENDPOINTS.auth.sessionsRevokeOthers, requireAuth, asyncHandler(controller.revokeOtherSessions));
+router.delete(SERVER_ENDPOINTS.auth.session, requireAuth, asyncHandler(controller.revokeSession));
+
 // Deprecated aliases (ADR-0007), served by the keys module.
 const owner = requireProjectAccess({ source: 'body', requireOwner: true });
 router.post(

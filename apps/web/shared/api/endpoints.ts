@@ -19,6 +19,9 @@ export const ENDPOINTS = {
     mfaEnable: '/api/v1/auth/2fa/enable',
     mfaDisable: '/api/v1/auth/2fa/disable',
     mfaRecoveryCodes: '/api/v1/auth/2fa/recovery-codes',
+    sessions: '/api/v1/auth/sessions',
+    session: (sessionId: string) => `/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`,
+    sessionsRevokeOthers: '/api/v1/auth/sessions/revoke-others',
   },
   user: {
     profile: '/api/v1/users/me',

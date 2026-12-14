@@ -96,6 +96,13 @@ describe('account recovery and email verification (real stack, P4a)', () => {
     expect((await api('POST', '/api/v1/auth/refresh', { headers: { cookie: `refresh_token=${u.refreshToken}`, ...csrf } })).status).toBe(
       401,
     );
+    // Old access tokens stop now too, not when they expire (sessions are ended by the reset).
+    expect((await api('GET', '/api/v1/users/me', { token: u.accessToken })).status).toBe(401);
+    const [{ live }] = await pgQuery<{ live: number }>(
+      `SELECT COUNT(*)::int AS live FROM user_sessions WHERE user_id = $1 AND revoked_at IS NULL`,
+      [u.userId],
+    );
+    expect(live).toBe(0);
     expect((await api('POST', '/api/v1/auth/login', { body: { email: u.email, password: u.password } })).status).toBe(401);
     const login = await api('POST', '/api/v1/auth/login', { body: { email: u.email, password: 'brand-new-password' } });
     expect(login.status).toBe(200);

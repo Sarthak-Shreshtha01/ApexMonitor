@@ -31,6 +31,7 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
   ALREADY_MEMBER: { status: 409, code: 'CONFLICT', message: 'That person is already a member of this project' },
   TOO_MANY_INVITATIONS: { status: 409, code: 'CONFLICT', message: 'This project has too many pending invitations. Revoke some first.' },
   INVITATION_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Invitation not found' },
+  SESSION_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Session not found or already signed out' },
   INVALID_INVITATION: { status: 400, code: 'INVALID_TOKEN', message: 'This invitation is invalid, expired, revoked or already used' },
   INVITATION_EMAIL_MISMATCH: {
     status: 403,

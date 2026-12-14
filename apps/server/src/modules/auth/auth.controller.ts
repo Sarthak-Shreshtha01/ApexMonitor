@@ -6,10 +6,49 @@ import { auditLogService } from '@shared/services/audit-log.service';
 import { OAuthExchangeDto } from './dto/oauth.dto';
 import { LoginDto } from '@modules/users/dto/user.dto';
 import { MfaLoginDto } from './dto/mfa.dto';
+import { SessionIdDto } from './dto/session.dto';
+import { SessionService } from './session.service';
 import { CSRF_HEADER, clearSessionCookies, REFRESH_COOKIE, sessionBody, setSessionCookies } from '@shared/auth/session-cookie';
 
 export class AuthController {
   private service = new AuthService();
+  private sessions = new SessionService();
+
+  /** GET /auth/sessions: where you are signed in, newest use first; `current` marks this device. */
+  public listSessions = async (req: Request, res: Response): Promise<void> => {
+    const sessions = await this.sessions.list(req.user!.id, req.user!.sessionId);
+    res.status(200).json(successBody(res, { sessions }));
+  };
+
+  /** DELETE /auth/sessions/:sessionId: signs that device out. */
+  public revokeSession = async (req: Request, res: Response): Promise<void> => {
+    const { sessionId } = SessionIdDto.parse(req.params);
+    await this.sessions.revoke(req.user!.id, sessionId);
+    void auditLogService.recordSafe({
+      actorUserId: req.user!.id,
+      action: 'auth.session_revoked',
+      resourceType: 'user_session',
+      resourceId: sessionId,
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    });
+    res.status(204).send();
+  };
+
+  /** POST /auth/sessions/revoke-others: signs out every device except this one. */
+  public revokeOtherSessions = async (req: Request, res: Response): Promise<void> => {
+    const ended = await this.sessions.revokeOthers(req.user!.id, req.user!.sessionId);
+    void auditLogService.recordSafe({
+      actorUserId: req.user!.id,
+      action: 'auth.sessions_revoked',
+      resourceType: 'user_session',
+      resourceId: req.user!.id,
+      metadata: { ended },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    });
+    res.status(200).json(successBody(res, { ended }));
+  };
 
   /** Which OAuth providers are configured, so the dashboard shows only working sign-in buttons. */
   public oauthProviders = async (_req: Request, res: Response): Promise<void> => {
@@ -85,13 +124,14 @@ export class AuthController {
         return;
       }
 
-      const tokens = await this.service.exchangeOAuthLoginCode(parsed.data.code);
-      if ('mfaRequired' in tokens) {
-        res.status(200).json(successBody(res, tokens));
+      const signedIn = await this.service.exchangeOAuthLoginCode(parsed.data.code);
+      if ('mfaRequired' in signedIn) {
+        res.status(200).json(successBody(res, signedIn));
         return;
       }
-      setSessionCookies(res, tokens.accessToken, tokens.refreshToken);
-      res.status(200).json(successBody(res, sessionBody(tokens)));
+      const session = await this.sessions.open(signedIn.user, req.get('user-agent'));
+      setSessionCookies(res, session.accessToken, session.refreshToken);
+      res.status(200).json(successBody(res, { accessToken: session.accessToken }));
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_OAUTH_CODE') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Login code is invalid, expired or already used'));
@@ -111,7 +151,7 @@ export class AuthController {
         res.status(200).json(successBody(res, result));
         return;
       }
-      this.startSession(req, res, result);
+      await this.startSession(req, res, result);
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_CREDENTIALS') {
         res.status(401).json(errorBody(res, 'UNAUTHORIZED', 'Invalid email or password'));
@@ -127,7 +167,7 @@ export class AuthController {
     try {
       const { mfaToken, code } = MfaLoginDto.parse(req.body);
       const result = await this.service.completeMfaLogin(mfaToken, code);
-      this.startSession(req, res, result, true);
+      await this.startSession(req, res, result, true);
     } catch (error) {
       if (error instanceof Error && error.message === 'INVALID_MFA_TOKEN') {
         res.status(401).json(errorBody(res, 'MFA_EXPIRED', 'This sign-in expired. Enter your password again.'));
@@ -141,13 +181,16 @@ export class AuthController {
     }
   };
 
-  private startSession(
+  /** A sign-in fully succeeded: record the session, set its cookie, answer with its access token. */
+  private async startSession(
     req: Request,
     res: Response,
-    result: { accessToken: string; refreshToken: string; user: { id: string; email: string } },
+    result: { accessToken: string; user: { id: string; email: string } },
     secondFactor = false,
-  ): void {
-    setSessionCookies(res, result.accessToken, result.refreshToken);
+  ): Promise<void> {
+    const session = await this.sessions.open(result.user, req.get('user-agent'));
+    result = { ...result, accessToken: session.accessToken };
+    setSessionCookies(res, session.accessToken, session.refreshToken);
     void auditLogService.recordSafe({
       actorUserId: result.user.id,
       action: 'auth.login',
@@ -175,7 +218,7 @@ export class AuthController {
         return;
       }
 
-      const result = await this.service.refreshSession(refreshToken);
+      const result = await this.sessions.refresh(refreshToken);
       setSessionCookies(res, result.accessToken, result.refreshToken);
       res.status(200).json(successBody(res, { accessToken: result.accessToken }));
     } catch (error) {
@@ -189,6 +232,8 @@ export class AuthController {
   };
 
   public logout = async (_req: Request, res: Response): Promise<void> => {
+    // Ends the session server-side too, so a copied refresh token stops working.
+    await this.sessions.endByRefreshToken(parseCookieHeader(_req.headers.cookie)[REFRESH_COOKIE]);
     void auditLogService.recordSafe({
       actorUserId: _req.user?.id ?? null,
       action: 'auth.logout',

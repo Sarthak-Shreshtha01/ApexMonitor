@@ -3,6 +3,7 @@ import { config } from '@config';
 import { hashPassword } from '@shared/auth/passwords';
 import type { Mail } from '@shared/net/mailer';
 import { runUnscoped } from '@shared/tenancy/tenant-scope';
+import { SessionService } from './session.service';
 import { ACCOUNT_TOKEN_TTL_MINUTES, AccountRepository, AccountTokenPurpose } from './account.repository';
 
 /** A link token: 32 random bytes, URL-safe. Only its SHA-256 is stored. */
@@ -81,6 +82,9 @@ export class AccountService {
     const passwordHash = await hashPassword(newPassword);
     const result = await this.repo.resetPassword(hashAccountToken(token), passwordHash);
     if (!result) throw new Error('INVALID_ACCOUNT_TOKEN');
+    // A reset signs out every device: refresh is already refused (password_changed_at), and this
+    // ends the sessions and stops their access tokens now rather than within 15 minutes.
+    await runUnscoped(() => new SessionService().revokeAll(result.userId));
     return result;
   }
 

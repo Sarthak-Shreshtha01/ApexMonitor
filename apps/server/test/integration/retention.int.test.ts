@@ -1,6 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '@config';
-import { LOG_RETENTION_DAYS, RUM_RAW_EVENT_RETENTION_DAYS } from '@shared/constants/retention';
+import {
+  AGGREGATE_RETENTION_DAYS,
+  ALERT_EVENT_RETENTION_DAYS,
+  INSIGHT_RETENTION_DAYS,
+  LOG_RETENTION_DAYS,
+  RUM_RAW_EVENT_RETENTION_DAYS,
+} from '@shared/constants/retention';
 import { api, pgQuery, registerTenant, Tenant, waitFor } from './harness';
 
 const DAY_S = 86_400;
@@ -58,6 +64,76 @@ describe('data retention (real stack)', () => {
     } finally {
       config.RATE_LIMIT_RPM = original;
       await pgQuery('DELETE FROM subscriptions WHERE user_id = $1', [t.userId]);
+    }
+  });
+});
+
+// KI-53: Postgres summaries are pruned once they pass their retention; newer rows stay.
+describe('pruning Postgres summaries (real stack)', () => {
+  let t: Tenant;
+  beforeAll(async () => {
+    t = await registerTenant('prune');
+  });
+
+  const daysAgo = (d: number) => new Date(Date.now() - d * DAY_S * 1000);
+  const count = async (sql: string) => Number((await pgQuery(sql, [t.projectId]))[0].n);
+
+  it("deletes only rows older than each table's retention, for every project, in batches", async () => {
+    const { pruneExpiredRows } = await import('@workers/retention.worker');
+    const { getPg } = await import('@infrastructure/db/postgres');
+    const p = t.projectId;
+    for (const [age, endpoint] of [
+      [AGGREGATE_RETENTION_DAYS + 2, '/old'],
+      [AGGREGATE_RETENTION_DAYS - 2, '/kept'],
+    ] as const) {
+      await pgQuery(`INSERT INTO hourly_metrics (project_id, endpoint, method, hour_bucket) VALUES ($1, $2, 'GET', $3)`, [
+        p,
+        endpoint,
+        daysAgo(age),
+      ]);
+      await pgQuery(
+        `INSERT INTO hourly_rum_metrics (project_id, path, device_type, browser_name, hour_bucket) VALUES ($1, $2, 'desktop', 'Chrome', $3)`,
+        [p, endpoint, daysAgo(age)],
+      );
+    }
+    await pgQuery(
+      `INSERT INTO insights (project_id, type, message, created_at) VALUES ($1, 'latency_spike', 'old', $2), ($1, 'latency_spike', 'kept', $3)`,
+      [p, daysAgo(INSIGHT_RETENTION_DAYS + 1), daysAgo(INSIGHT_RETENTION_DAYS - 1)],
+    );
+    const [rule] = await pgQuery(
+      `INSERT INTO alert_rules (project_id, name, condition_type, threshold) VALUES ($1, 'r', 'error_rate_high', 5) RETURNING id`,
+      [p],
+    );
+    await pgQuery(
+      `INSERT INTO alert_events (project_id, alert_rule_id, message, triggered_at) VALUES ($1, $2, 'old', $3), ($1, $2, 'kept', $4)`,
+      [p, rule.id, daysAgo(ALERT_EVENT_RETENTION_DAYS + 1), daysAgo(ALERT_EVENT_RETENTION_DAYS - 1)],
+    );
+
+    const deleted = await pruneExpiredRows(getPg());
+    expect(deleted.hourly_metrics).toBeGreaterThanOrEqual(1);
+
+    expect(await count(`SELECT COUNT(*) AS n FROM hourly_metrics WHERE project_id = $1 AND endpoint = '/old'`)).toBe(0);
+    expect(await count(`SELECT COUNT(*) AS n FROM hourly_metrics WHERE project_id = $1 AND endpoint = '/kept'`)).toBe(1);
+    expect(await count(`SELECT COUNT(*) AS n FROM hourly_rum_metrics WHERE project_id = $1 AND path = '/old'`)).toBe(0);
+    expect(await count(`SELECT COUNT(*) AS n FROM hourly_rum_metrics WHERE project_id = $1 AND path = '/kept'`)).toBe(1);
+    expect(await count(`SELECT COUNT(*) AS n FROM insights WHERE project_id = $1 AND message = 'old'`)).toBe(0);
+    expect(await count(`SELECT COUNT(*) AS n FROM insights WHERE project_id = $1 AND message = 'kept'`)).toBe(1);
+    expect(await count(`SELECT COUNT(*) AS n FROM alert_events WHERE project_id = $1 AND message = 'old'`)).toBe(0);
+    expect(await count(`SELECT COUNT(*) AS n FROM alert_events WHERE project_id = $1 AND message = 'kept'`)).toBe(1);
+
+    // A second pass finds nothing more to delete.
+    expect(Object.values(await pruneExpiredRows(getPg())).every((n) => n === 0)).toBe(true);
+  });
+
+  it('the deletes use the time indexes from migration 0019', async () => {
+    for (const [table, index] of [
+      ['hourly_metrics', 'idx_hm_hour_bucket'],
+      ['hourly_rum_metrics', 'idx_hrm_hour_bucket'],
+      ['insights', 'idx_insights_created_at'],
+      ['alert_events', 'idx_ae_triggered_at'],
+    ]) {
+      const rows = await pgQuery(`SELECT 1 FROM pg_indexes WHERE tablename = $1 AND indexname = $2`, [table, index]);
+      expect(rows, index).toHaveLength(1);
     }
   });
 });

@@ -71,6 +71,8 @@ export function verifyToken(type: TokenType, token: string): JwtPayload {
 export interface TokenUser {
   id: string;
   email: string;
+  /** The signed-in session (`user_sessions.id`) the token belongs to. Refresh tokens always carry one. */
+  sessionId?: string;
 }
 
 /** A verified token's user plus when it was issued (seconds since the epoch). */
@@ -79,19 +81,20 @@ export interface IssuedTokenUser extends TokenUser {
 }
 
 function toUser(type: TokenType, payload: JwtPayload): TokenUser {
-  const { sub, email } = payload as { sub?: unknown; email?: unknown };
+  const { sub, email, sid } = payload as { sub?: unknown; email?: unknown; sid?: unknown };
   if (typeof sub !== 'string' || !sub || typeof email !== 'string' || !email) {
     throw new InvalidTokenError(type);
   }
-  return { id: sub, email };
+  return typeof sid === 'string' && sid ? { id: sub, email, sessionId: sid } : { id: sub, email };
 }
 
 export function signAccessToken(user: TokenUser): string {
-  return signToken('access', { sub: user.id, email: user.email });
+  return signToken('access', { sub: user.id, email: user.email, ...(user.sessionId ? { sid: user.sessionId } : {}) });
 }
 
-export function signRefreshToken(user: TokenUser): string {
-  return signToken('refresh', { sub: user.id, email: user.email });
+/** Refresh tokens exist only for a recorded session (see SessionService.open). */
+export function signRefreshToken(user: TokenUser & { sessionId: string }): string {
+  return signToken('refresh', { sub: user.id, email: user.email, sid: user.sessionId });
 }
 
 export function verifyAccessToken(token: string): TokenUser {

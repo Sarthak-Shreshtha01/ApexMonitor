@@ -1,7 +1,7 @@
 import { ingestLimitForTier, normalizeTier } from '@shared/rate-limit/ingest-limit';
 import { hashPassword, verifyPassword } from '@shared/auth/passwords';
 import crypto from 'crypto';
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from '@shared/auth/tokens';
+import { signAccessToken } from '@shared/auth/tokens';
 import { UserProjectRecord, UserRepository } from './user.repository';
 import { AccountRepository } from '@modules/auth/account.repository';
 import { accountMail, newAccountToken } from '@modules/auth/account.service';
@@ -14,10 +14,13 @@ interface AuthUser {
   name: string;
 }
 
+/**
+ * A proven identity. No refresh token here: one exists only for a recorded session, opened by the
+ * controller with SessionService.open (after the second factor, when that is on).
+ */
 interface AuthResult {
   user: AuthUser;
   accessToken: string;
-  refreshToken: string;
   token: string;
 }
 
@@ -137,21 +140,6 @@ export class UserService {
     const project = (await this.repo.listProjectsByUserId(userId)).find((record) => record.id === projectId);
     if (!project) throw new Error('PROJECT_NOT_FOUND');
     return { project: this.mapProjectRecord(project), previousName };
-  }
-
-  async refreshSession(rawRefreshToken: string): Promise<AuthResult> {
-    const payload = this.verifyRefreshToken(rawRefreshToken);
-    const user = await this.repo.findByEmail(payload.email);
-
-    if (!user || user.id !== payload.sub) {
-      throw new Error('INVALID_REFRESH_TOKEN');
-    }
-    // A password reset signs out every session: refresh tokens issued before it are refused.
-    if (user.password_changed_at && payload.iat < Math.floor(new Date(user.password_changed_at).getTime() / 1000)) {
-      throw new Error('INVALID_REFRESH_TOKEN');
-    }
-
-    return this.buildAuthResult({ id: user.id, email: user.email, name: user.name });
   }
 
   async getProfile(userId: string): Promise<UserProfile> {
@@ -336,31 +324,11 @@ export class UserService {
 
   private buildAuthResult(user: AuthUser): AuthResult {
     const accessToken = this.generateAccessToken(user.id, user.email);
-    const refreshToken = this.generateRefreshToken(user.id, user.email);
-
-    return {
-      user,
-      accessToken,
-      refreshToken,
-      token: accessToken,
-    };
+    return { user, accessToken, token: accessToken };
   }
 
   private generateAccessToken(userId: string, email: string): string {
     return signAccessToken({ id: userId, email });
-  }
-
-  private generateRefreshToken(userId: string, email: string): string {
-    return signRefreshToken({ id: userId, email });
-  }
-
-  private verifyRefreshToken(rawToken: string): { sub: string; email: string; iat: number } {
-    try {
-      const user = verifyRefreshToken(rawToken);
-      return { sub: user.id, email: user.email, iat: user.issuedAt };
-    } catch {
-      throw new Error('INVALID_REFRESH_TOKEN');
-    }
   }
 
   private generateProjectId(): string {
