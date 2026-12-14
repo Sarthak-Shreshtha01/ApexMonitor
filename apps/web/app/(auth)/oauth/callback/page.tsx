@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { OAuthCallbackPageClient } from '@/features/auth/ui/OAuthCallbackPageClient';
 
 export const metadata: Metadata = {
-  title: 'OAuth Callback',
+  title: 'Signing in',
   description: 'Finalizing OAuth sign in for your ApexMonitor workspace.',
   robots: {
     index: false,

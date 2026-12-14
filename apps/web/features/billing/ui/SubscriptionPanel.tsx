@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/settings/api/user.service';
 import { apiErrorMessage } from '@/shared/api/errors';
@@ -47,20 +48,41 @@ export function SubscriptionPanel() {
   const s = summary.data;
   const status = subscriptionStatus(s);
   const mandate = s.mandate?.state;
-  const price = `${formatRupees(s.price.amountPaise)} per ${s.price.periodDays} days, GST included`;
+  const onFreePlan = s.plan.tier !== 'PRO' && !mandate;
 
   return (
     <>
       <Panel
         id="subscription"
         title="Subscription"
-        description={`PRO: ${price}. Paid by UPI AutoPay; cancel any time and keep PRO until the end of the period.`}
+        description="PRO is paid by UPI AutoPay. Cancel any time and keep PRO until the end of the paid period."
         actions={TONE_BADGE[status.tone] ? <Badge tone={status.tone}>{TONE_BADGE[status.tone]}</Badge> : null}
       >
         <div role="status" className="space-y-1">
           <p className="font-medium text-on-surface">{status.title}</p>
-          <p className="text-sm text-secondary">{status.detail}</p>
+          {onFreePlan ? null : <p className="text-sm text-secondary">{status.detail}</p>}
         </div>
+
+        {onFreePlan ? (
+          // What upgrading gets you, with the real price, next to the button that does it.
+          <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 sm:p-5">
+            <p className="text-sm font-semibold text-primary">PRO</p>
+            <p className="mt-1 text-secondary text-sm">
+              <span className="text-2xl font-semibold tracking-tight text-on-surface tabular-nums">
+                {formatRupees(s.price.amountPaise)}
+              </span>{' '}
+              per {s.price.periodDays} days, GST included
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm text-on-surface-variant">
+              <li className="flex gap-2">
+                <Check className="mt-0.5 w-4 h-4 shrink-0 text-primary" aria-hidden="true" /> 10× the ingest limit on every project you own
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 w-4 h-4 shrink-0 text-primary" aria-hidden="true" /> A GST invoice for every payment
+              </li>
+            </ul>
+          </div>
+        ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {!s.autopayAvailable ? (

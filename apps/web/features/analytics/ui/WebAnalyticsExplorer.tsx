@@ -55,7 +55,7 @@ export function WebAnalyticsExplorer() {
   if (!activeProjectId) {
     return (
       <PageContainer>
-        <PageHeader title="Web Analytics" />
+        <PageHeader title="Web analytics" />
         <Panel>
           <p className="text-sm text-secondary">Select a project to see its web analytics.</p>
         </Panel>
@@ -66,7 +66,7 @@ export function WebAnalyticsExplorer() {
   return (
     <PageContainer>
       <PageHeader
-        title="Web Analytics"
+        title="Web analytics"
         description="Page views and Core Web Vitals from real visitors, collected by the browser SDK."
         actions={
           <button type="button" onClick={refreshAll} className={BUTTON.secondary}>

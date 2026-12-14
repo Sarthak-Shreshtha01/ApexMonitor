@@ -192,7 +192,7 @@ export function LiveTrafficPageClient() {
   return (
     <PageContainer>
       <PageHeader
-        title="Live Traffic"
+        title="Live traffic"
         description={`${project?.name ?? 'No project'} · the last 5 minutes, updated every 2 seconds`}
         actions={
           <>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BrandLink } from '@/shared/layout/PublicNavbar';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { authService } from '@/features/auth/api/auth.service';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { projectsService } from '@/features/projects/api/projects.service';
@@ -24,9 +24,6 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [company, setCompany] = useState('');
-  const [jobTitle, setJobTitle] = useState('');
-  const [timezone, setTimezone] = useState('UTC');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,9 +41,8 @@ export default function RegisterPage() {
         name: fullName,
         email,
         password,
-        company: company || undefined,
-        jobTitle: jobTitle || undefined,
-        timezone: timezone || undefined,
+        // Company and job title can be added later in Settings; the time zone comes from the browser.
+        timezone: browserTimeZone(),
       });
       setAccessToken(accessToken);
 
@@ -67,12 +63,12 @@ export default function RegisterPage() {
 
   return (
     <main className="grow flex items-center justify-center p-4 sm:p-6 relative z-10 w-full">
-      <div className="w-full max-w-xl grow">
+      <div className="w-full max-w-md grow">
         <div className="flex justify-center mb-8">
           <BrandLink />
         </div>
 
-        <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/20 rounded-2xl p-5 sm:p-8 md:p-10 shadow-2xl">
+        <div className="bg-surface-container/70 backdrop-blur-xl border border-outline-variant/20 rounded-2xl p-5 sm:p-8 shadow-2xl">
           <header className="mb-8">
             <h1 className="text-xl font-semibold text-on-surface tracking-tight">Create your account</h1>
             <p className="text-sm text-secondary mt-1">Free to start. No card needed.</p>
@@ -159,70 +155,13 @@ export default function RegisterPage() {
               <FieldError id="register-password-error" message={fieldErrors.password} />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label htmlFor="register-company" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                  Company
-                </label>
-                <input
-                  type="text"
-                  id="register-company"
-                  maxLength={120}
-                  aria-invalid={!!fieldErrors.company}
-                  aria-describedby={fieldErrors.company ? 'register-company-error' : undefined}
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                  placeholder="Acme Inc."
-                />
-                <FieldError id="register-company-error" message={fieldErrors.company} />
-              </div>
-
-              <div>
-                <label htmlFor="register-job-title" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                  Job title
-                </label>
-                <input
-                  type="text"
-                  id="register-job-title"
-                  maxLength={120}
-                  aria-invalid={!!fieldErrors.jobTitle}
-                  aria-describedby={fieldErrors.jobTitle ? 'register-job-title-error' : undefined}
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                  placeholder="Engineering Manager"
-                />
-                <FieldError id="register-job-title-error" message={fieldErrors.jobTitle} />
-              </div>
-
-              <div className="md:col-span-2">
-                <label htmlFor="register-timezone" className="block text-xs font-bold text-on-surface-variant mb-2 ml-1">
-                  Timezone
-                </label>
-                <input
-                  type="text"
-                  id="register-timezone"
-                  maxLength={64}
-                  aria-invalid={!!fieldErrors.timezone}
-                  aria-describedby={fieldErrors.timezone ? 'register-timezone-error' : undefined}
-                  value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg px-4 py-3 text-on-surface placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm"
-                  placeholder="Asia/Kolkata"
-                />
-                <FieldError id="register-timezone-error" message={fieldErrors.timezone} />
-              </div>
-            </div>
-
             <div className="pt-4">
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-primary hover:bg-primary/90 text-on-primary font-bold py-3.5 rounded-lg transition-all duration-200 transform active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:active:scale-100"
+                className="w-full py-3.5 bg-primary hover:bg-primary/90 text-on-primary text-sm font-bold rounded-lg transition-colors disabled:opacity-70"
               >
-                <span>{isLoading ? 'Creating account…' : 'Create account'}</span>
-                <ArrowRight className="w-5 h-5" />
+                {isLoading ? 'Creating account…' : 'Create account'}
               </button>
             </div>
 
@@ -245,7 +184,7 @@ export default function RegisterPage() {
           <p className="text-sm text-on-surface-variant">
             Already have an account?{' '}
             <Link href={`${ROUTES.auth.login}${search}`} className="text-primary font-semibold hover:underline transition-colors ml-1">
-              Log in
+              Sign in
             </Link>
           </p>
         </div>
@@ -261,4 +200,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
       {message}
     </p>
   );
+}
+
+function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
 }

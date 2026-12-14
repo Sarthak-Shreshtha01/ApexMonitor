@@ -48,9 +48,9 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     label: 'Monitor',
     links: [
       { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
-      { name: 'Live Traffic', href: ROUTES.dashboard.liveTraffic, icon: Radio },
+      { name: 'Live traffic', href: ROUTES.dashboard.liveTraffic, icon: Radio },
       { name: 'Logs', href: ROUTES.dashboard.logs, icon: ScrollText, also: ['/requests'] },
-      { name: 'Web Analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
+      { name: 'Web analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
     ],
   },
   {
@@ -283,9 +283,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </select>
           {activeProject ? (
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-secondary whitespace-nowrap">
-              <span className="rounded-md border border-outline px-1.5 py-0.5 capitalize">{activeProject.plan}</span>
-              <span className="capitalize">{activeProject.role}</span>
+            <span
+              className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                activeProject.plan === 'pro' ? 'border-primary/40 bg-primary/10 text-primary' : 'border-outline-variant text-secondary'
+              }`}
+            >
+              {activeProject.plan === 'pro' ? 'PRO' : 'Free'}
+              <span aria-hidden="true">·</span>
+              {activeProject.role === 'owner' ? 'Owner' : 'Read-only'}
             </span>
           ) : null}
 

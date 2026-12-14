@@ -4,7 +4,7 @@ import { RumKeysSection } from '@/features/keys/ui/RumKeysSection';
 import { PageContainer } from '@/shared/ui/Page';
 
 export const metadata: Metadata = {
-  title: 'API Keys',
+  title: 'API keys',
   description: 'Create and revoke server (ingest) and browser (RUM) keys.',
 };
 

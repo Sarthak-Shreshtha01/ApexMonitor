@@ -22,7 +22,7 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
   await expect(page.getByText(/Compute Load|Detection Confidence|CORE v2/i)).toHaveCount(0);
 
   await page.goto('/analytics');
-  await expect(page.getByText(/Web Analytics/).first()).toBeVisible();
+  await expect(page.getByText(/Web analytics/).first()).toBeVisible();
   await expect(page.getByText('GOOD', { exact: true })).toHaveCount(0);
   await expect(page.getByText(/System Health/i)).toHaveCount(0);
   await expect(page.getByText(/Current Visitors|Active now|Bounce Rate|vs prev period/i)).toHaveCount(0);

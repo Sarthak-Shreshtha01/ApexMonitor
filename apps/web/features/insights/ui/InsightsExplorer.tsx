@@ -104,7 +104,7 @@ export function InsightsExplorer() {
               {!insightsQuery.isLoading && !insightsQuery.isError && insights.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-sm text-secondary">
-                    No slowdowns detected yet. They appear here, and on Live Traffic, as soon as one happens.
+                    No slowdowns detected yet. They appear here, and on Live traffic, as soon as one happens.
                   </td>
                 </tr>
               ) : null}
