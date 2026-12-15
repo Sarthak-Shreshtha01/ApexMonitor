@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { MetricsController } from './metrics.controller';
+import { ExplorerController } from './explorer.controller';
 import { requireAuth } from '@shared/middleware/require-auth';
 import { SERVER_ENDPOINTS } from '@shared/constants/endpoints';
 import { asyncHandler } from '@shared/middleware/async-handler';
@@ -21,5 +22,11 @@ router.get(
   requireProjectAccess({ source: 'query' }),
   asyncHandler(controller.getOperations),
 );
+
+// Endpoint page and error groups (members of the project).
+const explorer = new ExplorerController();
+const member = requireProjectAccess({ source: 'query' });
+router.get(SERVER_ENDPOINTS.metrics.endpoint, requireAuth, member, asyncHandler(explorer.endpoint));
+router.get(SERVER_ENDPOINTS.metrics.errors, requireAuth, member, asyncHandler(explorer.errors));
 
 export { router as metricsRouter };

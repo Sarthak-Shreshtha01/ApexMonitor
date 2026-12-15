@@ -61,3 +61,10 @@ export function formatAxisTime(value: string | number | Date, timeframe: string,
   if (timeframe === '7d') return d.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
+
+/** Counts in tiles and tables: 950, 3.3k, 1.25M. */
+export function formatCount(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
+  return `${value}`;
+}

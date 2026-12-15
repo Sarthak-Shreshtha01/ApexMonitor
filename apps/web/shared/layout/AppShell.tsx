@@ -21,6 +21,9 @@ import {
   User,
   Menu,
   X,
+  Route,
+  TriangleAlert,
+  History,
 } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -49,6 +52,8 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     links: [
       { name: 'Overview', href: ROUTES.dashboard.overview, icon: LayoutDashboard },
       { name: 'Live traffic', href: ROUTES.dashboard.liveTraffic, icon: Radio },
+      { name: 'Endpoints', href: ROUTES.dashboard.endpoints, icon: Route },
+      { name: 'Errors', href: ROUTES.dashboard.errors, icon: TriangleAlert },
       { name: 'Logs', href: ROUTES.dashboard.logs, icon: ScrollText, also: ['/requests'] },
       { name: 'Web analytics', href: ROUTES.dashboard.webAnalytics, icon: Globe2 },
     ],
@@ -65,13 +70,21 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     links: [
       { name: 'Keys', href: ROUTES.dashboard.keys, icon: Key },
       { name: 'Billing', href: ROUTES.dashboard.billing, icon: CreditCard },
+      { name: 'Activity', href: ROUTES.dashboard.activity, icon: History },
       { name: 'Settings', href: ROUTES.dashboard.settings, icon: Settings },
     ],
   },
 ];
 
 /** Pages whose data follows the global timeframe; elsewhere the picker would do nothing. */
-const TIMEFRAME_PAGES = [ROUTES.dashboard.overview, ROUTES.dashboard.logs, ROUTES.dashboard.webAnalytics, ROUTES.dashboard.keys];
+const TIMEFRAME_PAGES = [
+  ROUTES.dashboard.overview,
+  ROUTES.dashboard.endpoints,
+  ROUTES.dashboard.errors,
+  ROUTES.dashboard.logs,
+  ROUTES.dashboard.webAnalytics,
+  ROUTES.dashboard.keys,
+];
 
 /**
  * Header status: whether any alert rule of the project is firing. Red with the count when one is,

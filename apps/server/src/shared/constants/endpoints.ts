@@ -65,6 +65,10 @@ export const SERVER_ENDPOINTS = {
     overview: '/overview',
     latency: '/latency',
     operations: '/operations',
+    /** One endpoint in depth: `?projectId&timeframe&method&endpoint`. */
+    endpoint: '/endpoint',
+    /** Failed requests grouped by method, endpoint and status. */
+    errors: '/errors',
   },
   ingest: {
     root: '/',
@@ -98,6 +102,8 @@ export const SERVER_ENDPOINTS = {
     invitation: '/:projectId/invitations/:invitationId',
     /** Owners: who pays for the project (KI-7). */
     billingOwner: '/:projectId/billing-owner',
+    /** Owners: the project's change history (audit log). */
+    activity: '/:projectId/activity',
   },
   invitations: {
     /** Public, rate limited: { token } → what the invitation is for. */

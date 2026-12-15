@@ -37,6 +37,8 @@ export const ENDPOINTS = {
     overview: '/api/v1/metrics/overview',
     latency: '/api/v1/metrics/latency',
     operations: '/api/v1/metrics/operations',
+    endpoint: '/api/v1/metrics/endpoint',
+    errors: '/api/v1/metrics/errors',
   },
   projects: {
     listMine: '/api/v1/projects',
@@ -49,6 +51,7 @@ export const ENDPOINTS = {
     invitations: (projectId: string) => `/api/v1/projects/${projectId}/invitations`,
     invitation: (projectId: string, invitationId: number) => `/api/v1/projects/${projectId}/invitations/${invitationId}`,
     billingOwner: (projectId: string) => `/api/v1/projects/${projectId}/billing-owner`,
+    activity: (projectId: string) => `/api/v1/projects/${projectId}/activity`,
   },
   logs: {
     list: '/api/v1/logs',

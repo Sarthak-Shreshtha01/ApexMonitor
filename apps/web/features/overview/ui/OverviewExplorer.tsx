@@ -5,7 +5,7 @@ import { RefreshCcw } from 'lucide-react';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useMetricsOverview, useMetricsOperations } from '@/features/metrics/hooks/useMetrics';
-import { formatAxisTime, formatLatency, formatPercent, formatRequestRate, regionLabel } from '@/shared/format/metrics';
+import { formatAxisTime, formatCount, formatLatency, formatPercent, formatRequestRate, regionLabel } from '@/shared/format/metrics';
 import { useActiveProject } from '@/features/projects/hooks/useActiveProject';
 import { OnboardingCard } from './OnboardingCard';
 import { formatDateTime } from '@/shared/format/dates';
@@ -15,7 +15,7 @@ import { fillHourly } from '@/shared/time/timeRange';
 import { CHART } from '@/shared/ui/charts/chartColors';
 import Link from 'next/link';
 import { GeoAttribution } from '@/shared/ui/GeoAttribution';
-import { logsSearchUrl } from '@/shared/routes/routes';
+import { ROUTES } from '@/shared/routes/routes';
 import { errorRateTone, latencyTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
 
 export function OverviewExplorer() {
@@ -191,7 +191,7 @@ export function OverviewExplorer() {
           <Panel
             id="endpoints"
             title="Endpoints"
-            description={`Busiest first, last ${timeframe}. Select one to see its requests.`}
+            description={`Busiest first, last ${timeframe}. Select one for its details.`}
             bodyClassName="mt-3 overflow-x-auto"
           >
             {topEndpoints.length === 0 ? (
@@ -222,9 +222,9 @@ export function OverviewExplorer() {
                     <tr key={`${row.method}:${row.endpoint}`} className="hover:bg-surface-container">
                       <td className="max-w-0 w-full px-4 sm:px-5 py-2">
                         <Link
-                          href={logsSearchUrl(row.endpoint)}
+                          href={ROUTES.dashboard.endpoint(row.method, row.endpoint)}
                           className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-primary"
-                          aria-label={`${row.method} ${row.endpoint}: view requests`}
+                          aria-label={`${row.method} ${row.endpoint}: endpoint details`}
                         >
                           <span className="w-11 sm:w-14 shrink-0 font-mono text-[11px] font-medium text-muted">{row.method}</span>
                           <span className="truncate font-mono text-[13px] text-on-surface hover:text-primary">{row.endpoint}</span>
@@ -363,10 +363,4 @@ function LatencyBar({ label, value, pct }: { label: string; value: number; pct: 
       </div>
     </div>
   );
-}
-
-function formatCount(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return `${value}`;
 }

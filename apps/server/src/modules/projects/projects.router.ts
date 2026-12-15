@@ -30,5 +30,6 @@ router.delete(SERVER_ENDPOINTS.projects.invitation, requireAuth, owner, asyncHan
 
 // Who pays for the project: owners only; the service decides who may move it where.
 router.put(SERVER_ENDPOINTS.projects.billingOwner, requireAuth, owner, asyncHandler(controller.changeBillingOwner));
+router.get(SERVER_ENDPOINTS.projects.activity, requireAuth, owner, asyncHandler(controller.activity));
 
 export { router as projectsRouter };

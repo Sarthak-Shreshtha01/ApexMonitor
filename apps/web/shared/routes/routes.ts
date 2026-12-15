@@ -21,6 +21,11 @@ export const ROUTES = {
   dashboard: {
     overview: '/overview',
     liveTraffic: '/live-traffic',
+    /** Every endpoint; one in depth at `endpoint(method, path)`. */
+    endpoints: '/endpoints',
+    endpoint: (method: string, path: string) => `/endpoints/view?${new URLSearchParams({ method: method.toUpperCase(), path }).toString()}`,
+    /** Failed requests grouped by endpoint and status. */
+    errors: '/errors',
     logs: '/logs',
     webAnalytics: '/analytics',
     /** One request: timing, metadata, tags. (`/traces/...` links from before redirect here.) */
@@ -32,6 +37,8 @@ export const ROUTES = {
     /** Printable invoice; numbers contain slashes (AM/26-27/000001), kept as path segments. */
     invoice: (number: string) => `/billing/invoices/${number.split('/').map(encodeURIComponent).join('/')}`,
     settings: '/settings',
+    /** Owners: who changed what in the project. */
+    activity: '/activity',
     /** Accept an emailed project invitation (`?token=`). */
     invite: '/invite',
   },

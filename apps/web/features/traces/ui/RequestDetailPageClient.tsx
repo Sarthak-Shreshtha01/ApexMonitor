@@ -82,9 +82,14 @@ export function RequestDetailPageClient({ requestId }: { requestId: string }) {
             <span className="font-mono break-all">{r.endpoint}</span>
           </h1>
         </div>
-        <Link href={logsSearchUrl(r.endpoint)} className={`${BUTTON.secondary} shrink-0`}>
-          Other requests to this endpoint
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link href={ROUTES.dashboard.endpoint(r.method, r.endpoint)} className={BUTTON.secondary}>
+            Endpoint details
+          </Link>
+          <Link href={logsSearchUrl(r.endpoint)} className={BUTTON.secondary}>
+            Other requests to this endpoint
+          </Link>
+        </div>
       </header>
 
       {/* The three things you look at first: how it ended, how long it took, when. */}

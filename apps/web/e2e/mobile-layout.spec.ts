@@ -20,7 +20,20 @@ test('dashboard pages fit a phone screen', async ({ page }) => {
   test.setTimeout(120_000);
   await registerViaUi(page);
   const overflowing: Record<string, number> = {};
-  for (const path of ['/overview', '/analytics', '/live-traffic', '/logs', '/keys', '/alerts', '/insights', '/billing', '/settings']) {
+  for (const path of [
+    '/overview',
+    '/analytics',
+    '/live-traffic',
+    '/endpoints',
+    '/errors',
+    '/activity',
+    '/logs',
+    '/keys',
+    '/alerts',
+    '/insights',
+    '/billing',
+    '/settings',
+  ]) {
     await page.goto(path);
     await page.waitForLoadState('networkidle').catch(() => undefined);
     const { scroll, view } = await pageWidth(page);

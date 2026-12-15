@@ -14,6 +14,9 @@ export function isPublicPath(pathname: string): boolean {
 const DASHBOARD_SEGMENTS = [
   'overview',
   'live-traffic',
+  'endpoints',
+  'errors',
+  'activity',
   'logs',
   'analytics',
   'requests',

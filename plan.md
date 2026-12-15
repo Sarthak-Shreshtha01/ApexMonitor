@@ -152,7 +152,7 @@ Goal: correct numbers at real volume, with no silent loss.
 - [ ] **OTLP ingest** (ADR-0005): `/v1/traces`, `/v1/metrics`, `/v1/logs` (HTTP/protobuf + JSON; gRPC later). Map to internal model. This gives every language for free.
 - [ ] Real distributed traces: spans with parent/child, service map, trace ↔ log correlation via `trace_id`.
 - [ ] Structured application logs (not only request logs): level, message, attributes, full-text search.
-- [ ] Error tracking: exception capture in SDKs, fingerprinting/grouping, first/last seen, source maps for browser.
+- [ ] Error tracking: exception capture in SDKs, fingerprinting/grouping, first/last seen, source maps for browser. _(2026-12-15: an Errors page groups failed requests by endpoint and status with trend and first/last seen; messages and stack traces still need SDK capture)_
 - [ ] Uptime/synthetic checks (HTTP, keyword, TLS expiry) + public status pages.
 - [ ] Infra metrics: accept Prometheus remote-write or OTel host metrics (CPU, memory, disk, network, container).
 

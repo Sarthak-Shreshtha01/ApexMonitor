@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ProjectsService } from './projects.service';
-import { BillingOwnerDto, CreateProjectDto, RenameProjectDto } from './dto/project.dto';
+import { ActivityQueryDto, BillingOwnerDto, CreateProjectDto, RenameProjectDto } from './dto/project.dto';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 
@@ -60,6 +60,12 @@ export class ProjectsController {
       });
     }
     res.status(200).json(successBody(res, { project }));
+  };
+
+  /** GET /projects/:projectId/activity (owner): who changed what, newest first. */
+  activity = async (req: Request, res: Response): Promise<void> => {
+    const { before, limit } = ActivityQueryDto.parse(req.query);
+    res.status(200).json(successBody(res, await auditLogService.listForProject(req.project!.id, { before, limit })));
   };
 
   createMine = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
