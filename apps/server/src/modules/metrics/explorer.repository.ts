@@ -126,7 +126,7 @@ export class ExplorerRepository {
       { $match: match },
       {
         $facet: {
-          statusCodes: [{ $group: { _id: '$statusCode', count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 20 }],
+          statusCodes: [{ $group: { _id: '$statusCode', count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 20 }],
           latency: [
             {
               $bucket: {
@@ -213,7 +213,8 @@ export class ExplorerRepository {
           },
         },
         { $match: { count: { $gt: 0 } } },
-        { $sort: { count: -1 } },
+        // Ties in a stable order, so the list doesn't reshuffle between refreshes.
+        { $sort: { count: -1, '_id.statusCode': 1, '_id.endpoint': 1, '_id.method': 1 } },
         { $limit: 100 },
       ]).option({ maxTimeMS: MAX_TIME_MS }),
       ApiLog.aggregate<{ _id: { method: string; endpoint: string; statusCode: number; t: Date }; n: number }>([
