@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { FakePg, FakeRedis } from '../../helpers/fakes';
@@ -160,6 +160,12 @@ describe('authRateLimit', () => {
 
   beforeEach(() => {
     redis.store.clear();
+    // Pin the clock mid-minute: the window slides in real time, and a loop of requests that
+    // crosses a minute boundary on a slow runner would see the old minute weigh a little less.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 15, 10, 0, 30));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('allows AUTH_RATE_LIMIT_RPM attempts per email a minute, then 429 with Retry-After', async () => {
