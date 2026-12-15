@@ -29,7 +29,7 @@ docker compose up -d                       # Mongo :27018, Postgres :9999, Redis
 npm install
 npm run dev:server                         # API + all workers + Socket.IO (tsx watch), default PORT 3000
 npm run dev:web                            # Next.js dashboard
-npm run dev:seed                           # demo account + a day of realistic data (local dev only)
+npm run dev:seed                           # demo account, 5 projects, 14 days of realistic data (local dev only; SEED_DAYS, SEED_VOLUME)
 npm run geoip:update                       # DB-IP country database → data/geoip/ (set GEOIP_DB_PATH)
 APEX_API_KEY=pk_test_… npm run demo:app     # sample shop API on the TS SDK sending live traffic, with an incident (local dev only)
 npm run build --workspace=apps/server      # tsc --noEmit + esbuild bundle → apps/server/dist/bootstrap.js
