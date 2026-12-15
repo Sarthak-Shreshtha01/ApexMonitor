@@ -7,8 +7,8 @@ const config: Config = {
     extend: {
       // Colours are defined once, as @theme tokens in app/globals.css.
       fontFamily: {
-        sans: ['var(--font-sans)', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'JetBrains Mono', 'monospace'],
+        sans: ['var(--font-sans)', 'Geist', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'Geist Mono', 'monospace'],
       },
       borderRadius: {
         sm: '4px',

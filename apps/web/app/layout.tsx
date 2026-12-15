@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { AppProviders } from './providers/AppProviders';
 import './globals.css';
 import 'leaflet/dist/leaflet.css';
 
-const inter = Inter({
+const inter = Geist({
   variable: '--font-sans',
   subsets: ['latin'],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = Geist_Mono({
   variable: '--font-mono',
   subsets: ['latin'],
 });

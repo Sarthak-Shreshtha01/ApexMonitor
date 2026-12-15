@@ -152,14 +152,14 @@ export function HeroSection() {
                     className="opacity-30"
                     d="M0,240 Q100,230 200,235 T400,210 T600,225 T800,220"
                     fill="none"
-                    stroke="#5b8cff"
+                    stroke="#52a8ff"
                     strokeWidth="2"
                   ></path>
                   <path
                     className="opacity-60"
                     d="M0,200 Q100,180 200,195 T400,160 T600,185 T800,170"
                     fill="none"
-                    stroke="#2fbf71"
+                    stroke="#45c486"
                     strokeWidth="2"
                   ></path>
                   <path
@@ -169,8 +169,8 @@ export function HeroSection() {
                     stroke="currentColor"
                     strokeWidth="3"
                   ></path>
-                  <circle className="animate-ping" cx="400" cy="80" fill="#5b8cff" r="4"></circle>
-                  <circle cx="400" cy="80" fill="#5b8cff" r="3"></circle>
+                  <circle className="animate-ping" cx="400" cy="80" fill="#52a8ff" r="4"></circle>
+                  <circle cx="400" cy="80" fill="#52a8ff" r="3"></circle>
                 </svg>
                 <div className="absolute left-1/2 top-10 -translate-x-1/2 bg-surface-container/80 backdrop-blur-xl p-3 rounded-lg border border-primary/40 text-[10px] font-mono z-10">
                   <div className="text-primary border-b border-outline-variant pb-1 mb-1">12:00 UTC</div>

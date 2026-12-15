@@ -69,7 +69,7 @@ function HeatOverlay({ points, maxViews }: { points: MarkerPoint[]; maxViews: nu
       gradient: {
         0.15: '#12203f',
         0.45: '#1f3f86',
-        0.72: '#3b6ef5',
+        0.72: '#0a72ef',
         1.0: '#8fb0ff',
       },
     });
@@ -186,9 +186,9 @@ export function GeoIpLeafletMapClient({
                   center={[point.lat, point.lng]}
                   radius={9 + ratio * 18}
                   pathOptions={{
-                    color: 'rgba(91, 140, 255, 0.15)',
+                    color: 'rgba(82, 168, 255, 0.15)',
                     weight: 0,
-                    fillColor: 'rgba(91, 140, 255, 0.25)',
+                    fillColor: 'rgba(82, 168, 255, 0.25)',
                     fillOpacity: 0.45,
                     className: 'geo-point-glow',
                   }}
@@ -207,7 +207,7 @@ export function GeoIpLeafletMapClient({
                 pathOptions={{
                   color: '#d6e2ff',
                   weight: 0.8,
-                  fillColor: '#5b8cff',
+                  fillColor: '#52a8ff',
                   fillOpacity: 0.72,
                   className: 'geo-point-core',
                 }}

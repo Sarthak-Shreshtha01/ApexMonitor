@@ -6,13 +6,13 @@
  * warning (4xx, slow), red is failure (5xx, errors). Nothing healthy is ever drawn red.
  */
 export const CHART = {
-  primary: '#5b8cff',
-  success: '#2fbf71',
+  primary: '#52a8ff',
+  success: '#45c486',
   warning: '#f5a524',
-  error: '#f2555a',
-  neutral: '#8a94a6',
-  redirect: '#2dd4bf',
-  grid: '#232a37',
-  axis: '#8a94a6',
-  surface: '#11151d',
+  error: '#ff6166',
+  neutral: '#8f8f8f',
+  redirect: '#3ecfb2',
+  grid: '#1f1f1f',
+  axis: '#8f8f8f',
+  surface: '#0a0a0a',
 } as const;

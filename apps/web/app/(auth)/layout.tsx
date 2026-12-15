@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          backgroundImage: 'radial-gradient(circle, rgba(91, 140, 255, 0.06) 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(circle, rgba(82, 168, 255, 0.06) 1px, transparent 1px)',
           backgroundSize: '32px 32px',
         }}
       ></div>
