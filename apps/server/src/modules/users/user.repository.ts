@@ -221,16 +221,41 @@ export class UserRepository {
     return rows[0];
   }
 
+  /**
+   * Changes a member's role. The project's billing owner stays an owner (checked in the same
+   * statement, so a concurrent billing change can't slip between check and write): undefined then.
+   */
   async updateMemberRole(projectId: string, userId: string, role: string) {
     const { rows } = await this.db.query(
       `UPDATE project_members SET role = $1 WHERE project_id = $2 AND user_id = $3
+          AND ($1 = 'owner' OR user_id <> (SELECT owner_user_id FROM projects WHERE id = $2))
        RETURNING user_id, role`,
       [role, projectId, userId],
     );
     return rows[0];
   }
 
-  async removeMember(projectId: string, userId: string) {
-    await this.db.query(`DELETE FROM project_members WHERE project_id = $1 AND user_id = $2`, [projectId, userId]);
+  /** Removes a member, never the project's billing owner. False if nothing was removed. */
+  async removeMember(projectId: string, userId: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `DELETE FROM project_members WHERE project_id = $1 AND user_id = $2
+          AND user_id <> (SELECT owner_user_id FROM projects WHERE id = $1)`,
+      [projectId, userId],
+    );
+    return (rowCount ?? 0) > 0;
+  }
+
+  /**
+   * Bills the project to `toUserId` (KI-7), only if it is still billed to `fromUserId` and the new
+   * payer is an owner of it, in one statement. False if either condition no longer holds.
+   */
+  async changeBillingOwner(projectId: string, fromUserId: string, toUserId: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `UPDATE projects SET owner_user_id = $3, updated_at = NOW()
+        WHERE id = $1 AND owner_user_id = $2
+          AND EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $3 AND role = 'owner')`,
+      [projectId, fromUserId, toUserId],
+    );
+    return (rowCount ?? 0) > 0;
   }
 }

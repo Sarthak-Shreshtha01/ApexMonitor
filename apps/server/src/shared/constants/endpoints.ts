@@ -96,6 +96,8 @@ export const SERVER_ENDPOINTS = {
     member: '/:projectId/members/:memberId',
     invitations: '/:projectId/invitations',
     invitation: '/:projectId/invitations/:invitationId',
+    /** Owners: who pays for the project (KI-7). */
+    billingOwner: '/:projectId/billing-owner',
   },
   invitations: {
     /** Public, rate limited: { token } → what the invitation is for. */

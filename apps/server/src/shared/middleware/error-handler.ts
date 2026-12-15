@@ -15,6 +15,17 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
     message: 'Alert email can only go to a member of this project who has confirmed that address',
   },
   PROJECT_ACCESS_DENIED: { status: 403, code: 'FORBIDDEN', message: 'Project access denied' },
+  NOT_BILLING_OWNER: {
+    status: 403,
+    code: 'NOT_BILLING_OWNER',
+    message: 'Only the person who pays for this project can move its bill to someone else. You can take it onto your own plan.',
+  },
+  BILLING_OWNER_MUST_BE_OWNER: {
+    status: 400,
+    code: 'BILLING_OWNER_MUST_BE_OWNER',
+    message: 'Only an owner of the project can pay for it.',
+  },
+  BILLING_OWNER_CHANGED: { status: 409, code: 'CONFLICT', message: 'Billing for this project just changed. Reload and try again.' },
   RATE_LIMITED: { status: 429, code: 'RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded (events per minute for this project)' },
   KEY_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Key not found' },
   TRACE_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Trace not found' },

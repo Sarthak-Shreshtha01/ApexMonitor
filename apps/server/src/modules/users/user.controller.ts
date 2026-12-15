@@ -16,6 +16,10 @@ const USER_ERRORS: Record<string, { status: number; message: string }> = {
   PROJECT_ACCESS_DENIED: { status: 403, message: 'You do not have access to this project.' },
   CANNOT_DEMOTE_LAST_OWNER: { status: 400, message: 'A project needs at least one owner. Make someone else an owner first.' },
   CANNOT_REMOVE_LAST_OWNER: { status: 400, message: 'A project needs at least one owner. Add another owner first.' },
+  BILLING_OWNER_MUST_CHANGE_FIRST: {
+    status: 409,
+    message: 'This person pays for the project. Move billing to another owner first (Settings → Project → Billed to).',
+  },
 };
 
 /** Sends a known domain error; returns false for anything else (left to the error handler). */

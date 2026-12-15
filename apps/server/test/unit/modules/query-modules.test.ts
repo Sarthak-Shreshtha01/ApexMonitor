@@ -8,11 +8,13 @@ vi.mock('@infrastructure/db/postgres', () => ({ getPg: () => ({ query: vi.fn(asy
 
 const listProjects = vi.fn();
 const renameProject = vi.fn();
+const changeBillingOwner = vi.fn();
 vi.mock('@modules/users/user.service', () => ({
   UserService: class {
     listProjects = listProjects;
     createProject = vi.fn(async (_u: string, name: string) => ({ ...project('proj_new0000000000000000000'), name }));
     renameProject = renameProject;
+    changeBillingOwner = changeBillingOwner;
   },
 }));
 
@@ -427,6 +429,21 @@ describe('PATCH /projects/:projectId', () => {
     expect((await request(a).patch('/projects/proj_dddddddddddddddddddddddd').set(auth).send({ name: 'Checkout' })).status).toBe(403);
     expect((await request(a).patch(`/projects/${PROJECT_B}`).set(auth).send({ name: 'Checkout' })).status).toBe(403);
     expect((await request(a).patch(`/projects/${PROJECT_A}`).set(auth).send({ name: 'x' })).status).toBe(400);
+  });
+
+  it('PUT /projects/:projectId/billing-owner: owners only, validated, audited only when it changes (KI-7)', async () => {
+    const a = await app;
+    const url = `/projects/${PROJECT_A}/billing-owner`;
+    changeBillingOwner.mockResolvedValue({ project: { ...project(PROJECT_A, 'owner'), ownerUserId: 'usr_2' }, from: 'usr_1' });
+    expect((await request(a).put(url).send({ userId: 'usr_2' })).status).toBe(401);
+    expect((await request(a).put(`/projects/${PROJECT_B}/billing-owner`).set(auth).send({ userId: 'usr_2' })).status).toBe(403);
+    expect((await request(a).put(url).set(auth).send({})).status).toBe(400);
+    const ok = await request(a).put(url).set(auth).send({ userId: 'usr_2' });
+    expect([ok.status, ok.body.data.project.ownerUserId]).toEqual([200, 'usr_2']);
+    expect(changeBillingOwner).toHaveBeenLastCalledWith('usr_1', PROJECT_A, 'usr_2');
+    changeBillingOwner.mockRejectedValueOnce(new Error('NOT_BILLING_OWNER'));
+    const refused = await request(a).put(url).set(auth).send({ userId: 'usr_3' });
+    expect([refused.status, refused.body.error]).toEqual([403, 'NOT_BILLING_OWNER']);
   });
 
   it('404 when the project vanished', async () => {

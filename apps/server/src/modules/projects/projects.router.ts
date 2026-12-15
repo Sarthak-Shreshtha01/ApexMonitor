@@ -28,4 +28,7 @@ router.get(SERVER_ENDPOINTS.projects.invitations, requireAuth, owner, asyncHandl
 router.post(SERVER_ENDPOINTS.projects.invitations, requireAuth, owner, requireVerifiedEmail, asyncHandler(invitations.create));
 router.delete(SERVER_ENDPOINTS.projects.invitation, requireAuth, owner, asyncHandler(invitations.revoke));
 
+// Who pays for the project: owners only; the service decides who may move it where.
+router.put(SERVER_ENDPOINTS.projects.billingOwner, requireAuth, owner, asyncHandler(controller.changeBillingOwner));
+
 export { router as projectsRouter };

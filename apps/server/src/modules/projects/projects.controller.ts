@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ProjectsService } from './projects.service';
-import { CreateProjectDto, RenameProjectDto } from './dto/project.dto';
+import { BillingOwnerDto, CreateProjectDto, RenameProjectDto } from './dto/project.dto';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 
@@ -38,6 +38,27 @@ export class ProjectsController {
       ipAddress: req.ip,
       userAgent: req.get('user-agent') ?? null,
     });
+    res.status(200).json(successBody(res, { project }));
+  };
+
+  /** PUT /projects/:projectId/billing-owner (owner): bill the project to another owner, or to yourself. */
+  changeBillingOwner = async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user!.id;
+    const projectId = req.params.projectId as string;
+    const { userId: toUserId } = BillingOwnerDto.parse(req.body);
+    const { project, from } = await this.service.changeBillingOwner(userId, projectId, toUserId);
+    if (from !== toUserId) {
+      void auditLogService.recordSafe({
+        actorUserId: userId,
+        projectId,
+        action: 'project.billing_owner_changed',
+        resourceType: 'project',
+        resourceId: projectId,
+        metadata: { from, to: toUserId },
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent') ?? null,
+      });
+    }
     res.status(200).json(successBody(res, { project }));
   };
 

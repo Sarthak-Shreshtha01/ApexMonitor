@@ -2,6 +2,7 @@ import { ingestLimitForTier, normalizeTier } from '@shared/rate-limit/ingest-lim
 import { hashPassword, verifyPassword } from '@shared/auth/passwords';
 import crypto from 'crypto';
 import { signAccessToken } from '@shared/auth/tokens';
+import { getRedis } from '@infrastructure/redis';
 import { UserProjectRecord, UserRepository } from './user.repository';
 import { AccountRepository } from '@modules/auth/account.repository';
 import { accountMail, newAccountToken } from '@modules/auth/account.service';
@@ -282,10 +283,16 @@ export class UserService {
       if (owners.length === 1 && owners[0].user_id === memberId) {
         throw new Error('CANNOT_DEMOTE_LAST_OWNER');
       }
+      // The project is billed to its billing owner, who must stay an owner (KI-7).
+      if (project.owner_user_id === memberId) throw new Error('BILLING_OWNER_MUST_CHANGE_FIRST');
     }
 
-    // Update member role
-    await this.repo.updateMemberRole(projectId, memberId, role);
+    const updated = await this.repo.updateMemberRole(projectId, memberId, role);
+    if (!updated) {
+      // Not a member, or became the billing owner meanwhile.
+      if ((await this.repo.getProjectMember(projectId, memberId)) === undefined) throw new Error('USER_NOT_FOUND');
+      throw new Error('BILLING_OWNER_MUST_CHANGE_FIRST');
+    }
 
     const result = await this.repo.getProjectMember(projectId, memberId);
     return {
@@ -311,8 +318,32 @@ export class UserService {
     if (owners.length === 1 && owners[0].user_id === memberId) {
       throw new Error('CANNOT_REMOVE_LAST_OWNER');
     }
+    if (project.owner_user_id === memberId) throw new Error('BILLING_OWNER_MUST_CHANGE_FIRST');
 
-    await this.repo.removeMember(projectId, memberId);
+    const removed = await this.repo.removeMember(projectId, memberId);
+    if (!removed && members.some((m) => m.user_id === memberId)) throw new Error('BILLING_OWNER_MUST_CHANGE_FIRST');
+  }
+
+  /**
+   * Moves who pays for a project (KI-7). The current billing owner can hand it to another owner of
+   * the project; any owner can take it onto their own plan. Nobody can push a bill onto someone
+   * else's account. The project then gets the new payer's plan and limits at once.
+   */
+  async changeBillingOwner(actorId: string, projectId: string, toUserId: string): Promise<{ project: UserProjectSummary; from: string }> {
+    const project = (await this.repo.listProjectsByUserId(actorId)).find((p) => p.id === projectId);
+    if (!project || project.role !== 'owner') throw new Error('PROJECT_ACCESS_DENIED');
+    const from = project.owner_user_id;
+    if (from !== toUserId) {
+      if (actorId !== from && actorId !== toUserId) throw new Error('NOT_BILLING_OWNER');
+      const target = await this.repo.getProjectMember(projectId, toUserId);
+      if (!target || target.role !== 'owner') throw new Error('BILLING_OWNER_MUST_BE_OWNER');
+      if (!(await this.repo.changeBillingOwner(projectId, from, toUserId))) throw new Error('BILLING_OWNER_CHANGED');
+      // Ingest caches the owner of a project for an hour; drop it so the new plan applies now.
+      await getRedis().del(`project_owner:${projectId}`);
+    }
+    const updated = (await this.repo.listProjectsByUserId(actorId)).find((p) => p.id === projectId);
+    if (!updated) throw new Error('PROJECT_NOT_FOUND');
+    return { project: this.mapProjectRecord(updated), from };
   }
 
   /** A new session for a user who has already proven who they are (after the second factor). */

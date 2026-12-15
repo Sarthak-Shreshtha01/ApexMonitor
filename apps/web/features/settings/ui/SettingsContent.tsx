@@ -9,6 +9,8 @@ import { Check, ClipboardCopy, Loader2, Trash2, Users } from 'lucide-react';
 import type { ProjectRole } from '@/features/settings/api/team.service';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { ProjectNameForm } from './ProjectNameForm';
+import { BillingOwnerForm } from './BillingOwnerForm';
+import { memberLockReason } from '@/features/settings/model/billing-owner';
 import { EmailVerificationStatus } from './EmailVerificationStatus';
 import { TwoFactorSettings } from './TwoFactorSettings';
 import { SessionsSettings } from './SessionsSettings';
@@ -63,11 +65,8 @@ export function SettingsContent({
   // Mirror the API's rules so the UI never offers a change it will reject (KI-52).
   const canManageMembers = currentProject?.role === 'owner';
   const ownerCount = membersQuery.data?.filter((m) => m.role === 'owner').length ?? 0;
-  const lockReason = (member: { role: string }): string | null => {
-    if (!canManageMembers) return 'Only project owners can change members.';
-    if (member.role === 'owner' && ownerCount <= 1) return 'A project needs at least one owner. Make someone else an owner first.';
-    return null;
-  };
+  const lockReason = (member: { userId: string; role: string }): string | null =>
+    memberLockReason(member, { canManage: canManageMembers, ownerCount, billingOwnerId: currentProject?.ownerUserId });
 
   // Mutations
   const updateProfileMutation = useMutation({
@@ -362,6 +361,14 @@ export function SettingsContent({
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <ProjectNameForm key={currentProject.id} project={currentProject} />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <BillingOwnerForm
+                          key={currentProject.id}
+                          project={currentProject}
+                          members={membersQuery.data ?? []}
+                          me={profileQuery.data?.id}
+                        />
                       </div>
                       <div className="sm:col-span-2">
                         <div className="space-y-1">

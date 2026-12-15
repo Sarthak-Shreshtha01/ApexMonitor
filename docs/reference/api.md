@@ -127,8 +127,9 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | POST | `/:projectId/invitations` | JWT+O [params] | `{email, role}` | Emails a single-use link (`${FRONTEND_URL}/invite?token=…`, 7 days) to any address, with or without an account; re-inviting replaces the old link. `201 {invitation}`. `409 CONFLICT` already a member or 50 pending; `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
 | DELETE | `/:projectId/invitations/:invitationId` | JWT+O [params] | n/a | Revokes; `404` if not pending |
 | POST | `/:projectId/members` | JWT+O [params] | `{email, role}` | Add an existing user directly (the dashboard sends invitations instead). `role` ∈ `owner \| developer`; `400` otherwise, `404` unknown email, `403 EMAIL_NOT_VERIFIED` if the caller hasn't confirmed their email |
-| PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner |
-| DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner |
+| PATCH | `/:projectId/members/:memberId` | JWT+O [params] | `{role}` | `role` ∈ `owner \| developer`; `400 CANNOT_DEMOTE_LAST_OWNER` for the only owner; `409 BILLING_OWNER_MUST_CHANGE_FIRST` to demote the billing owner |
+| DELETE | `/:projectId/members/:memberId` | JWT+O [params] | n/a | `400 CANNOT_REMOVE_LAST_OWNER` for the only owner; `409 BILLING_OWNER_MUST_CHANGE_FIRST` for the billing owner |
+| PUT | `/:projectId/billing-owner` | JWT+O [params] | `{userId}` | Who pays for the project (`ownerUserId`; the project uses their plan and limits at once). The current payer can choose any owner of the project; another owner can only choose themselves (`403 NOT_BILLING_OWNER` otherwise). `400 BILLING_OWNER_MUST_BE_OWNER` if the target isn't an owner; `409 CONFLICT` if billing changed meanwhile. Choosing the current payer is a no-op. Returns `{project}`; audited as `project.billing_owner_changed` `{from, to}` |
 
 ## Invitations: `/api/v1/invitations`
 

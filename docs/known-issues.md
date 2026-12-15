@@ -26,7 +26,7 @@ _None open._
 ## P1
 
 ### KI-7 Billing is per user, not per organisation
-`modules/billing/*`: AutoPay renewals, dunning and GST invoices exist (2026-12-12), but a subscription belongs to the project owner's account, so a team can't share one bill or move a project to another payer, and there are no refunds or credit notes in the app.
+`modules/billing/*`: a subscription belongs to a person and covers the projects billed to them (`projects.owner_user_id`). A team can consolidate onto one payer by moving each project's billing (Settings → Project → Billed to), but there is no organisation that owns projects and a shared subscription, no seat-based pricing, and no refunds or credit notes in the app (refunds are handled by hand, see `/refunds`).
 **Fix:** plan Phase 5 (organisations own projects and subscriptions).
 
 ---

@@ -31,4 +31,10 @@ export const projectsService = {
     const response = await apiClient.patch<{ project: ProjectSummary }>(ENDPOINTS.projects.project(projectId), { name });
     return response.data.project;
   },
+
+  /** Owners only: bill the project to another owner (if you pay for it) or to yourself (KI-7). */
+  async changeBillingOwner(projectId: string, userId: string): Promise<ProjectSummary> {
+    const response = await apiClient.put<{ project: ProjectSummary }>(ENDPOINTS.projects.billingOwner(projectId), { userId });
+    return response.data.project;
+  },
 };

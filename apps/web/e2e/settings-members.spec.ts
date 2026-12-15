@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { API_URL, PASSWORD, confirmEmailViaLink, latestEmailLink, registerViaUi, uniqueEmail } from './helpers';
 
-// KI-52: Settings only offers member changes the API will accept, and says why when it won't.
+// KI-52 / KI-7: Settings only offers member changes the API will accept, and says why when it won't.
 test('the only owner cannot be demoted or removed; other members can be managed', async ({ page, request }) => {
   const ownerEmail = await registerViaUi(page);
   await confirmEmailViaLink(page, ownerEmail); // adding members needs a confirmed account
@@ -38,8 +38,24 @@ test('the only owner cannot be demoted or removed; other members can be managed'
   const devRole = page.getByRole('combobox', { name: 'Role for Dev Member' });
   await expect(devRole).toBeEnabled();
   await devRole.selectOption('owner');
-  // Two owners now: either may be demoted.
+  // Two owners now, but I pay for the project (KI-7): I stay an owner until billing moves.
+  await expect(myRole).toBeDisabled();
+  await expect(page.getByText('Pays for this project.').first()).toBeVisible();
+  await expect(devRole).toBeEnabled();
+
+  // Move the bill to the other owner: now they are locked and I can step down.
+  const billedTo = page.getByLabel('Billed to');
+  await billedTo.selectOption({ label: 'Dev Member' });
+  await page.getByRole('button', { name: 'Move billing' }).click();
+  await expect(page.getByText('Now billed to Dev Member.')).toBeVisible();
   await expect(myRole).toBeEnabled();
+  await expect(devRole).toBeDisabled();
+
+  // Any owner can take the bill back onto their own plan.
+  await page.getByLabel('Billed to').selectOption({ label: 'E2E User (you)' });
+  await page.getByRole('button', { name: 'Move billing' }).click();
+  await expect(page.getByText('Now billed to you.')).toBeVisible();
+  await expect(devRole).toBeEnabled();
   await devRole.selectOption('developer');
   await expect(myRole).toBeDisabled();
 

@@ -12,6 +12,10 @@ export class ProjectsService {
     return this.usersService.renameProject(userId, projectId, dto.name);
   }
 
+  async changeBillingOwner(userId: string, projectId: string, toUserId: string) {
+    return this.usersService.changeBillingOwner(userId, projectId, toUserId);
+  }
+
   async createUserProject(userId: string, dto: CreateProjectRequest) {
     return this.usersService.createProject(userId, dto.name);
   }

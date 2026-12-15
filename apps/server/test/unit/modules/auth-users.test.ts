@@ -36,8 +36,9 @@ const userRepo = {
   listProjectMembers: vi.fn(),
   addProjectMember: vi.fn(),
   getProjectMember: vi.fn(),
-  updateMemberRole: vi.fn(),
-  removeMember: vi.fn(),
+  updateMemberRole: vi.fn(async (_p: string, user: string, role: string) => ({ user_id: user, role })),
+  removeMember: vi.fn(async () => true),
+  changeBillingOwner: vi.fn(async () => true),
 };
 vi.mock('@modules/users/user.repository', () => ({
   UserRepository: class {
@@ -510,6 +511,79 @@ describe('UserService', () => {
       userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'u', role: 'developer' });
       await service.updateMemberRole('u', PROJECT_A, 'u', 'developer');
       expect(userRepo.updateMemberRole).toHaveBeenCalledWith(PROJECT_A, 'u', 'developer');
+    });
+
+    it('the billing owner cannot be demoted or removed until billing moves (KI-7)', async () => {
+      userRepo.listProjectMembers.mockResolvedValue([
+        { user_id: 'u', role: 'owner' },
+        { user_id: 'usr_o', role: 'owner' },
+      ]);
+      userRepo.updateMemberRole.mockClear();
+      userRepo.removeMember.mockClear();
+      await expect(service.updateMemberRole('u', PROJECT_A, 'usr_o', 'developer')).rejects.toThrow('BILLING_OWNER_MUST_CHANGE_FIRST');
+      await expect(service.removeMember('u', PROJECT_A, 'usr_o')).rejects.toThrow('BILLING_OWNER_MUST_CHANGE_FIRST');
+      expect(userRepo.updateMemberRole).not.toHaveBeenCalled();
+      expect(userRepo.removeMember).not.toHaveBeenCalled();
+      // Making them an owner again is fine.
+      userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'usr_o', role: 'owner' });
+      await expect(service.updateMemberRole('u', PROJECT_A, 'usr_o', 'owner')).resolves.toMatchObject({ role: 'owner' });
+    });
+
+    it('the database refuses a race where someone became the billing owner meanwhile', async () => {
+      userRepo.listProjectMembers.mockResolvedValue([
+        { user_id: 'u', role: 'owner' },
+        { user_id: 'o2', role: 'owner' },
+      ]);
+      userRepo.updateMemberRole.mockResolvedValueOnce(undefined);
+      userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'o2', role: 'owner' });
+      await expect(service.updateMemberRole('u', PROJECT_A, 'o2', 'developer')).rejects.toThrow('BILLING_OWNER_MUST_CHANGE_FIRST');
+      userRepo.updateMemberRole.mockResolvedValueOnce(undefined);
+      userRepo.getProjectMember.mockResolvedValueOnce(undefined);
+      await expect(service.updateMemberRole('u', PROJECT_A, 'ghost', 'developer')).rejects.toThrow('USER_NOT_FOUND');
+      userRepo.removeMember.mockResolvedValueOnce(false);
+      await expect(service.removeMember('u', PROJECT_A, 'o2')).rejects.toThrow('BILLING_OWNER_MUST_CHANGE_FIRST');
+      userRepo.removeMember.mockResolvedValueOnce(false);
+      await expect(service.removeMember('u', PROJECT_A, 'ghost')).resolves.toBeUndefined(); // already gone
+    });
+
+    describe('changing who pays (KI-7)', () => {
+      beforeEach(() => {
+        userRepo.changeBillingOwner.mockClear();
+        redis.del.mockClear();
+      });
+      const asPayer = () => userRepo.listProjectsByUserId.mockResolvedValue([{ ...projRecord(PROJECT_A, 'owner'), owner_user_id: 'u' }]);
+
+      it('the payer hands it to another owner; the ingest owner cache is dropped', async () => {
+        asPayer();
+        userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'o2', role: 'owner' });
+        const { from } = await service.changeBillingOwner('u', PROJECT_A, 'o2');
+        expect(from).toBe('u');
+        expect(userRepo.changeBillingOwner).toHaveBeenCalledWith(PROJECT_A, 'u', 'o2');
+        expect(redis.del).toHaveBeenCalledWith(`project_owner:${PROJECT_A}`);
+      });
+
+      it('an owner who does not pay can take it, but cannot push it onto another owner', async () => {
+        userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'u', role: 'owner' });
+        await service.changeBillingOwner('u', PROJECT_A, 'u');
+        expect(userRepo.changeBillingOwner).toHaveBeenCalledWith(PROJECT_A, 'usr_o', 'u');
+        await expect(service.changeBillingOwner('u', PROJECT_A, 'o2')).rejects.toThrow('NOT_BILLING_OWNER');
+      });
+
+      it('refuses non-owners, non-owner targets and a lost race; the current payer is a no-op', async () => {
+        await expect(service.changeBillingOwner('u', 'proj_dev', 'u')).rejects.toThrow('PROJECT_ACCESS_DENIED');
+        asPayer();
+        userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'd', role: 'developer' });
+        await expect(service.changeBillingOwner('u', PROJECT_A, 'd')).rejects.toThrow('BILLING_OWNER_MUST_BE_OWNER');
+        userRepo.getProjectMember.mockResolvedValueOnce(undefined);
+        await expect(service.changeBillingOwner('u', PROJECT_A, 'x')).rejects.toThrow('BILLING_OWNER_MUST_BE_OWNER');
+        userRepo.getProjectMember.mockResolvedValueOnce({ user_id: 'o2', role: 'owner' });
+        userRepo.changeBillingOwner.mockResolvedValueOnce(false);
+        await expect(service.changeBillingOwner('u', PROJECT_A, 'o2')).rejects.toThrow('BILLING_OWNER_CHANGED');
+        userRepo.changeBillingOwner.mockClear();
+        await expect(service.changeBillingOwner('u', PROJECT_A, 'u')).resolves.toMatchObject({ from: 'u' });
+        expect(userRepo.changeBillingOwner).not.toHaveBeenCalled();
+        expect(redis.del).not.toHaveBeenCalled();
+      });
     });
 
     it('member DTOs only accept owner or developer (KI-38)', async () => {

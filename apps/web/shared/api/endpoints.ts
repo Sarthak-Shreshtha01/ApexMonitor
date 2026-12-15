@@ -48,6 +48,7 @@ export const ENDPOINTS = {
     removeMember: (projectId: string, memberId: string) => `/api/v1/projects/${projectId}/members/${memberId}`,
     invitations: (projectId: string) => `/api/v1/projects/${projectId}/invitations`,
     invitation: (projectId: string, invitationId: number) => `/api/v1/projects/${projectId}/invitations/${invitationId}`,
+    billingOwner: (projectId: string) => `/api/v1/projects/${projectId}/billing-owner`,
   },
   logs: {
     list: '/api/v1/logs',
