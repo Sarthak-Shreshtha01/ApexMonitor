@@ -55,7 +55,8 @@ export default function TermsPage() {
       <h2>Plans and payment</h2>
       <p>
         The free plan has the limits shown on the billing page. Paid plans are charged in advance through PhonePe; the price (including GST)
-        and the period are shown before you pay, and every payment comes with a tax invoice.
+        and the period are shown before you pay, and every payment comes with a tax invoice. A plan covers the projects billed to you. An
+        owner of a project can move its billing to another owner, or onto their own plan; the project then uses that person&apos;s plan.
       </p>
       <ul>
         <li>

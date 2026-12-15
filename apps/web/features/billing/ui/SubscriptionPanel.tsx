@@ -75,7 +75,8 @@ export function SubscriptionPanel() {
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-on-surface-variant">
               <li className="flex gap-2">
-                <Check className="mt-0.5 w-4 h-4 shrink-0 text-primary" aria-hidden="true" /> 10× the ingest limit on every project you own
+                <Check className="mt-0.5 w-4 h-4 shrink-0 text-primary" aria-hidden="true" /> 10× the ingest limit on every project billed
+                to you
               </li>
               <li className="flex gap-2">
                 <Check className="mt-0.5 w-4 h-4 shrink-0 text-primary" aria-hidden="true" /> A GST invoice for every payment

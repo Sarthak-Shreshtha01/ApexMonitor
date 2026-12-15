@@ -25,7 +25,7 @@ const PLANS = [
     blurb: 'For production traffic across several services.',
     price: '₹2,999',
     period: 'per 30 days, GST included',
-    features: ['600,000 ingested requests per minute (10×)', 'Applies to every project you own', ...SHARED],
+    features: ['600,000 ingested requests per minute (10×)', 'Applies to every project billed to you', ...SHARED],
     cta: 'Start free, upgrade any time',
     featured: true,
   },
