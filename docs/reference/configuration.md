@@ -29,6 +29,8 @@ Read from the process environment and validated with Zod by `apps/server/src/con
 | `API_BASE_URL` | no | `http://localhost:3000` | Public API URL (OAuth redirects) |
 | `FRONTEND_URL` | no | `http://localhost:3001` | Web URL (OAuth callback redirect, links in account emails) |
 | `GEOIP_DB_PATH` | no | unset | Country database in MaxMind DB format (DB-IP Lite or GeoLite2 Country). Gives API requests a country (from the client IP the SDK reports) and page views one when no trusted CDN header is present. Reloaded within 10 minutes when the file is replaced. `npm run geoip:update` downloads DB-IP Lite (CC BY 4.0; the dashboard shows the attribution). Unset or unreadable: no countries |
+| `ANTHROPIC_API_KEY` | no | unset | Enables the optional AI summary on the Incident analysis page (`POST /analysis/ai-summary`). Only aggregated counts are sent to Claude (see the API reference). Unset: the button is hidden and the rule-based findings still work |
+| `AI_ANALYSIS_MODEL` | no | `claude-opus-5-5` | Claude model for the AI summary. Requests use server-side refusal fallbacks |
 | `SMTP_URL` | no (required by `docker-compose.prod.yml`) | unset | Outbound email (account emails and alert email), e.g. `smtps://user:pass@smtp.example.com:465`. Unset: account emails (reset, verification) are printed to the server log outside production; in production they are not sent and their outbox rows end as failed |
 | `MAIL_FROM` | no | `ApexMonitor <no-reply@localhost>` | Sender of account emails |
 | `AUTH_RATE_LIMIT_RPM` | no | `20` | Sign-in / sign-up / password-reset / verify attempts per minute per email address; per client IP it is 5× this |

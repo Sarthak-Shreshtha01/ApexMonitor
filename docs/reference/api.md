@@ -187,7 +187,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | GET | `/devices` | JWT | same |
 | GET | `/geo` | JWT | same |
 | GET | `/referrers` | JWT | same |
-| GET | `/insights` | JWT+P [query] | Speed Insights and engagement (Web analytics page). `?projectId&timeframe` (1h\|6h\|24h\|7d, 24h). From raw browser events (kept `RUM_RAW_EVENT_RETENTION_DAYS`, 7). Returns `{timeframe, rawRetentionDays, thresholds, score (0–100, LCP 50% / FCP 25% / TTFB 25%; good = 1, needs improvement = ½), vitals:{lcp,fcp,ttfb:{p75, samples, good, needsImprovement, poor}}, trend:[{bucket, lcpP75, fcpP75, ttfbP75, samples}], routes:[{path, views, samples, lcpP75, fcpP75, ttfbP75, poorLcpShare}], devices[], countries[], os:[{os, views}], engagement:{pageViews, visitors, sessions, bounceRate, pagesPerSession, medianSessionSeconds}, previous (engagement for the window before, or null past retention)}`. Cached 30 s |
+| GET | `/insights` | JWT+P [query] | Speed Insights and engagement (Web analytics page). `?projectId&timeframe` (1h\|6h\|24h\|7d, 24h). From raw browser events (kept `RUM_RAW_EVENT_RETENTION_DAYS`, 7). Returns `{timeframe, rawRetentionDays, thresholds, score (0–100, LCP 50% / FCP 25% / TTFB 25%; good = 1, needs improvement = ½), vitals:{lcp,fcp,ttfb:{p75, samples, good, needsImprovement, poor}}, trend:[{bucket, lcpP75, fcpP75, ttfbP75, samples}], routes:[{path, views, samples, lcpP75, fcpP75, ttfbP75, poorLcpShare}], devices[], countries[], os:[{os, views}], engagement:{pageViews, visitors, sessions, bounceRate, pagesPerSession, medianSessionSeconds}, previous (engagement for the window before, or null past retention), audienceCountries:[{country, views, visitors, sessions}] (top 20 by page views, `XX` = unknown), countryTrend:{countries[] (the 5 busiest, never `XX`), points:[{bucket, <country>: views, other}]} (hourly, daily bins for 7d), entryPages / exitPages:[{path, sessions}] (first / last page of each session, top 10), hourOfDay[24] (page views per UTC hour of day)}`. Cached 30 s |
 
 RUM ingest body:
 
@@ -246,6 +246,8 @@ Changes are recorded in the project activity log (`slo.created`, `slo.updated`, 
 |---|---|---|---|
 | GET | `/` | JWT+P [query] | `projectId, method?, statusClass? (2xx…5xx, or error = any status ≥ 400), endpoint?, search?, from?, to? (ISO), page, limit (1–200, 25)` |
 
+The page of logs is always read fresh. The `summary` and `total` (a count over every matching log) are shared between identical queries: concurrent ones wait for one scan, and the result is kept for 10 s, with a `to` in the current 10 s (or none) treated as "now". Totals can therefore lag new traffic by up to 10 s.
+
 ## Traces: `/api/v1/traces`
 
 | Method | Path | Auth | Query |
@@ -260,6 +262,19 @@ Traces are request logs; `traceId` = server-generated `reqId`. `spans` holds one
 | Method | Path | Auth | Query |
 |---|---|---|---|
 | GET | `/` | JWT+P [query] | `projectId, limit (1–50, 10)` → `{projectId, insights:[{id, endpoint, severity, type, message, metadata:{method, currentP99, baselineP99, zScore, baselineMinutes, minute}, isRead, createdAt}]}`, newest first. Shown on the dashboard's Insights page |
+
+## Analysis: `/api/v1/analysis`
+
+Incident analysis: a window against the stretch just before it (4× its length, 1–24 h), from raw logs. JWT+P (any member).
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/` | JWT+P [query] | `?projectId&from&to&method?&endpoint?`. The window is at most 24 h, `to` after `from`, and `from` within log retention (else `400 ANALYSIS_OUTSIDE_RETENTION`). Returns `{window, baseline, scope:{method, endpoint, text}, overall:{incident, baseline: {requests, errors, errorRate, p95, requestsPerMinute}}, summary, findings[], dimensions, ai:{available}}`. Cached 60 s |
+| POST | `/ai-summary` | JWT+P [body] | `{projectId, from, to, method?, endpoint?}` → `{summary, declined}`. `503` when the server has no `ANTHROPIC_API_KEY`, `502` when the call fails. Cached 15 min |
+
+- `dimensions`: `endpoint` (`METHOD /path`), `status`, `region`, `client` (IP hash), `userAgent`, `sdkVersion`, `tag`; each `[{value, incident, baseline}]` with `{requests, errors (status ≥ 400), serverErrors (5xx), p95}`, at most 25 per dimension, most incident errors first.
+- `findings`: `[{kind, dimension, value, text, score (0–100), evidence}]`, at most 12, most likely first. Kinds: `concentrated` (most failures on one value, beyond its share of traffic and more than in the baseline), `new` (a value absent from the baseline, e.g. a new SDK version or tag), `error_rate_up`, `slower` (endpoint p95 at least doubled), `traffic_surge`, `dominant_client`. Computed by fixed rules; a value carrying 90% or more of the traffic is not reported as a cause.
+- AI summary: Claude (`AI_ANALYSIS_MODEL`, default `claude-opus-5-5`, with server-side fallbacks) receives only the totals, the findings and the endpoint, status, country, SDK version and tag breakdowns (8 rows each). Client IP hashes, user agents and request contents are never sent. `declined: true` when the model refuses; the rule-based summary and findings are unaffected.
 
 ## Billing: `/api/v1/billing`
 
@@ -285,10 +300,12 @@ Reads need project membership; writes need the **owner** role (rules send data t
 | PATCH | `/rules/:ruleId` | JWT+O [query] | `?projectId`; any subset of the create fields except `projectId` | `200 {rule}`; `404` if not in this project |
 | DELETE | `/rules/:ruleId` | JWT+O [query] | `?projectId` | `204`; `404` if not in this project |
 | GET | `/events` | JWT+P [query] | `?projectId&ruleId?&limit?` (1–200, default 50) | `{projectId, events[]}`, newest first |
+| GET | `/remediations` | JWT+P [query] | `?projectId&limit?` (1–200, default 50) | `{projectId, runs[]}`, newest first |
 
 Rule fields:
 
-- `conditionType`: `error_rate_high` (threshold = percent, 0–100, errors are status ≥ 400) or `latency_p99_high` (threshold = ms).
+- `conditionType`: `error_rate_high` (threshold = percent, 0–100, errors are status ≥ 400), `latency_p99_high` (threshold = ms) or `slo_burn_rate` (threshold = burn rate, up to 1000; 14.4 is the usual page level).
+- `sloId`: required for `slo_burn_rate` and refused otherwise (`400`); an objective of this project (`404` otherwise). The rule fires when the objective's budget burns at least `threshold`× over both the last hour and the last 6 hours, or when the budget is spent; `windowMinutes` and `endpointFilter` are ignored (the objective has its own scope). `value` is the 1-hour burn rate. Deleting the objective deletes the rule.
 - `windowMinutes`: 1–1440, default 5. Evaluated over raw logs whose `timestamp` falls in the last N minutes.
 - `endpointFilter`: a normalised endpoint such as `/orders/:id`.
 - `notifyWebhook`: must be `https://` to a public host. It receives `{eventId, text, source, status: "triggered" | "resolved", rule: {id, name, condition, threshold, windowMinutes}, projectId, value}` with header `X-ApexMonitor-Event-Id: <eventId>`. Delivery is at least once (retried with backoff for about 3 hours when the receiver fails or is down), so a receiver may see the same `eventId` twice and should ignore repeats. Any 2xx counts as delivered.
@@ -296,10 +313,13 @@ Rule fields:
 - `notifySlack`: a Slack incoming-webhook URL (`https://hooks.slack.com/services/…`). Receives `{text}` with the message and a link to Alerts.
 - Setting `notifyEmail`, `notifySlack` or `notifyWebhook` needs a confirmed email address: otherwise `403 EMAIL_NOT_VERIFIED`. Rules without channels work for everyone (shown in the dashboard and header).
 - All channels are delivered through the outbox, at least once, with the same retry schedule.
+- `remediationUrl` (optional): an `https://` hook to call when the rule fires, for example a job that rolls back a deploy or restarts a worker. Needs a confirmed email, like the channels. It receives `{action: "remediate", source, text, rule: {id, name, condition, threshold}, projectId, value, eventId}` with `X-ApexMonitor-Event-Id`, through the outbox (at least once, SSRF-guarded). `remediationDryRun` (default `true`) records each firing without calling anything. `remediationCooldownMinutes` (1–1440, default 30): at most one call per cooldown; resolving never calls it. Each run is listed by `GET /remediations` and recorded in Activity (`remediation.dry_run`, `remediation.succeeded`, `remediation.failed`).
 
-Response fields add `state` (`ok` | `firing`), `lastValue`, `lastEvaluatedAt`, `lastTriggeredAt`, `lastResolvedAt`, `createdAt` and `updatedAt`.
+Response fields add `lastRemediatedAt`, `state` (`ok` | `firing`), `lastValue`, `lastEvaluatedAt`, `lastTriggeredAt`, `lastResolvedAt`, `createdAt` and `updatedAt`.
 
 Events are `{id, ruleId, ruleName, kind: "triggered" | "resolved", message, value, at}`.
+
+Remediation runs are `{id, ruleId (null once the rule is deleted), ruleName, eventId, url, dryRun, status: "dry_run" | "succeeded" | "retrying" | "failed", attempts, responseStatus, error, createdAt, updatedAt}`. A run is `failed` after the outbox's last attempt (about 3 hours) or at once for an unsafe URL. Runs are kept as long as alert events.
 
 ---
 

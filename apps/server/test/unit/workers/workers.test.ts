@@ -434,6 +434,7 @@ describe('AlertWorker (KI-18)', () => {
       expect.stringContaining('6.00%'),
       6,
       expect.anything(),
+      false, // no remediation hook
     );
     expect(payloadOf('alert.realtime')).toMatchObject({ alertRuleId: 1, projectId: PROJECT_A, severity: 'critical' });
     expect(payloadOf('alert.webhook')).toEqual({
@@ -471,6 +472,7 @@ describe('AlertWorker (KI-18)', () => {
       expect.stringMatching(/^Resolved: r\./),
       0,
       expect.anything(),
+      false, // no remediation hook
     );
     expect(payloadOf('alert.realtime')).toMatchObject({ severity: 'info' });
     expect(payloadOf('alert.webhook').body).toMatchObject({ status: 'resolved' });
@@ -531,6 +533,7 @@ describe('AlertWorker (KI-18)', () => {
       expect.any(String),
       6,
       expect.anything(),
+      false, // no remediation hook
     );
   });
 

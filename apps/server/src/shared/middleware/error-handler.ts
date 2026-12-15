@@ -42,6 +42,13 @@ const knownErrorMap: Record<string, { status: number; code: string; message: str
   ALREADY_MEMBER: { status: 409, code: 'CONFLICT', message: 'That person is already a member of this project' },
   TOO_MANY_INVITATIONS: { status: 409, code: 'CONFLICT', message: 'This project has too many pending invitations. Revoke some first.' },
   INVITATION_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Invitation not found' },
+  ANALYSIS_OUTSIDE_RETENTION: {
+    status: 400,
+    code: 'VALIDATION_ERROR',
+    message: 'Request logs for that window are no longer kept (90 days)',
+  },
+  AI_UNAVAILABLE: { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'AI summaries are not set up on this server (ANTHROPIC_API_KEY)' },
+  AI_FAILED: { status: 502, code: 'BAD_GATEWAY', message: 'The AI summary could not be generated. Try again later.' },
   SLO_NOT_FOUND: { status: 404, code: 'NOT_FOUND', message: 'Objective not found' },
   SLO_THRESHOLD_LATENCY_ONLY: { status: 400, code: 'VALIDATION_ERROR', message: 'Only latency objectives have a threshold' },
   SLO_LIMIT_REACHED: { status: 409, code: 'CONFLICT', message: 'A project can have at most 50 objectives' },

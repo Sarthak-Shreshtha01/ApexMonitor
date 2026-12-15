@@ -43,7 +43,9 @@ Every top-level path and the files that matter. For the planned layout see [../a
 | `src/modules/logs/` | Raw log queries; `logs.schema.ts` Mongo model (`api_logs`) |
 | `src/modules/traces/` | Trace list/detail (over `api_logs`) |
 | `src/modules/insights/` | Anomaly insights repository + list |
-| `src/modules/alerts/` | `alerts.repository.ts` only |
+| `src/modules/alerts/` | Alert rules, events and remediation runs (`/alerts`); `remediation.ts` delivers remediation hooks for the outbox relay |
+| `src/modules/slos/` | Service level objectives, error budgets and burn rates (`/slos`) |
+| `src/modules/analysis/` | Incident analysis (`/analysis`): Mongo breakdowns, rule-based findings (`analysis.model.ts`), optional Claude summary (`ai-summary.ts`) |
 | `src/modules/billing/` | PhonePe checkout + webhook |
 | `src/modules/websocket/` | Socket.IO live pulse |
 | `src/workers/raw-log.worker.ts` | `raw_log_queue` → Mongo |

@@ -25,6 +25,7 @@ import {
   TriangleAlert,
   History,
   Target,
+  Microscope,
 } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -66,6 +67,7 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
       { name: 'SLOs', href: ROUTES.dashboard.slos, icon: Target },
       { name: 'Insights', href: ROUTES.dashboard.insights, icon: LineChart },
+      { name: 'Analysis', href: ROUTES.dashboard.analysis, icon: Microscope },
     ],
   },
   {
@@ -86,6 +88,8 @@ const PALETTE_KEYWORDS: Record<string, string> = {
   [ROUTES.dashboard.logs]: 'requests search',
   [ROUTES.dashboard.keys]: 'api keys tokens',
   [ROUTES.dashboard.activity]: 'audit log history',
+  [ROUTES.dashboard.analysis]: 'incident root cause what changed ai investigate',
+  [ROUTES.dashboard.alerts]: 'rules notify remediation rollback',
 };
 const PALETTE_LINKS = NAV_GROUPS.flatMap((g) =>
   g.links.map((l) => ({ name: l.name, href: l.href, icon: l.icon, keywords: PALETTE_KEYWORDS[l.href] })),

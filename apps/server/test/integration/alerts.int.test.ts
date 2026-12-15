@@ -250,4 +250,77 @@ describe('alert rules and evaluation (real stack, KI-18)', () => {
     await evaluate();
     expect(await ruleRow(rule.id)).toMatchObject({ state: 'ok', last_value: null });
   });
+
+  it('an SLO burn-rate rule fires from hourly metrics and its remediation runs once, in dry run', async () => {
+    const endpoint = `/burn/${uniq()}`;
+    const slo = await api('POST', '/api/v1/slos', {
+      token: t.accessToken,
+      body: { projectId: t.projectId, name: `Burn ${endpoint}`, kind: 'availability', method: 'GET', endpoint, target: 99, windowDays: 7 },
+    });
+    expect(slo.status).toBe(201);
+    const rule = await createRule({
+      name: 'Burning',
+      conditionType: 'slo_burn_rate',
+      threshold: 10,
+      windowMinutes: 60,
+      sloId: slo.body.data.slo.id,
+      remediationUrl: 'https://deploy.example.com/hooks/rollback',
+      remediationCooldownMinutes: 60,
+    });
+    expect(rule).toMatchObject({ sloId: slo.body.data.slo.id, remediationDryRun: true, endpointFilter: null });
+
+    // Half of the requests fail with 5xx: 50× the 1% the objective allows, over both 1h and 6h.
+    const now = new Date().toISOString();
+    const logs = Array.from({ length: 20 }, (_, i) => logEntry({ method: 'GET', endpoint, statusCode: i % 2 ? 503 : 200, timestamp: now }));
+    expect((await api('POST', '/api/v1/ingest', { apiKey: key, body: { logs } })).status).toBe(202);
+    await waitFor(
+      async () =>
+        Number(
+          (
+            await pgQuery('SELECT COALESCE(SUM(request_count),0) AS n FROM hourly_metrics WHERE project_id = $1 AND endpoint = $2', [
+              t.projectId,
+              endpoint,
+            ])
+          )[0].n,
+        ) === 20,
+      { label: 'hourly metrics' },
+    );
+    await evaluate();
+    expect(await ruleRow(rule.id)).toMatchObject({ state: 'firing' });
+    const [event] = await pgQuery<{ id: number; message: string }>('SELECT id, message FROM alert_events WHERE alert_rule_id = $1', [
+      rule.id,
+    ]);
+    expect(event.message).toContain('is burning its error budget at 50.0× (1h)');
+    const [stamped] = await pgQuery<{ last_remediated_at: Date | null }>('SELECT last_remediated_at FROM alert_rules WHERE id = $1', [
+      rule.id,
+    ]);
+    expect(stamped.last_remediated_at).not.toBeNull();
+
+    const { OutboxRelay } = await import('@workers/outbox.relay');
+    await waitFor(
+      async () => {
+        await new OutboxRelay().runOnce();
+        return (await pgQuery('SELECT 1 FROM remediation_runs WHERE alert_event_id = $1', [event.id])).length === 1;
+      },
+      { label: 'remediation run' },
+    );
+    const runs = await api('GET', `/api/v1/alerts/remediations?projectId=${t.projectId}`, { token: t.accessToken });
+    expect(runs.body.data.runs[0]).toMatchObject({
+      ruleId: rule.id,
+      eventId: Number(event.id),
+      dryRun: true,
+      status: 'dry_run',
+      url: 'https://deploy.example.com/hooks/rollback',
+    });
+
+    // Resolve and fire again inside the cooldown: a new event, but no second remediation.
+    await pgQuery(`UPDATE alert_rules SET state = 'ok' WHERE id = $1`, [rule.id]);
+    await evaluate();
+    const [again] = await pgQuery<{ id: number }>('SELECT id FROM alert_events WHERE alert_rule_id = $1 ORDER BY id DESC LIMIT 1', [
+      rule.id,
+    ]);
+    expect(Number(again.id)).not.toBe(Number(event.id));
+    const queued = await pgQuery(`SELECT 1 FROM outbox WHERE topic = 'alert.remediation' AND (payload->>'eventId')::int = $1`, [again.id]);
+    expect(queued).toHaveLength(0);
+  });
 });

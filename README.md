@@ -1,6 +1,6 @@
 # ApexMonitor
 
-Self-hostable application performance monitoring: API request metrics, browser Real User Monitoring, raw request logs, anomaly insights, alerts, and a live traffic view, with SDKs for Node.js, the browser, and Python.
+Self-hostable application performance monitoring: API request metrics, browser Real User Monitoring, raw request logs, anomaly insights, SLOs with burn-rate alerts, incident analysis (with an optional AI summary), alert-triggered remediation hooks, and a live traffic view, with SDKs for Node.js, the browser, and Python.
 
 > **Status: pre-release.** Core flows work locally, but there are known security and correctness issues to fix before production use. See [`docs/known-issues.md`](docs/known-issues.md) and the roadmap in [`plan.md`](plan.md).
 

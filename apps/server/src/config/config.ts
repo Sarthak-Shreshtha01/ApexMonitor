@@ -128,6 +128,11 @@ const ConfigSchema = z
     PHONEPE_WEBHOOK_USERNAME: blankAsUnset(z.string().min(1).optional()),
     PHONEPE_WEBHOOK_PASSWORD: blankAsUnset(z.string().min(1).optional()),
 
+    // Optional AI summary of an incident analysis (Claude). Off unless set; the dashboard then
+    // offers "Summarise with AI", and only aggregated counts are sent (no IPs, user agents or bodies).
+    ANTHROPIC_API_KEY: blankAsUnset(z.string().min(1).optional()),
+    AI_ANALYSIS_MODEL: blankAsUnset(z.string().min(1).default('claude-opus-5-5')),
+
     // Seller details printed on invoices. With a GSTIN the invoice is a tax invoice and the
     // price (GST included) is split into taxable value and CGST+SGST or IGST.
     BILLING_SELLER_NAME: blankAsUnset(z.string().min(1).default('ApexMonitor')),

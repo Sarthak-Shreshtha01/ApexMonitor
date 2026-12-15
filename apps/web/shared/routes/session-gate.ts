@@ -17,6 +17,7 @@ const DASHBOARD_SEGMENTS = [
   'endpoints',
   'errors',
   'slos',
+  'analysis',
   'activity',
   'logs',
   'analytics',

@@ -59,6 +59,23 @@ describe('activity sentences', () => {
     expect(describeActivity(ev('project.member_role_updated', { role: 'owner' }, 'u2'), () => 'Bo')).toBe("changed Bo's role to owner");
     expect(describeActivity(ev('something.odd_happened'))).toBe('something odd happened');
   });
+  it('describes objectives and remediation', () => {
+    expect(describeActivity(ev('slo.created', { name: 'Checkout succeeds', target: 99.5 }))).toBe(
+      'created the objective “Checkout succeeds” (99.5%)',
+    );
+    expect(describeActivity(ev('slo.deleted', { name: 'Search' }))).toBe('deleted the objective “Search”');
+    expect(describeActivity(ev('remediation.dry_run', { name: 'Rollback', host: 'deploy.example.com' }))).toBe(
+      'would have called the remediation hook for “Rollback” (deploy.example.com) (dry run)',
+    );
+    expect(describeActivity(ev('remediation.succeeded', { name: 'Rollback', host: 'deploy.example.com' }))).toBe(
+      'called the remediation hook for “Rollback” at deploy.example.com',
+    );
+    expect(describeActivity(ev('remediation.failed', { name: 'Rollback', error: 'HTTP 503' }))).toBe(
+      'could not call the remediation hook for “Rollback”: HTTP 503',
+    );
+    expect(activityCategory('slo.updated')).toBe('alerts');
+    expect(activityCategory('remediation.failed')).toBe('alerts');
+  });
   it('groups actions', () => {
     expect(activityCategory('rum_key.revoked')).toBe('keys');
     expect(activityCategory('project.member_invited')).toBe('team');

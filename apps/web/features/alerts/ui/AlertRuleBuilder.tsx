@@ -3,11 +3,13 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/settings/api/user.service';
+import { sloService } from '@/features/slos/api/slo.service';
 import { Webhook } from 'lucide-react';
 import { AlertCondition, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
 const WINDOWS = [1, 5, 15, 30, 60];
-const DEFAULT_THRESHOLD: Record<AlertCondition, string> = { error_rate_high: '5', latency_p99_high: '800' };
+const DEFAULT_THRESHOLD: Record<AlertCondition, string> = { error_rate_high: '5', latency_p99_high: '800', slo_burn_rate: '14.4' };
+const COOLDOWNS = [10, 30, 60, 240, 1440];
 
 const field =
   'bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3 text-sm font-medium w-full outline-none focus:border-secondary/60';
@@ -24,6 +26,16 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
   const [notifyWebhook, setNotifyWebhook] = useState('');
   const [notifySlack, setNotifySlack] = useState('');
   const [emailMe, setEmailMe] = useState(true);
+  const [sloId, setSloId] = useState<number | null>(null);
+  const [remediationUrl, setRemediationUrl] = useState('');
+  const [remediationLive, setRemediationLive] = useState(false);
+  const [cooldown, setCooldown] = useState(30);
+  const slos = useQuery({
+    queryKey: ['slos', projectId],
+    queryFn: () => sloService.list(projectId),
+    enabled: conditionType === 'slo_burn_rate',
+  });
+  const isSlo = conditionType === 'slo_burn_rate';
   const profile = useQuery({ queryKey: ['userProfile'], queryFn: () => userService.getProfile(), staleTime: 5 * 60 * 1000 });
   const confirmed = !!profile.data?.emailVerifiedAt;
   const [saved, setSaved] = useState(false);
@@ -33,6 +45,8 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
     onSuccess: () => {
       setName('');
       setEndpointFilter('');
+      setRemediationUrl('');
+      setRemediationLive(false);
       setSaved(true);
       // Not awaited: the rule is saved once the POST succeeds. Awaiting the list refetch kept
       // the button on "Saving…" whenever that refetch was slow (KI-47).
@@ -43,8 +57,11 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
   const unit = CONDITION_LABELS[conditionType].unit;
   const thresholdNumber = Number(threshold);
   const thresholdValid =
-    Number.isFinite(thresholdNumber) && thresholdNumber > 0 && (conditionType !== 'error_rate_high' || thresholdNumber <= 100);
-  const canSave = name.trim().length > 0 && thresholdValid && !create.isPending;
+    Number.isFinite(thresholdNumber) &&
+    thresholdNumber > 0 &&
+    (conditionType !== 'error_rate_high' || thresholdNumber <= 100) &&
+    (conditionType !== 'slo_burn_rate' || thresholdNumber <= 1000);
+  const canSave = name.trim().length > 0 && thresholdValid && (!isSlo || sloId !== null) && !create.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -56,7 +73,11 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
       conditionType,
       threshold: thresholdNumber,
       windowMinutes,
-      endpointFilter: endpointFilter.trim() || null,
+      endpointFilter: isSlo ? null : endpointFilter.trim() || null,
+      sloId: isSlo ? sloId : null,
+      remediationUrl: remediationUrl.trim() || null,
+      remediationDryRun: !remediationLive,
+      remediationCooldownMinutes: cooldown,
       notifyWebhook: notifyWebhook.trim() || null,
       notifySlack: notifySlack.trim() || null,
       notifyEmail: emailMe && confirmed && profile.data ? profile.data.email : null,
@@ -99,6 +120,7 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
             >
               <option value="error_rate_high">Error rate (4xx/5xx)</option>
               <option value="latency_p99_high">p99 latency</option>
+              <option value="slo_burn_rate">SLO error budget burn</option>
             </select>
           </div>
           <div className="space-y-2">
@@ -117,21 +139,48 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               <span className="text-secondary text-xs">{unit}</span>
             </div>
           </div>
-          <div className="space-y-2">
-            <label htmlFor="alert-window" className={label}>
-              Over the last
-            </label>
-            <select id="alert-window" className={field} value={windowMinutes} onChange={(e) => setWindowMinutes(Number(e.target.value))}>
-              {WINDOWS.map((m) => (
-                <option key={m} value={m}>
-                  {m === 60 ? '1 hour' : `${m} min`}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isSlo ? (
+            <div className="space-y-2">
+              <label htmlFor="alert-slo" className={label}>
+                Objective
+              </label>
+              <select
+                id="alert-slo"
+                className={field}
+                value={sloId ?? ''}
+                onChange={(e) => setSloId(e.target.value ? Number(e.target.value) : null)}
+              >
+                <option value="">{slos.isLoading ? 'Loading…' : slos.data?.length ? 'Choose an objective' : 'No objectives yet'}</option>
+                {(slos.data ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <label htmlFor="alert-window" className={label}>
+                Over the last
+              </label>
+              <select id="alert-window" className={field} value={windowMinutes} onChange={(e) => setWindowMinutes(Number(e.target.value))}>
+                {WINDOWS.map((m) => (
+                  <option key={m} value={m}>
+                    {m === 60 ? '1 hour' : `${m} min`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
+        {isSlo ? (
+          <p className="text-[11px] text-secondary">
+            Fires when the budget burns at least this fast over both the last hour and the last 6 hours, or when it is spent. 14.4× uses up
+            a 30-day budget in about 2 days; 6× in 5 days.
+          </p>
+        ) : null}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${isSlo ? 'hidden' : ''}`}>
           <div className="space-y-2">
             <label htmlFor="alert-endpoint" className={label}>
               Endpoint (optional)
@@ -196,6 +245,52 @@ export function AlertRuleBuilder({ projectId }: { projectId: string }) {
               />
             </div>
           </div>
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className={label}>Automatic remediation (optional)</legend>
+          <p className="text-[11px] text-secondary">
+            When the rule fires, ApexMonitor POSTs the alert to this URL, for example a job that rolls back the last deploy or restarts a
+            worker. Your endpoint decides what to do; repeats carry the same <span className="font-mono">x-apexmonitor-event-id</span>.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2 md:col-span-2">
+              <label htmlFor="alert-remediation" className={label}>
+                Remediation webhook
+              </label>
+              <input
+                id="alert-remediation"
+                type="url"
+                disabled={!confirmed}
+                className={`${field} font-mono disabled:opacity-50`}
+                value={remediationUrl}
+                placeholder="https://deploy.example.com/hooks/rollback"
+                onChange={(e) => setRemediationUrl(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="alert-cooldown" className={label}>
+                At most once every
+              </label>
+              <select id="alert-cooldown" className={field} value={cooldown} onChange={(e) => setCooldown(Number(e.target.value))}>
+                {COOLDOWNS.map((m) => (
+                  <option key={m} value={m}>
+                    {m < 60 ? `${m} min` : m === 1440 ? '24 hours' : `${m / 60} hour${m === 60 ? '' : 's'}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-on-surface">
+            <input
+              type="checkbox"
+              checked={remediationLive}
+              disabled={!remediationUrl.trim()}
+              onChange={(e) => setRemediationLive(e.target.checked)}
+              className="accent-primary"
+            />
+            Call it for real (off = dry run: each firing is recorded on this page, nothing is called)
+          </label>
         </fieldset>
 
         <p className="text-xs text-secondary">

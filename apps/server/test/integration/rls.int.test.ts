@@ -61,6 +61,11 @@ describe("row-level security: no tenant can reach another tenant's rows (real Po
       `INSERT INTO outbox (topic, project_id, payload, delivered_at) VALUES ('alert.realtime', $1, jsonb_build_object('eventId', $2::int), NOW())`,
       [t.projectId, Number(event.id)],
     );
+    await pgQuery(
+      `INSERT INTO remediation_runs (project_id, alert_rule_id, alert_event_id, rule_name, url, dry_run, status)
+       VALUES ($1, $2, $3, 'rls', 'https://hooks.example.test/x', TRUE, 'dry_run')`,
+      [t.projectId, rule.body.data.rule.id, Number(event.id)],
+    );
     await confirmEmail(t);
     const invitation = await api('POST', `/api/v1/projects/${t.projectId}/invitations`, {
       token: t.accessToken,

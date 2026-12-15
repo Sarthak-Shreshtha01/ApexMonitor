@@ -21,6 +21,7 @@ export const RETENTION_TARGETS = [
   { table: 'hourly_rum_metrics', column: 'hour_bucket', days: AGGREGATE_RETENTION_DAYS },
   { table: 'insights', column: 'created_at', days: INSIGHT_RETENTION_DAYS },
   { table: 'alert_events', column: 'triggered_at', days: ALERT_EVENT_RETENTION_DAYS },
+  { table: 'remediation_runs', column: 'created_at', days: ALERT_EVENT_RETENTION_DAYS },
   { table: 'user_sessions', column: 'expires_at', days: ENDED_SESSION_RETENTION_DAYS },
 ] as const;
 

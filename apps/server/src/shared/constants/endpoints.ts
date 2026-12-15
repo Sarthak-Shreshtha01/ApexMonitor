@@ -18,6 +18,7 @@ export const SERVER_ENDPOINTS = {
     traces: '/traces',
     alerts: '/alerts',
     slos: '/slos',
+    analysis: '/analysis',
     invitations: '/invitations',
   },
   auth: {
@@ -89,6 +90,10 @@ export const SERVER_ENDPOINTS = {
   logs: {
     root: '/',
   },
+  analysis: {
+    root: '/',
+    ai: '/ai-summary',
+  },
   slos: {
     root: '/',
     item: '/:sloId',
@@ -97,6 +102,7 @@ export const SERVER_ENDPOINTS = {
     rules: '/rules',
     rule: '/rules/:ruleId',
     events: '/events',
+    remediations: '/remediations',
   },
   insights: {
     root: '/',

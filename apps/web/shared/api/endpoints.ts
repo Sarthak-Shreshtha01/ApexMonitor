@@ -72,6 +72,10 @@ export const ENDPOINTS = {
     referrers: '/api/v1/rum/referrers',
     insights: '/api/v1/rum/insights',
   },
+  analysis: {
+    root: '/api/v1/analysis',
+    ai: '/api/v1/analysis/ai-summary',
+  },
   slos: {
     root: '/api/v1/slos',
     item: (id: number) => `/api/v1/slos/${id}`,
@@ -91,6 +95,7 @@ export const ENDPOINTS = {
   alerts: {
     rules: '/api/v1/alerts/rules',
     rule: (ruleId: number) => `/api/v1/alerts/rules/${ruleId}`,
+    remediations: '/api/v1/alerts/remediations',
     events: '/api/v1/alerts/events',
   },
   invitations: {

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, CheckCircle2, PauseCircle, Trash2 } from 'lucide-react';
 import { formatDateTime } from '@/shared/format/dates';
+import { sloService } from '@/features/slos/api/slo.service';
 import { AlertRule, alertsErrorMessage, alertsService, CONDITION_LABELS } from '../api/alerts.service';
 
 function stateBadge(rule: AlertRule) {
@@ -12,8 +13,12 @@ function stateBadge(rule: AlertRule) {
   return { text: 'OK', icon: CheckCircle2, className: 'text-success bg-success/10 border-success/30' };
 }
 
-function describe(rule: AlertRule): string {
+function describe(rule: AlertRule, sloNames: Map<number, string>): string {
   const { label, unit } = CONDITION_LABELS[rule.conditionType];
+  if (rule.conditionType === 'slo_burn_rate') {
+    const name = rule.sloId ? (sloNames.get(rule.sloId) ?? `objective ${rule.sloId}`) : 'an objective';
+    return `${label} ≥ ${rule.threshold}× over 1h and 6h on “${name}”, or its budget spent`;
+  }
   const scope = rule.endpointFilter ? ` on ${rule.endpointFilter}` : '';
   return `${label} > ${rule.threshold}${unit} over ${rule.windowMinutes} min${scope}`;
 }
@@ -26,6 +31,9 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
     queryFn: () => alertsService.listRules(projectId),
     refetchInterval: 30_000, // state changes as the evaluator runs every minute
   });
+  const hasSloRules = !!rulesQuery.data?.some((r) => r.conditionType === 'slo_burn_rate');
+  const slos = useQuery({ queryKey: ['slos', projectId], queryFn: () => sloService.list(projectId), enabled: hasSloRules });
+  const sloNames = new Map((slos.data ?? []).map((s) => [s.id, s.name]));
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['alerts'] });
   const toggle = useMutation({
@@ -60,7 +68,7 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-on-surface truncate">{rule.name}</p>
-                <p className="text-xs text-secondary truncate">{describe(rule)}</p>
+                <p className="text-xs text-secondary truncate">{describe(rule, sloNames)}</p>
                 <p className="text-[11px] text-secondary/80 mt-0.5">
                   {rule.lastEvaluatedAt
                     ? `Last check ${formatDateTime(rule.lastEvaluatedAt)}: ${rule.lastValue === null ? 'no traffic' : `${rule.lastValue}${unit}`}`
@@ -68,6 +76,9 @@ export function AlertRulesList({ projectId, canManage = true }: { projectId: str
                   {[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).length > 0
                     ? ` · notifies ${[rule.notifyEmail && 'email', rule.notifySlack && 'Slack', rule.notifyWebhook && 'webhook'].filter(Boolean).join(', ')}`
                     : ' · in the app only'}
+                  {rule.remediationUrl
+                    ? ` · remediation ${rule.remediationDryRun ? 'in dry run' : 'live'}, at most every ${rule.remediationCooldownMinutes} min`
+                    : ''}
                 </p>
               </div>
               {canManage && (

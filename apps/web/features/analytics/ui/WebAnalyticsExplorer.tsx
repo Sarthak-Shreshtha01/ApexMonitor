@@ -13,6 +13,7 @@ import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useRumAnalytics } from '@/features/analytics/hooks/useAnalytics';
 import { useRumInsights } from '@/features/metrics/hooks/useExplorer';
 import { Engagement } from './Engagement';
+import { AudienceDetails } from './AudienceDetails';
 import { SpeedInsights } from './SpeedInsights';
 import { TrafficChart } from './TrafficChart';
 import { TopPagesTable } from './TopPagesTable';
@@ -154,11 +155,12 @@ export function WebAnalyticsExplorer() {
             <TopPagesTable rows={paths} />
             <ReferrersMap referrers={referrers} />
             <DeviceStats rows={devices} />
-            <Panel id="countries" title="Page views by country">
+            <Panel id="countries" title="Visitor map">
               <GeoIpLeafletMap data={geo} title="" />
               <GeoAttribution />
             </Panel>
           </div>
+          {insights.data ? <AudienceDetails data={insights.data} timeframe={timeframe} /> : null}
         </div>
       ) : (
         <div role="tabpanel" id="panel-speed" aria-labelledby="tab-speed">

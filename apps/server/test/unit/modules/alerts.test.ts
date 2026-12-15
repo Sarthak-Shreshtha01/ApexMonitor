@@ -97,7 +97,22 @@ describe('alert rules API (KI-18)', () => {
     expect(res.status).toBe(201);
     expect(res.body.data.rule.id).toBe(7);
     const insert = pg.calls.find((c) => c.sql.includes('INSERT INTO alert_rules'))!;
-    expect(insert.params).toEqual([PROJECT_A, 'Checkout errors', 'error_rate_high', 5, 5, null, null, null, null, true]);
+    expect(insert.params).toEqual([
+      PROJECT_A,
+      'Checkout errors',
+      'error_rate_high',
+      5,
+      5,
+      null,
+      null,
+      null,
+      null,
+      true,
+      null,
+      null,
+      true,
+      30,
+    ]);
     expect(recordSafe).toHaveBeenCalledWith(expect.objectContaining({ action: 'alert_rule.created', projectId: PROJECT_A }));
   });
 
@@ -302,6 +317,173 @@ describe('alert rules API (KI-18)', () => {
           .set(auth)
       ).status,
     ).toBe(404);
+  });
+
+  describe('SLO burn-rate rules and remediation', () => {
+    const sloRow = {
+      id: '6',
+      project_id: PROJECT_A,
+      name: 'Checkout succeeds',
+      kind: 'availability',
+      method: 'POST',
+      endpoint: '/api/checkout',
+      target: 99.5,
+      threshold_ms: null,
+      window_days: 30,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    const sloRule = { ...validRule, conditionType: 'slo_burn_rate', threshold: 14.4, windowMinutes: 60, sloId: 6 };
+
+    it('creates a burn-rate rule on an objective of this project', async () => {
+      pg.respond([sloRow], /FROM slos WHERE project_id = \$1 AND id = \$2/);
+      pg.respond([ruleRow({ condition_type: 'slo_burn_rate', threshold: 14.4, slo_id: '6' })], /INSERT INTO alert_rules/);
+      const res = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send(sloRule);
+      expect(res.status).toBe(201);
+      expect(res.body.data.rule).toMatchObject({ conditionType: 'slo_burn_rate', sloId: 6 });
+      expect(pg.calls.find((c) => c.sql.includes('FROM slos'))!.params).toEqual([PROJECT_A, 6]);
+    });
+
+    it('refuses an objective of another project (404), a burn rule without one and other rules with one (400)', async () => {
+      pg.respond([], /FROM slos/);
+      const missing = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send(sloRule);
+      expect(missing.status).toBe(404);
+      expect(missing.body.message).toBe('Objective not found');
+      expect(
+        (
+          await request(await app)
+            .post('/alerts/rules')
+            .set(auth)
+            .send({ ...sloRule, sloId: undefined })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await request(await app)
+            .post('/alerts/rules')
+            .set(auth)
+            .send({ ...validRule, sloId: 6 })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await request(await app)
+            .post('/alerts/rules')
+            .set(auth)
+            .send({ ...sloRule, threshold: 5000 })
+        ).status,
+      ).toBe(400);
+      expect(pg.calls.some((c) => c.sql.includes('INSERT'))).toBe(false);
+    });
+
+    it('PATCH to a burn-rate condition needs an objective', async () => {
+      pg.respond([ruleRow()], /SELECT \* FROM alert_rules/);
+      const res = await request(await app)
+        .patch(`/alerts/rules/7?projectId=${PROJECT_A}`)
+        .set(auth)
+        .send({ conditionType: 'slo_burn_rate', threshold: 6 });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/sloId is required/);
+    });
+
+    it('a remediation hook defaults to dry run with a 30 min cooldown, and needs a confirmed account', async () => {
+      pg.respond([{ email_verified_at: null }], /SELECT email_verified_at FROM users/);
+      const unverified = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send({ ...validRule, remediationUrl: 'https://deploy.example.com/rollback' });
+      expect(unverified.status).toBe(403);
+
+      pg.respond([{ email_verified_at: new Date() }], /SELECT email_verified_at FROM users/);
+      pg.respond(
+        [ruleRow({ remediation_url: 'https://deploy.example.com/rollback', remediation_dry_run: true, remediation_cooldown_minutes: 30 })],
+        /INSERT INTO alert_rules/,
+      );
+      const res = await request(await app)
+        .post('/alerts/rules')
+        .set(auth)
+        .send({ ...validRule, remediationUrl: 'https://deploy.example.com/rollback' });
+      expect(res.status).toBe(201);
+      expect(res.body.data.rule).toMatchObject({
+        remediationUrl: 'https://deploy.example.com/rollback',
+        remediationDryRun: true,
+        remediationCooldownMinutes: 30,
+        lastRemediatedAt: null,
+      });
+      const insert = pg.calls.find((c) => c.sql.includes('INSERT INTO alert_rules'))!;
+      expect(insert.params).toEqual(expect.arrayContaining(['https://deploy.example.com/rollback', true, 30]));
+      expect(recordSafe).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'alert_rule.created', metadata: expect.objectContaining({ remediation: 'dry_run' }) }),
+      );
+    });
+
+    it('a remediation hook must be a public https URL', async () => {
+      // Hostnames are resolved and checked again at send time (sendWebhook).
+      for (const url of ['http://deploy.example.com/x', 'https://127.0.0.1/x', 'https://[::1]/x', 'https://u:p@deploy.example.com/x']) {
+        expect(
+          (
+            await request(await app)
+              .post('/alerts/rules')
+              .set(auth)
+              .send({ ...validRule, remediationUrl: url })
+          ).status,
+        ).toBe(400);
+      }
+    });
+
+    it('lists remediation runs of the project, newest first', async () => {
+      pg.respond(
+        [
+          {
+            id: '2',
+            alert_rule_id: null,
+            rule_name: 'Rollback',
+            alert_event_id: '22',
+            url: 'https://h.example/x',
+            dry_run: false,
+            status: 'failed',
+            attempts: 10,
+            response_status: null,
+            error: 'HTTP 503',
+            created_at: new Date('2026-12-15T12:00:00Z'),
+            updated_at: new Date('2026-12-15T15:00:00Z'),
+          },
+        ],
+        /FROM remediation_runs/,
+      );
+      const res = await request(await app)
+        .get(`/alerts/remediations?projectId=${PROJECT_A}&limit=5`)
+        .set(auth);
+      expect(res.status).toBe(200);
+      expect(res.body.data.runs[0]).toEqual({
+        id: 2,
+        ruleId: null,
+        ruleName: 'Rollback',
+        eventId: 22,
+        url: 'https://h.example/x',
+        dryRun: false,
+        status: 'failed',
+        attempts: 10,
+        responseStatus: null,
+        error: 'HTTP 503',
+        createdAt: '2026-12-15T12:00:00.000Z',
+        updatedAt: '2026-12-15T15:00:00.000Z',
+      });
+      expect(pg.calls.at(-1)!.params).toEqual([PROJECT_A, 5]);
+      expect(
+        (
+          await request(await app)
+            .get(`/alerts/remediations?projectId=${PROJECT_B}`)
+            .set(auth)
+        ).status,
+      ).toBe(403);
+    });
   });
 
   it('lists trigger history, optionally per rule, newest first', async () => {

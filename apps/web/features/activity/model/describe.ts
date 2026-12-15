@@ -34,6 +34,18 @@ export function describeActivity(e: ActivityEvent, nameOf: (userId: string) => s
       return `changed the alert “${label ?? 'rule'}”`;
     case 'alert_rule.deleted':
       return `deleted an alert${label ? ` (“${label}”)` : ''}`;
+    case 'slo.created':
+      return `created the objective “${label ?? 'SLO'}”${typeof m.target === 'number' ? ` (${m.target}%)` : ''}`;
+    case 'slo.updated':
+      return `changed the objective “${label ?? 'SLO'}”`;
+    case 'slo.deleted':
+      return `deleted the objective “${label ?? 'SLO'}”`;
+    case 'remediation.dry_run':
+      return `would have called the remediation hook for “${label ?? 'an alert'}”${str(m.host) ? ` (${m.host})` : ''} (dry run)`;
+    case 'remediation.succeeded':
+      return `called the remediation hook for “${label ?? 'an alert'}”${str(m.host) ? ` at ${m.host}` : ''}`;
+    case 'remediation.failed':
+      return `could not call the remediation hook for “${label ?? 'an alert'}”${str(m.error) ? `: ${m.error}` : ''}`;
     case 'project.member_invited':
       return `invited ${str(m.email) ?? 'someone'}${str(m.role) ? ` as ${m.role}` : ''}`;
     case 'project.invitation_revoked':
@@ -49,7 +61,7 @@ export function describeActivity(e: ActivityEvent, nameOf: (userId: string) => s
 export function activityCategory(action: string): 'keys' | 'team' | 'alerts' | 'billing' | 'project' | 'other' {
   if (action.startsWith('key.') || action.startsWith('rum_key.')) return 'keys';
   if (action.startsWith('project.member') || action.startsWith('project.invitation')) return 'team';
-  if (action.startsWith('alert_rule.')) return 'alerts';
+  if (action.startsWith('alert_rule.') || action.startsWith('slo.') || action.startsWith('remediation.')) return 'alerts';
   if (action.includes('billing')) return 'billing';
   if (action.startsWith('project.')) return 'project';
   return 'other';

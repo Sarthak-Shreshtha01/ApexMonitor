@@ -133,6 +133,13 @@ export interface RumInsights {
   engagement: Engagement;
   /** Null when the window before is older than the raw events are kept. */
   previous: Engagement | null;
+  audienceCountries: { country: string; views: number; visitors: number; sessions: number }[];
+  /** Page views per bin for the busiest countries; the rest are summed as `other`. */
+  countryTrend: { countries: string[]; points: ({ bucket: string } & Record<string, number | string>)[] };
+  entryPages: { path: string; sessions: number }[];
+  exitPages: { path: string; sessions: number }[];
+  /** Page views per UTC hour of day, 0–23. */
+  hourOfDay: number[];
 }
 
 export const explorerService = {

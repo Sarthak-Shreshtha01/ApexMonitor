@@ -66,7 +66,8 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 
 | Table | Key columns |
 |---|---|
-| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`), `endpoint_filter`, `threshold` (% or ms), `window_minutes`, `notify_email` (a confirmed member's address), `notify_webhook`, `notify_slack` (v16, Slack incoming-webhook URL), `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at` |
+| `alert_rules` | `project_id`, `name`, `condition_type` (`error_rate_high`, `latency_p99_high`, `slo_burn_rate` v23), `endpoint_filter`, `threshold` (% or ms, or burn rate), `window_minutes`, `notify_email` (a confirmed member's address), `notify_webhook`, `notify_slack` (v16, Slack incoming-webhook URL), `is_active`; state (v8): `state` (`ok`/`firing`), `last_value`, `last_evaluated_at`, `last_triggered_at`, `last_resolved_at`, `updated_at`; v23: `slo_id` → slos (CASCADE; set exactly for `slo_burn_rate`, CHECK `alert_rules_slo_condition`), `remediation_url`, `remediation_dry_run` (default TRUE), `remediation_cooldown_minutes` (1–1440, 30), `last_remediated_at` (stamped in the transition statement that queues the remediation) |
+| `remediation_runs` (v23) | `project_id`, `alert_rule_id` → alert_rules (SET NULL), `alert_event_id` (UNIQUE: one run per firing), `rule_name`, `url`, `dry_run`, `status` (`dry_run`/`succeeded`/`retrying`/`failed`), `attempts`, `response_status`, `error`, timestamps. Written by the `alert.remediation` outbox handler |
 | `alert_events` | `alert_rule_id` → alert_rules (CASCADE), `project_id`, `kind` (`triggered`/`resolved`, v8), `message`, `value`, `metadata`, `triggered_at` (time of the event) |
 | `outbox` | `topic` (`alert.realtime`, `alert.webhook`, `alert.slack`, `alert.email`; `email.send` with `project_id` NULL), `project_id` → projects (CASCADE, nullable), `payload` JSONB, `available_at`, `locked_until` (lease), `attempts`, `last_error`, `delivered_at`, `failed_at`; v12. Partial index on due rows. Delivered rows deleted after 7 days; failed rows kept (ADR-0006) |
 | `insights` | `project_id`, `endpoint`, `severity`, `type` (`latency_spike`, …), `message`, `metadata`, `is_read` |
@@ -106,6 +107,8 @@ To read latency across several rows (hours, endpoints), merge, don't average: `S
 | `rum:hll:<projectId>:<path>:<device>:<browser>:<country>:<region>:<referrer>:<hour>:visitors` / `:sessions` | HyperLogLog | 8 days | rum.worker: distinct visitors/sessions per `hourly_rum_metrics` row (page views only) |
 | `rum:hll:project:<projectId>:<hour>:visitors` / `:sessions` | HyperLogLog | 8 days | rum.worker; rum.repository merges a timeframe's hours (`PFCOUNT` over several keys) for the Web Analytics totals, so a visitor counts once per window. Windows over 8 days, or an evicted key, fall back to the row sums |
 | `metrics:<projectId>:<view>:…` | JSON | short | metrics.service (query cache) |
+| `logs:<projectId>:summary:<hash>` | JSON `{total, errors, avgLatency}` of a Logs query (a `to` in the current 10 s, or none, counts as now) | 10 s | logs.repository; identical concurrent reads also share one in-process scan |
+| `analysis:<projectId>:<hash>` / `…:ai` | JSON analysis of a window / its AI summary | 60 s / 15 min | analysis.controller |
 
 Redis is started with `maxmemory 256mb` and `allkeys-lru` in compose, so **any** key, including rate limits and idempotency locks, can be evicted under memory pressure.
 
@@ -141,7 +144,7 @@ Neither message carries a schema version.
 | Raw RUM events | 7 days | Mongo TTL index |
 | Hourly aggregates (`hourly_metrics`, `hourly_rum_metrics`) | 400 days | `RetentionWorker`, hourly, by `hour_bucket` |
 | Insights | 90 days (as long as the logs they point at) | `RetentionWorker`, by `created_at` |
-| Alert events | 400 days | `RetentionWorker`, by `triggered_at` |
+| Alert events, remediation runs | 400 days | `RetentionWorker`, by `triggered_at` / `created_at` |
 | Ended sessions (`user_sessions`) | 30 days after expiry or sign-out | `RetentionWorker`, by `expires_at` |
 | Audit logs, invoices | kept | none (invoices are kept as tax law requires) |
 
@@ -149,4 +152,4 @@ The day counts are constants in `shared/constants/retention.ts`. `RetentionWorke
 
 ## Row-level security (v13)
 
-Role `apexmonitor_tenant` (NOLOGIN) and functions `app_project_ids()` / `app_user_id()` (from the transaction-local settings `app.project_ids` / `app.user_id`). Policy `tenant_isolation` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `slos`, `insights`, `outbox`, `project_invitations` (`project_id` in the caller's projects), `projects` (also the owner), `project_members` (also your own rows; inserts only into your or your owned projects) and `audit_logs` (also your own actions). View `hourly_apdex` has `security_invoker = true`. Details: [backend.md](backend.md#row-level-security).
+Role `apexmonitor_tenant` (NOLOGIN) and functions `app_project_ids()` / `app_user_id()` (from the transaction-local settings `app.project_ids` / `app.user_id`). Policy `tenant_isolation` on `api_keys`, `rum_public_keys`, `hourly_metrics`, `hourly_rum_metrics`, `alert_rules`, `alert_events`, `remediation_runs`, `slos`, `insights`, `outbox`, `project_invitations` (`project_id` in the caller's projects), `projects` (also the owner), `project_members` (also your own rows; inserts only into your or your owned projects) and `audit_logs` (also your own actions). View `hourly_apdex` has `security_invoker = true`. Details: [backend.md](backend.md#row-level-security).

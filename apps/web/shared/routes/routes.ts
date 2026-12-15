@@ -35,6 +35,8 @@ export const ROUTES = {
     /** Service level objectives and error budgets. */
     slos: '/slos',
     insights: '/insights',
+    /** Incident analysis: what changed in a window and the likely causes (?from&to&method&endpoint). */
+    analysis: '/analysis',
     billing: '/billing',
     /** Printable invoice; numbers contain slashes (AM/26-27/000001), kept as path segments. */
     invoice: (number: string) => `/billing/invoices/${number.split('/').map(encodeURIComponent).join('/')}`,

@@ -16,3 +16,6 @@ export const CHART = {
   axis: '#8f8f8f',
   surface: '#0a0a0a',
 } as const;
+
+/** Categorical colours for series that are different things (countries, browsers), in order. Same as --color-chart-1…5. */
+export const SERIES = ['#52a8ff', '#bf7af0', '#3ecfb2', '#f5a524', '#f75f8f'] as const;

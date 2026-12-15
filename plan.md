@@ -159,7 +159,9 @@ Goal: correct numbers at real volume, with no silent loss.
 ### 4d. Dashboard
 - [ ] Time-range picker consistent across pages, URL-shareable state.
 - [ ] Custom dashboards (saved queries + panels).
-- [ ] SLOs with error budgets and burn-rate alerts. _(2026-12-15: SLOs page and API with error budgets, burn rates and states; alerts on fast burn still to do)_
+- [x] SLOs with error budgets and burn-rate alerts. _(2026-12-15: SLOs page and API with error budgets, burn rates and states; multi-window burn-rate alert rules through the normal channels)_
+- [x] Incident analysis: a window against the stretch before it, ranked findings with evidence, breakdowns by endpoint, status, country, version, tag and client; optional AI summary (2026-12-15).
+- [x] Automatic remediation: an optional hook per alert rule, dry run by default, cooldown, run history and Activity entries (2026-12-15).
 - [ ] Onboarding wizard with copy-paste snippets per framework (Express, Fastify, Nest, Next, Flask, FastAPI, Django). _Started 2026-12-10: Overview shows a first-request guide (create key, curl / Express / Python snippets, waits for the first event). Still to do: the other frameworks, ideally as SDK middleware rather than snippets._
 - [ ] Empty states, loading skeletons, error boundaries on every page.
 - [ ] No placeholder or derived-from-something-else metrics on any page (KI-43); every control either works or is removed (KI-48).
@@ -213,7 +215,7 @@ Goal: correct numbers at real volume, with no silent loss.
 
 ## Later / not before GA
 
-- AI layer (anomaly explanations, incident summaries, NL query) on top of deterministic detection. See `docs/architecture/target-architecture.md#ai-layer`.
+- AI layer (anomaly explanations, incident summaries, NL query) on top of deterministic detection. _(2026-12-15: incident summaries done, as an optional layer over the rule-based analysis; anomaly explanations and NL query still to do)_ See `docs/architecture/target-architecture.md#ai-layer`.
 - Seasonality-aware baselines (today: rolling 30-minute baseline of per-minute p99s).
 - Session replay, profiling, mobile SDKs.
 - gRPC OTLP, Kafka/Redpanda for replayable ingest log.

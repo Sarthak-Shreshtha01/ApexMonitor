@@ -2,15 +2,20 @@ import { AxiosError } from 'axios';
 import { apiClient } from '@/shared/api/apiClient';
 import { ENDPOINTS } from '@/shared/api/endpoints';
 
-export type AlertCondition = 'error_rate_high' | 'latency_p99_high';
+export type AlertCondition = 'error_rate_high' | 'latency_p99_high' | 'slo_burn_rate';
 
 export interface AlertRule {
   id: number;
   projectId: string;
   name: string;
   conditionType: AlertCondition;
-  /** percent for error_rate_high, milliseconds for latency_p99_high */
+  /** percent for error_rate_high, milliseconds for latency_p99_high, burn multiple for slo_burn_rate */
   threshold: number;
+  sloId: number | null;
+  remediationUrl: string | null;
+  remediationDryRun: boolean;
+  remediationCooldownMinutes: number;
+  lastRemediatedAt: string | null;
   windowMinutes: number;
   endpointFilter: string | null;
   notifyWebhook: string | null;
@@ -47,6 +52,25 @@ export interface NewAlertRule {
   notifyEmail?: string | null;
   notifySlack?: string | null;
   isActive?: boolean;
+  sloId?: number | null;
+  remediationUrl?: string | null;
+  remediationDryRun?: boolean;
+  remediationCooldownMinutes?: number;
+}
+
+export interface RemediationRun {
+  id: number;
+  ruleId: number | null;
+  ruleName: string;
+  eventId: number;
+  url: string;
+  dryRun: boolean;
+  status: 'dry_run' | 'succeeded' | 'retrying' | 'failed';
+  attempts: number;
+  responseStatus: number | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type AlertRulePatch = Partial<Omit<NewAlertRule, 'projectId'>>;
@@ -54,6 +78,7 @@ export type AlertRulePatch = Partial<Omit<NewAlertRule, 'projectId'>>;
 export const CONDITION_LABELS: Record<AlertCondition, { label: string; unit: string }> = {
   error_rate_high: { label: 'Error rate', unit: '%' },
   latency_p99_high: { label: 'p99 latency', unit: 'ms' },
+  slo_burn_rate: { label: 'SLO burn rate', unit: '×' },
 };
 
 export const alertsService = {
@@ -74,6 +99,11 @@ export const alertsService = {
 
   async deleteRule(projectId: string, ruleId: number): Promise<void> {
     await apiClient.delete(ENDPOINTS.alerts.rule(ruleId), { params: { projectId } });
+  },
+
+  async listRemediations(projectId: string, limit = 20): Promise<RemediationRun[]> {
+    const response = await apiClient.get<{ runs: RemediationRun[] }>(ENDPOINTS.alerts.remediations, { params: { projectId, limit } });
+    return response.data.runs;
   },
 
   async listEvents(projectId: string, limit = 20): Promise<AlertEvent[]> {

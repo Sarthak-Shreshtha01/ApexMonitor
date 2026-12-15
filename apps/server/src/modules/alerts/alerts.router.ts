@@ -15,5 +15,6 @@ router.post(E.rules, requireAuth, requireProjectAccess({ source: 'body', require
 router.patch(E.rule, requireAuth, requireProjectAccess({ source: 'query', requireOwner: true }), asyncHandler(controller.updateRule));
 router.delete(E.rule, requireAuth, requireProjectAccess({ source: 'query', requireOwner: true }), asyncHandler(controller.deleteRule));
 router.get(E.events, requireAuth, requireProjectAccess({ source: 'query' }), asyncHandler(controller.listEvents));
+router.get(E.remediations, requireAuth, requireProjectAccess({ source: 'query' }), asyncHandler(controller.listRemediations));
 
 export { router as alertsRouter };

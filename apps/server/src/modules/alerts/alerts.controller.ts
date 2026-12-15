@@ -2,12 +2,15 @@ import { Request, Response } from 'express';
 import { errorBody, successBody } from '@shared/http/api-contract';
 import { auditLogService } from '@shared/services/audit-log.service';
 import { assertEmailVerified } from '@shared/auth/email-verified';
+import { SloRepository } from '@modules/slos/slo.repository';
 import { AlertRule, AlertsRepository } from './alerts.repository';
 import {
   AlertEventsQueryDto,
   CreateAlertRuleDto,
   ProjectQueryDto,
+  RemediationRunsQueryDto,
   RuleIdParamDto,
+  sloMatchesCondition,
   thresholdInRange,
   UpdateAlertRuleDto,
 } from './dto/alert-rule.dto';
@@ -25,6 +28,11 @@ export function toRuleView(rule: AlertRule) {
     notifyWebhook: rule.notify_webhook,
     notifyEmail: rule.notify_email,
     notifySlack: rule.notify_slack,
+    sloId: rule.slo_id,
+    remediationUrl: rule.remediation_url,
+    remediationDryRun: rule.remediation_dry_run,
+    remediationCooldownMinutes: rule.remediation_cooldown_minutes,
+    lastRemediatedAt: iso(rule.last_remediated_at),
     isActive: rule.is_active,
     state: rule.state,
     lastValue: rule.last_value,
@@ -45,6 +53,7 @@ const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOStrin
  */
 export class AlertsController {
   private repo = new AlertsRepository();
+  private slos = new SloRepository();
 
   listRules = async (req: Request, res: Response): Promise<void> => {
     const { projectId } = ProjectQueryDto.parse(req.query);
@@ -55,6 +64,7 @@ export class AlertsController {
   createRule = async (req: Request, res: Response): Promise<void> => {
     const input = CreateAlertRuleDto.parse(req.body);
     await this.checkChannels(req, input.projectId, input);
+    await this.checkSlo(input.projectId, input.sloId);
     const rule = await this.repo.createRule(input);
     this.audit(req, 'alert_rule.created', rule);
     res.status(201).json(successBody(res, { rule: toRuleView(rule) }));
@@ -71,11 +81,28 @@ export class AlertsController {
       return;
     }
     await this.checkChannels(req, projectId, patch);
-    const merged = { conditionType: patch.conditionType ?? current.condition_type, threshold: patch.threshold ?? current.threshold };
+    const merged = {
+      conditionType: patch.conditionType ?? current.condition_type,
+      threshold: patch.threshold ?? current.threshold,
+      sloId: patch.sloId !== undefined ? patch.sloId : current.slo_id,
+    };
     if (!thresholdInRange(merged)) {
-      res.status(400).json(errorBody(res, 'VALIDATION_ERROR', 'An error-rate threshold is a percentage between 0 and 100'));
+      res
+        .status(400)
+        .json(
+          errorBody(
+            res,
+            'VALIDATION_ERROR',
+            'An error-rate threshold is a percentage between 0 and 100; a burn-rate threshold is at most 1000',
+          ),
+        );
       return;
     }
+    if (!sloMatchesCondition(merged)) {
+      res.status(400).json(errorBody(res, 'VALIDATION_ERROR', 'sloId is required for slo_burn_rate rules and not allowed otherwise'));
+      return;
+    }
+    if (patch.sloId) await this.checkSlo(projectId, patch.sloId);
 
     const rule = await this.repo.updateRule(projectId, ruleId, patch);
     if (!rule) {
@@ -111,13 +138,24 @@ export class AlertsController {
     res.status(200).json(successBody(res, { projectId: query.projectId, events }));
   };
 
-  /** Setting any channel that contacts someone needs a confirmed account; email must go to a confirmed member. */
+  /** Remediation calls made by this project's rules, newest first. */
+  listRemediations = async (req: Request, res: Response): Promise<void> => {
+    const query = RemediationRunsQueryDto.parse(req.query);
+    const runs = await this.repo.listRemediationRuns(query.projectId, query.limit);
+    res.status(200).json(successBody(res, { projectId: query.projectId, runs }));
+  };
+
+  private async checkSlo(projectId: string, sloId: number | null | undefined): Promise<void> {
+    if (sloId && !(await this.slos.get(projectId, sloId))) throw new Error('SLO_NOT_FOUND');
+  }
+
+  /** Setting any channel that contacts someone (or a remediation hook) needs a confirmed account; email must go to a confirmed member. */
   private async checkChannels(
     req: Request,
     projectId: string,
-    input: { notifyEmail?: string | null; notifySlack?: string | null; notifyWebhook?: string | null },
+    input: { notifyEmail?: string | null; notifySlack?: string | null; notifyWebhook?: string | null; remediationUrl?: string | null },
   ): Promise<void> {
-    if (!input.notifyEmail && !input.notifySlack && !input.notifyWebhook) return;
+    if (!input.notifyEmail && !input.notifySlack && !input.notifyWebhook && !input.remediationUrl) return;
     await assertEmailVerified(req.user?.id);
     if (input.notifyEmail && !(await this.repo.isConfirmedMemberEmail(projectId, input.notifyEmail))) {
       throw new Error('ALERT_EMAIL_NOT_MEMBER');
@@ -131,7 +169,13 @@ export class AlertsController {
       action,
       resourceType: 'alert_rule',
       resourceId: String(rule.id),
-      metadata: { name: rule.name, conditionType: rule.condition_type, threshold: rule.threshold, ...extra },
+      metadata: {
+        name: rule.name,
+        conditionType: rule.condition_type,
+        threshold: rule.threshold,
+        remediation: rule.remediation_url ? (rule.remediation_dry_run ? 'dry_run' : 'live') : 'off',
+        ...extra,
+      },
       ipAddress: req.ip,
       userAgent: req.get('user-agent') ?? null,
     });

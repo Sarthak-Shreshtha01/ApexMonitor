@@ -16,6 +16,11 @@ export interface AlertRule {
   notify_webhook: string | null;
   notify_email: string | null;
   notify_slack: string | null;
+  slo_id: number | null;
+  remediation_url: string | null;
+  remediation_dry_run: boolean;
+  remediation_cooldown_minutes: number;
+  last_remediated_at: Date | null;
   is_active: boolean;
   state: AlertState;
   last_value: number | null;
@@ -50,7 +55,26 @@ const EDITABLE: Array<[keyof UpdateAlertRuleInput, string]> = [
   ['notifyEmail', 'notify_email'],
   ['notifySlack', 'notify_slack'],
   ['isActive', 'is_active'],
+  ['sloId', 'slo_id'],
+  ['remediationUrl', 'remediation_url'],
+  ['remediationDryRun', 'remediation_dry_run'],
+  ['remediationCooldownMinutes', 'remediation_cooldown_minutes'],
 ];
+
+export interface RemediationRun {
+  id: number;
+  ruleId: number | null;
+  ruleName: string;
+  eventId: number;
+  url: string;
+  dryRun: boolean;
+  status: 'dry_run' | 'succeeded' | 'retrying' | 'failed';
+  attempts: number;
+  responseStatus: number | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export class AlertsRepository {
   private get db() {
@@ -72,8 +96,9 @@ export class AlertsRepository {
   async createRule(input: CreateAlertRuleInput): Promise<AlertRule> {
     const { rows } = await this.db.query(
       `INSERT INTO alert_rules
-         (project_id, name, condition_type, threshold, window_minutes, endpoint_filter, notify_webhook, notify_email, notify_slack, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         (project_id, name, condition_type, threshold, window_minutes, endpoint_filter, notify_webhook, notify_email, notify_slack, is_active,
+          slo_id, remediation_url, remediation_dry_run, remediation_cooldown_minutes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         input.projectId,
@@ -86,6 +111,10 @@ export class AlertsRepository {
         input.notifyEmail ?? null,
         input.notifySlack ?? null,
         input.isActive,
+        input.sloId ?? null,
+        input.remediationUrl ?? null,
+        input.remediationDryRun,
+        input.remediationCooldownMinutes,
       ],
     );
     return normalizeRule(rows[0]);
@@ -103,7 +132,9 @@ export class AlertsRepository {
       params.push(patch[field]);
       sets.push(`${column} = $${params.length}`);
     }
-    const redefines = (['conditionType', 'threshold', 'windowMinutes', 'endpointFilter'] as const).some((f) => patch[f] !== undefined);
+    const redefines = (['conditionType', 'threshold', 'windowMinutes', 'endpointFilter', 'sloId'] as const).some(
+      (f) => patch[f] !== undefined,
+    );
     if (redefines || patch.isActive === false) sets.push(`state = 'ok'`);
     sets.push('updated_at = NOW()');
 
@@ -134,6 +165,27 @@ export class AlertsRepository {
       message: r.message as string,
       value: r.value === null || r.value === undefined ? null : Number(r.value),
       at: new Date(r.triggered_at).toISOString(),
+    }));
+  }
+
+  async listRemediationRuns(projectId: string, limit: number): Promise<RemediationRun[]> {
+    const { rows } = await this.db.query(`SELECT * FROM remediation_runs WHERE project_id = $1 ORDER BY id DESC LIMIT $2`, [
+      projectId,
+      limit,
+    ]);
+    return rows.map((r) => ({
+      id: Number(r.id),
+      ruleId: r.alert_rule_id === null ? null : Number(r.alert_rule_id),
+      ruleName: r.rule_name,
+      eventId: Number(r.alert_event_id),
+      url: r.url,
+      dryRun: r.dry_run,
+      status: r.status,
+      attempts: Number(r.attempts),
+      responseStatus: r.response_status === null ? null : Number(r.response_status),
+      error: r.error,
+      createdAt: new Date(r.created_at).toISOString(),
+      updatedAt: new Date(r.updated_at).toISOString(),
     }));
   }
 
@@ -204,11 +256,13 @@ export class AlertsRepository {
     message: string,
     value: number | null,
     notifications: AlertNotification[],
+    remediating = false,
   ): Promise<number | null> {
     const stamp = to === 'firing' ? 'last_triggered_at' : 'last_resolved_at';
     const { rows } = await this.db.query(
       `WITH moved AS (
-         UPDATE alert_rules SET state = $3, ${stamp} = NOW()
+         UPDATE alert_rules SET state = $3, ${stamp} = NOW(),
+                last_remediated_at = CASE WHEN $8 THEN NOW() ELSE last_remediated_at END
           WHERE id = $1 AND state = $2 AND is_active = TRUE
         RETURNING id, project_id
        ), event AS (
@@ -221,7 +275,7 @@ export class AlertsRepository {
            FROM event e CROSS JOIN jsonb_array_elements($7::jsonb) AS n
        )
        SELECT id FROM event`,
-      [rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value, JSON.stringify(notifications)],
+      [rule.id, from, to, to === 'firing' ? 'triggered' : 'resolved', message, value, JSON.stringify(notifications), remediating],
     );
     return rows.length > 0 ? Number(rows[0].id) : null;
   }
@@ -233,6 +287,11 @@ function normalizeRule(row: Record<string, any>): AlertRule {
     id: Number(row.id),
     threshold: Number(row.threshold),
     window_minutes: Number(row.window_minutes),
+    slo_id: row.slo_id === null || row.slo_id === undefined ? null : Number(row.slo_id),
+    remediation_url: row.remediation_url ?? null,
+    remediation_dry_run: row.remediation_dry_run ?? true,
+    remediation_cooldown_minutes: Number(row.remediation_cooldown_minutes ?? 30),
+    last_remediated_at: row.last_remediated_at ?? null,
     last_value: row.last_value === null || row.last_value === undefined ? null : Number(row.last_value),
     state: (row.state ?? 'ok') as AlertState,
   };

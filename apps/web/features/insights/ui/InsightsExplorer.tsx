@@ -6,6 +6,7 @@ import { formatDateTime } from '@/shared/format/dates';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { detectChanges } from '@/features/insights/model/changes';
+import { analysisUrl, windowAround } from '@/features/analysis/model/links';
 import { ChangesList } from '@/features/insights/ui/ChangesList';
 import { useEndpointsCompare } from '@/features/metrics/hooks/useExplorer';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
@@ -124,9 +125,17 @@ export function InsightsExplorer() {
                     </td>
                     <td className="px-4 sm:px-5 py-3 text-right whitespace-nowrap">
                       {insight.endpoint ? (
-                        <Link href={logsSearchUrl(insight.endpoint)} className="text-xs font-semibold text-primary hover:underline">
-                          View logs
-                        </Link>
+                        <span className="inline-flex gap-3">
+                          <Link
+                            href={analysisUrl({ ...windowAround(insight.createdAt), method: meta.method, endpoint: insight.endpoint })}
+                            className="text-xs font-semibold text-primary hover:underline"
+                          >
+                            Analyse
+                          </Link>
+                          <Link href={logsSearchUrl(insight.endpoint)} className="text-xs font-semibold text-primary hover:underline">
+                            View logs
+                          </Link>
+                        </span>
                       ) : null}
                     </td>
                   </tr>

@@ -33,19 +33,37 @@ const EMPTY_FILTERS: DraftFilters = {
   search: '',
 };
 
-export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string }) {
+export interface LogsWindow {
+  from: string;
+  to: string;
+}
+
+export function LogsExplorer({
+  initialSearch = '',
+  initialStatusClass = '',
+  initialEndpoint = '',
+  window: fixedWindow = null,
+}: {
+  initialSearch?: string;
+  initialStatusClass?: DraftFilters['statusClass'];
+  initialEndpoint?: string;
+  /** A fixed window (from an incident or a link) instead of the header's timeframe, until cleared. */
+  window?: LogsWindow | null;
+}) {
   const activeProject = useActiveProject();
   const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const timeframe = useDashboardStore((state) => state.timeframe);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<DraftFilters>({ ...EMPTY_FILTERS, search: initialSearch });
-  const [applied, setApplied] = useState<DraftFilters>({ ...EMPTY_FILTERS, search: initialSearch });
+  const initial = { ...EMPTY_FILTERS, search: initialSearch, statusClass: initialStatusClass, endpoint: initialEndpoint };
+  const [draft, setDraft] = useState<DraftFilters>(initial);
+  const [applied, setApplied] = useState<DraftFilters>(initial);
+  const [windowRange, setWindowRange] = useState<LogsWindow | null>(fixedWindow);
   const [page, setPage] = useState(1);
 
   const queryParams: LogsQuery | null = useMemo(() => {
     if (!activeProjectId) return null;
 
-    const range = getTimeRange(timeframe);
+    const range = windowRange ?? getTimeRange(timeframe);
 
     return {
       projectId: activeProjectId,
@@ -58,7 +76,7 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
       page,
       limit: PAGE_SIZE,
     };
-  }, [activeProjectId, applied, page, timeframe]);
+  }, [activeProjectId, applied, page, timeframe, windowRange]);
 
   const logsQuery = useQuery({
     queryKey: ['logs', queryParams],
@@ -102,6 +120,14 @@ export function LogsExplorer({ initialSearch = '' }: { initialSearch?: string })
           <p className="mt-1 text-secondary text-sm">
             {activeProject ? `Every request in ${activeProject.name}, newest first.` : 'Select a project to view logs.'}
           </p>
+          {windowRange ? (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-md border border-outline-variant bg-surface-container px-2 py-1 text-xs text-secondary">
+              {formatDateTime(windowRange.from)} – {formatDateTime(windowRange.to)}
+              <button type="button" className="text-primary hover:underline" onClick={() => setWindowRange(null)}>
+                Use the timeframe instead
+              </button>
+            </p>
+          ) : null}
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full md:w-auto">
           <div className="bg-surface px-4 py-3 rounded-xl border border-outline-variant min-w-0">

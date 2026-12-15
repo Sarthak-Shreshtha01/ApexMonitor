@@ -48,6 +48,7 @@ test('dashboard pages have no WCAG violations', async ({ page }) => {
     '/errors',
     '/activity',
     '/slos',
+    '/analysis',
     '/logs',
     '/keys',
     '/alerts',

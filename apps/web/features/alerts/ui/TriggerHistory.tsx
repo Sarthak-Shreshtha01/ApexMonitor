@@ -3,7 +3,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { alertsErrorMessage, alertsService } from '../api/alerts.service';
+import Link from 'next/link';
 import { formatDateTime } from '@/shared/format/dates';
+import { analysisUrl, windowAround } from '@/features/analysis/model/links';
 
 /** Latest triggered/resolved events of the active project's rules. */
 export function TriggerHistory({ projectId }: { projectId: string }) {
@@ -43,6 +45,14 @@ export function TriggerHistory({ projectId }: { projectId: string }) {
                     </time>
                   </div>
                   <p className="text-xs text-secondary mt-1 break-words">{event.message}</p>
+                  {triggered ? (
+                    <Link
+                      href={analysisUrl(windowAround(event.at))}
+                      className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
+                    >
+                      Analyse what changed
+                    </Link>
+                  ) : null}
                 </div>
               </li>
             );

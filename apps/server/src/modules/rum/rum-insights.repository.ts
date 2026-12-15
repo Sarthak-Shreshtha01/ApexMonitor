@@ -86,6 +86,36 @@ interface Engagement {
   medianSessionSeconds: number;
 }
 
+const COUNTRY_TREND_SERIES = 5;
+
+/**
+ * Page views per bin for the busiest `top` countries, everything else (and unknown locations) as "other". Bins come back
+ * oldest first; only bins with views are present (the chart fills the gaps).
+ */
+export function countryTrend(rows: Record<string, any>[], top: number) {
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(String(r._id.c ?? 'XX'), (totals.get(String(r._id.c ?? 'XX')) ?? 0) + Number(r.views));
+  // `XX` (no location known) is not a country: it never takes a named series.
+  const countries = [...totals.entries()]
+    .filter(([c]) => c !== 'XX')
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, top)
+    .map(([c]) => c);
+  const keep = new Set(countries);
+  const bins = new Map<string, Record<string, number>>();
+  for (const r of rows) {
+    const bucket = new Date(r._id.b).toISOString();
+    const c = String(r._id.c ?? 'XX');
+    const row = bins.get(bucket) ?? Object.fromEntries([...countries, 'other'].map((k) => [k, 0]));
+    row[keep.has(c) ? c : 'other'] += Number(r.views);
+    bins.set(bucket, row);
+  }
+  return {
+    countries,
+    points: [...bins.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([bucket, counts]) => ({ bucket, ...counts })),
+  };
+}
+
 /**
  * Speed Insights and engagement for the Web analytics page, from the raw browser events (kept
  * RUM_RAW_EVENT_RETENTION_DAYS): p75 vitals with good / needs-improvement / poor shares, an
@@ -101,6 +131,7 @@ export class RumInsightsRepository {
     const binHours = hours <= 24 ? 1 : 24;
     const cur = { timestamp: { $gte: from } };
     const vitalsOnly = { $match: { ...cur, type: 'web_vital' } };
+    const pageViewsNow = { $match: { ...cur, type: 'page_view' } };
     const byP75 = (key: unknown, limit: number): PipelineStage.FacetPipelineStage[] => [
       vitalsOnly,
       {
@@ -167,6 +198,46 @@ export class RumInsightsRepository {
               },
             },
           ],
+          audienceCountries: [
+            pageViewsNow,
+            {
+              $group: {
+                _id: '$countryCode',
+                views: { $sum: 1 },
+                visitors: { $addToSet: '$visitorHash' },
+                sessions: { $addToSet: '$sessionHash' },
+              },
+            },
+            { $project: { views: 1, visitors: { $size: '$visitors' }, sessions: { $size: '$sessions' } } },
+            { $sort: { views: -1, _id: 1 } },
+            { $limit: 20 },
+          ],
+          countryTrend: [
+            pageViewsNow,
+            {
+              $group: {
+                _id: { b: { $dateTrunc: { date: '$timestamp', unit: 'hour', binSize: binHours, timezone: 'UTC' } }, c: '$countryCode' },
+                views: { $sum: 1 },
+              },
+            },
+          ],
+          entryPages: [
+            pageViewsNow,
+            { $sort: { timestamp: 1 } },
+            { $group: { _id: '$sessionHash', path: { $first: '$path' } } },
+            { $group: { _id: '$path', sessions: { $sum: 1 } } },
+            { $sort: { sessions: -1, _id: 1 } },
+            { $limit: 10 },
+          ],
+          exitPages: [
+            pageViewsNow,
+            { $sort: { timestamp: 1 } },
+            { $group: { _id: '$sessionHash', path: { $last: '$path' } } },
+            { $group: { _id: '$path', sessions: { $sum: 1 } } },
+            { $sort: { sessions: -1, _id: 1 } },
+            { $limit: 10 },
+          ],
+          hourOfDay: [pageViewsNow, { $group: { _id: { $hour: { date: '$timestamp', timezone: 'UTC' } }, views: { $sum: 1 } } }],
           visitors: [
             { $match: { type: 'page_view' } },
             { $group: { _id: { current: '$current', v: '$visitorHash' } } },
@@ -221,6 +292,16 @@ export class RumInsightsRepository {
       os: (facets?.os ?? []).map((r) => ({ os: String(r._id ?? 'unknown'), views: Number(r.views) })),
       engagement: engagement(true),
       previous: hasPrevious ? engagement(false) : null,
+      audienceCountries: (facets?.audienceCountries ?? []).map((r) => ({
+        country: String(r._id ?? 'XX'),
+        views: Number(r.views),
+        visitors: Number(r.visitors),
+        sessions: Number(r.sessions),
+      })),
+      countryTrend: countryTrend(facets?.countryTrend ?? [], COUNTRY_TREND_SERIES),
+      entryPages: (facets?.entryPages ?? []).map((r) => ({ path: String(r._id), sessions: Number(r.sessions) })),
+      exitPages: (facets?.exitPages ?? []).map((r) => ({ path: String(r._id), sessions: Number(r.sessions) })),
+      hourOfDay: Array.from({ length: 24 }, (_, h) => Number((facets?.hourOfDay ?? []).find((r) => Number(r._id) === h)?.views ?? 0)),
     };
   }
 }

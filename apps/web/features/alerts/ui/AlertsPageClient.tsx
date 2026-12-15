@@ -4,6 +4,7 @@ import { useProjectStore } from '@/features/projects/state/project.store';
 import { AlertRuleBuilder } from './AlertRuleBuilder';
 import { AlertRulesList } from './AlertRulesList';
 import { TriggerHistory } from './TriggerHistory';
+import { RemediationRuns } from './RemediationRuns';
 import { PageContainer, PageHeader } from '@/shared/ui/Page';
 
 export function AlertsPageClient() {
@@ -36,7 +37,10 @@ export function AlertsPageClient() {
             <p className="text-sm text-secondary">Only project owners can create, pause or delete alert rules.</p>
           )}
         </div>
-        <TriggerHistory projectId={projectId} />
+        <div className="space-y-8 min-w-0">
+          <TriggerHistory projectId={projectId} />
+          <RemediationRuns projectId={projectId} />
+        </div>
       </div>
     </PageContainer>
   );

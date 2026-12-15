@@ -22,7 +22,7 @@ vi.mock('@modules/users/user.service', () => ({
 }));
 
 const { ExplorerRepository, foldHistogram, HEATMAP_BANDS_MS } = await import('@modules/metrics/explorer.repository');
-const { RumInsightsRepository, experienceScore } = await import('@modules/rum/rum-insights.repository');
+const { RumInsightsRepository, experienceScore, countryTrend } = await import('@modules/rum/rum-insights.repository');
 const { metricsRouter } = await import('@modules/metrics/metrics.router');
 const { rumRouter } = await import('@modules/rum');
 const { slosRouter } = await import('@modules/slos/slo.router');
@@ -115,6 +115,11 @@ describe('RumInsightsRepository.get', () => {
           { _id: false, sessions: 2, pageViews: 2, bounces: 2, durationMs: 0 },
         ],
         visitors: [{ _id: true, visitors: 3 }],
+        audienceCountries: [{ _id: 'IN', views: 8, visitors: 2, sessions: 3 }],
+        countryTrend: [{ _id: { b: new Date('2026-12-15T10:00:00Z'), c: 'IN' }, views: 8 }],
+        entryPages: [{ _id: '/', sessions: 3 }],
+        exitPages: [{ _id: '/cart', sessions: 2 }],
+        hourOfDay: [{ _id: 10, views: 12 }],
       },
     ]);
     const d = await new RumInsightsRepository().get({ projectId: PROJECT_A, timeframe: '24h' });
@@ -124,6 +129,13 @@ describe('RumInsightsRepository.get', () => {
     expect(d.routes[0]).toMatchObject({ path: '/', views: 12, lcpP75: 3000, poorLcpShare: 20 });
     expect(d.countries[0]).toMatchObject({ samples: 10 });
     expect(d.os).toEqual([{ os: 'iOS', views: 12 }]);
+    expect(d.audienceCountries).toEqual([{ country: 'IN', views: 8, visitors: 2, sessions: 3 }]);
+    expect(d.countryTrend).toEqual({ countries: ['IN'], points: [{ bucket: '2026-12-15T10:00:00.000Z', IN: 8, other: 0 }] });
+    expect(d.entryPages).toEqual([{ path: '/', sessions: 3 }]);
+    expect(d.exitPages).toEqual([{ path: '/cart', sessions: 2 }]);
+    expect(d.hourOfDay).toHaveLength(24);
+    expect(d.hourOfDay[10]).toBe(12);
+    expect(d.hourOfDay[11]).toBe(0);
     expect(d.score).toBe(experienceScore(d.vitals));
     expect(d.score).toBeGreaterThan(70);
   });
@@ -134,6 +146,40 @@ describe('RumInsightsRepository.get', () => {
     expect(d.previous).toBeNull();
     expect(d.score).toBeNull();
     expect(d.engagement.pageViews).toBe(0);
+  });
+});
+
+describe('countryTrend', () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 11, 15, h));
+  it('keeps the busiest countries as series, sums the rest (and unknown locations) as other, oldest bin first', () => {
+    const t = countryTrend(
+      [
+        { _id: { b: at(11), c: 'US' }, views: 5 },
+        { _id: { b: at(10), c: 'IN' }, views: 9 },
+        { _id: { b: at(10), c: 'XX' }, views: 50 },
+        { _id: { b: at(10), c: 'DE' }, views: 2 },
+        { _id: { b: at(11), c: 'IN' }, views: 1 },
+        { _id: { b: at(11), c: 'FR' }, views: 2 },
+      ],
+      2,
+    );
+    expect(t.countries).toEqual(['IN', 'US']);
+    expect(t.points).toEqual([
+      { bucket: at(10).toISOString(), IN: 9, US: 0, other: 52 },
+      { bucket: at(11).toISOString(), IN: 1, US: 5, other: 2 },
+    ]);
+  });
+  it('ties rank alphabetically; no rows give no series', () => {
+    expect(
+      countryTrend(
+        [
+          { _id: { b: at(1), c: 'BR' }, views: 1 },
+          { _id: { b: at(1), c: 'AU' }, views: 1 },
+        ],
+        1,
+      ).countries,
+    ).toEqual(['AU']);
+    expect(countryTrend([], 5)).toEqual({ countries: [], points: [] });
   });
 });
 

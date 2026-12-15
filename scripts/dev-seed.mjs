@@ -152,6 +152,18 @@ const SERVICES = [
     alerts: [
       { name: 'Checkout errors', conditionType: 'error_rate_high', threshold: 5, windowMinutes: 60, endpointFilter: '/api/checkout' },
       { name: 'Slow search', conditionType: 'latency_p99_high', threshold: 3000, windowMinutes: 15, endpointFilter: '/api/search' },
+      // Multi-window burn-rate alert on an objective (sloName is resolved to its id below).
+      { name: 'Checkout budget burning', conditionType: 'slo_burn_rate', threshold: 14.4, windowMinutes: 60, sloName: 'Checkout succeeds' },
+      // Remediation in dry run: each firing is recorded, nothing is called.
+      {
+        name: 'Storefront down: roll back',
+        conditionType: 'error_rate_high',
+        threshold: 25,
+        windowMinutes: 5,
+        remediationUrl: 'https://deploy.acme.example/hooks/rollback',
+        remediationDryRun: true,
+        remediationCooldownMinutes: 60,
+      },
     ],
   },
   {
@@ -496,8 +508,17 @@ async function ensureSlos(token, projectId, slos = []) {
 async function ensureAlerts(token, projectId, alerts) {
   const existing = await call('GET', `/alerts/rules?projectId=${projectId}`, { token });
   const names = new Set((existing.data?.rules ?? []).map((r) => r.name));
-  for (const rule of alerts) {
+  const slos = (await call('GET', `/slos?projectId=${projectId}`, { token })).data?.slos ?? [];
+  for (const { sloName, ...rule } of alerts) {
     if (names.has(rule.name)) continue;
+    if (sloName) {
+      const slo = slos.find((s) => s.name === sloName);
+      if (!slo) {
+        console.log(`  (alert "${rule.name}" skipped: no objective "${sloName}")`);
+        continue;
+      }
+      rule.sloId = slo.id;
+    }
     const res = await call('POST', '/alerts/rules', { token, body: { projectId, ...rule } });
     if (res.status >= 400) console.log(`  (alert "${rule.name}" not created: HTTP ${res.status} ${JSON.stringify(res.data)})`);
   }
@@ -548,8 +569,8 @@ async function main() {
       await sendLogs(keys.Staging.plaintextKey, staging, service.sdk);
       await sendLogs(keys['CI pipeline'].plaintextKey, ci, service.sdk);
       const rum = service.rum ? await seedRum(service, await rotateRumKey(token, project.id, service.rum.origin)) : 0;
-      await ensureAlerts(token, project.id, service.alerts);
       await ensureSlos(token, project.id, service.slos);
+      await ensureAlerts(token, project.id, service.alerts);
       await ensureTeam(token, project.id, service);
       const requests = production + staging.length + ci.length;
       console.log(`  ${service.name}: ${requests.toLocaleString()} requests${rum ? `, ${rum.toLocaleString()} browser events` : ''}`);
