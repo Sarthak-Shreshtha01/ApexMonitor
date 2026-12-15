@@ -17,6 +17,11 @@ import Link from 'next/link';
 import { GeoAttribution } from '@/shared/ui/GeoAttribution';
 import { ROUTES } from '@/shared/routes/routes';
 import { errorRateTone, latencyTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
+import { useEndpointsCompare, useLatencyHeatmap } from '@/features/metrics/hooks/useExplorer';
+import { detectChanges } from '@/features/insights/model/changes';
+import { ChangesList } from '@/features/insights/ui/ChangesList';
+import { SloSummary } from '@/features/slos/ui/SloSummary';
+import { LatencyHeatmap } from '@/shared/ui/charts/LatencyHeatmap';
 
 export function OverviewExplorer() {
   const activeProject = useActiveProject();
@@ -24,6 +29,10 @@ export function OverviewExplorer() {
   const timeframe = useDashboardStore((state) => state.timeframe);
   const overviewQuery = useMetricsOverview(activeProjectId, timeframe);
   const operationsQuery = useMetricsOperations(activeProjectId, timeframe);
+  const heatmap = useLatencyHeatmap();
+  const compare = useEndpointsCompare();
+  const changes = useMemo(() => detectChanges(compare.data ?? []), [compare.data]);
+  const regressions = changes.filter((c) => c.regression).length;
 
   const summary = overviewQuery.data?.summary;
   const series = useMemo(() => overviewQuery.data?.series ?? [], [overviewQuery.data?.series]);
@@ -187,6 +196,36 @@ export function OverviewExplorer() {
               emptyText="No requests in this timeframe."
             />
           </Panel>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+            <Panel
+              id="latency-heatmap"
+              title="Latency heatmap"
+              description="Every request by hour and how long it took. Bands that turn amber or red mean users waited."
+              className="xl:col-span-3"
+            >
+              {heatmap.data ? (
+                <LatencyHeatmap data={heatmap.data} timeframe={timeframe} />
+              ) : (
+                <p className="text-sm text-secondary">Loading…</p>
+              )}
+            </Panel>
+            <Panel
+              id="what-changed"
+              title="What changed"
+              description={`Against the ${timeframe} before${regressions ? ` · ${regressions} regression${regressions === 1 ? '' : 's'}` : ''}.`}
+              className="xl:col-span-2"
+              actions={
+                <Link href={ROUTES.dashboard.insights} className="text-xs text-secondary hover:text-on-surface">
+                  All insights
+                </Link>
+              }
+            >
+              <ChangesList changes={changes} limit={7} empty={compare.isLoading ? 'Loading…' : 'Nothing moved noticeably.'} />
+            </Panel>
+          </div>
+
+          <SloSummary projectId={activeProjectId} />
 
           <Panel
             id="endpoints"

@@ -3,6 +3,7 @@ import { getPg } from '@infrastructure/db/postgres';
 import { ApiLog } from '@modules/logs/logs.schema';
 import { windowStart } from '@shared/utils/time-window';
 import { SQL_AVG_LATENCY_MS, sqlLatencyPercentile } from '@shared/utils/latency-sql';
+import { LATENCY_HIST_GROWTH } from '@shared/utils/math.utils';
 import type { EndpointQuery, ErrorGroupsQuery, Timeframe } from './dto/explorer.dto';
 
 /** Hours per timeframe; every window is compared with the one just before it. */
@@ -10,6 +11,24 @@ export const TIMEFRAME_HOURS: Record<Timeframe, number> = { '1h': 1, '6h': 6, '2
 
 /** Upper bounds (ms) of the latency distribution buckets on the endpoint page; the last one is open. */
 export const LATENCY_BUCKETS_MS = [0, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] as const;
+
+/** Upper bounds (ms) of the latency heatmap's bands; the last band is open. */
+export const HEATMAP_BANDS_MS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000] as const;
+
+/**
+ * Folds a merged latency histogram (bucket k counts requests in (GROWTH^(k-1), GROWTH^k] ms)
+ * into the heatmap's bands. A bucket goes to the first band whose bound is at least its upper edge.
+ */
+export function foldHistogram(hist: readonly number[] | null | undefined): number[] {
+  const bands = new Array<number>(HEATMAP_BANDS_MS.length + 1).fill(0);
+  (hist ?? []).forEach((count, k) => {
+    if (!count) return;
+    const upper = k === 0 ? 1 : LATENCY_HIST_GROWTH ** k;
+    const i = HEATMAP_BANDS_MS.findIndex((bound) => upper <= bound + 1e-9);
+    bands[i === -1 ? HEATMAP_BANDS_MS.length : i] += Number(count);
+  });
+  return bands;
+}
 
 /** Heavy Mongo reads give up rather than hold a connection for long. */
 const MAX_TIME_MS = 10_000;
@@ -272,6 +291,70 @@ export class ExplorerRepository {
           trend: trendByGroup.get(id(g._id)) ?? [],
         };
       }),
+    };
+  }
+
+  /**
+   * Every endpoint in this window and the one before, for the Endpoints list, Overview's
+   * "What changed", SLOs and regressions. Busiest first; at most `limit` endpoints.
+   */
+  async getEndpointsCompare(q: { projectId: string; timeframe: Timeframe; limit: number }) {
+    const hours = TIMEFRAME_HOURS[q.timeframe];
+    const { rows } = await this.db.query(
+      `SELECT method, endpoint, (hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')) AS current,
+              SUM(request_count)::int AS requests,
+              COALESCE(SUM(error_count), 0)::int AS errors,
+              ${sqlLatencyPercentile(0.5, 'p50_ms')}::float AS p50,
+              ${sqlLatencyPercentile(0.95, 'p95_ms')}::float AS p95,
+              ${sqlLatencyPercentile(0.99, 'p99_ms')}::float AS p99,
+              ${SQL_AVG_LATENCY_MS}::float AS avg,
+              COALESCE(SUM(satisfied_count), 0)::int AS satisfied,
+              COALESCE(SUM(tolerating_count), 0)::int AS tolerating
+         FROM hourly_metrics
+        WHERE project_id = $1 AND hour_bucket >= date_trunc('hour', NOW() - 2 * $2::interval, 'UTC')
+        GROUP BY method, endpoint, 3`,
+      [q.projectId, `${hours} hours`],
+    );
+    const byKey = new Map<string, { method: string; endpoint: string; current: WindowStats; previous: WindowStats }>();
+    for (const r of rows) {
+      const key = `${r.method} ${r.endpoint}`;
+      const entry = byKey.get(key) ?? { method: r.method, endpoint: r.endpoint, current: toStats(undefined), previous: toStats(undefined) };
+      entry[r.current ? 'current' : 'previous'] = toStats(r);
+      byKey.set(key, entry);
+    }
+    const endpoints = [...byKey.values()]
+      .sort(
+        (a, b) =>
+          b.current.requests - a.current.requests || b.previous.requests - a.previous.requests || a.endpoint.localeCompare(b.endpoint),
+      )
+      .slice(0, q.limit);
+    return { timeframe: q.timeframe, endpoints };
+  }
+
+  /** Requests per hour per latency band, from the merged histograms (every endpoint). */
+  async getLatencyHeatmap(q: { projectId: string; timeframe: Timeframe; method?: string; endpoint?: string }) {
+    const hours = TIMEFRAME_HOURS[q.timeframe];
+    const params: unknown[] = [q.projectId, `${hours} hours`];
+    let filter = '';
+    if (q.endpoint) {
+      params.push(q.endpoint);
+      filter += ` AND endpoint = $${params.length}`;
+    }
+    if (q.method) {
+      params.push(q.method);
+      filter += ` AND method = $${params.length}`;
+    }
+    const { rows } = await this.db.query(
+      `SELECT hour_bucket AS bucket, apex_hist_sum(latency_hist) AS hist, SUM(request_count)::int AS requests
+         FROM hourly_metrics
+        WHERE project_id = $1 AND hour_bucket >= date_trunc('hour', NOW() - $2::interval, 'UTC')${filter}
+        GROUP BY hour_bucket ORDER BY hour_bucket`,
+      params,
+    );
+    return {
+      timeframe: q.timeframe,
+      bandsMs: [...HEATMAP_BANDS_MS],
+      hours: rows.map((r) => ({ bucket: new Date(r.bucket).toISOString(), requests: Number(r.requests), counts: foldHistogram(r.hist) })),
     };
   }
 }

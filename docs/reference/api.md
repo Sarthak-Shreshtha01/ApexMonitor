@@ -187,6 +187,7 @@ All responses use the standard envelopes (`{data, meta}` / `{error, message, req
 | GET | `/devices` | JWT | same |
 | GET | `/geo` | JWT | same |
 | GET | `/referrers` | JWT | same |
+| GET | `/insights` | JWT+P [query] | Speed Insights and engagement (Web analytics page). `?projectId&timeframe` (1h\|6h\|24h\|7d, 24h). From raw browser events (kept `RUM_RAW_EVENT_RETENTION_DAYS`, 7). Returns `{timeframe, rawRetentionDays, thresholds, score (0–100, LCP 50% / FCP 25% / TTFB 25%; good = 1, needs improvement = ½), vitals:{lcp,fcp,ttfb:{p75, samples, good, needsImprovement, poor}}, trend:[{bucket, lcpP75, fcpP75, ttfbP75, samples}], routes:[{path, views, samples, lcpP75, fcpP75, ttfbP75, poorLcpShare}], devices[], countries[], os:[{os, views}], engagement:{pageViews, visitors, sessions, bounceRate, pagesPerSession, medianSessionSeconds}, previous (engagement for the window before, or null past retention)}`. Cached 30 s |
 
 RUM ingest body:
 
@@ -222,6 +223,22 @@ All JWT+P [query]. Query: `projectId`, `timeframe`, `endpoint?`, `method?` (GET|
 | GET | `/operations` | `{totals:{requests,errors}, statusBreakdown, regions[], sdkVersions:[{version,requests,errorRate,avgLatency}]}` from raw logs |
 | GET | `/endpoint` | One endpoint (Endpoints page). Query: `projectId`, `timeframe` (1h\|6h\|24h\|7d\|30d, 24h), `method` (any case, GET\|POST\|PUT\|DELETE\|PATCH\|OPTIONS), `endpoint` (the normalised path, e.g. `/orders/:id`). Returns `{method, endpoint, timeframe, summary:{requests, errors, errorRate, p50, p95, p99, avg, apdex, requestsPerMinute}, previous:{…same, for the window before}, series:[{bucket, requests, errors, p50, p95, p99}], statusCodes:[{statusCode, count, share}], latencyDistribution:[{fromMs, toMs\|null, count}], slowest[], recentErrors[] ({reqId, statusCode, latencyMs, timestamp, ip (hash), region}, 10 each), clients:[{ip (hash), requests, errorRate, avgLatency}], userAgents[], regions[]}`. Totals and percentiles from the hourly aggregates, breakdowns from raw logs. Cached 20 s |
 | GET | `/errors` | Failed requests (status ≥ 400) grouped by method, endpoint and status code (Errors page). Query: `projectId`, `timeframe`. Returns `{timeframe, totalErrors, binHours (1 up to 24h, else 24), groups:[{method, endpoint, statusCode, count, share (of all errors), errorRate (of the endpoint's requests, or null), firstSeen, lastSeen, isNew (none in the previous window), trend[] (errors per bin, oldest first)}]}`, at most 100 groups, worst first. Cached 20 s |
+
+| GET | `/endpoints` | Every endpoint with this window and the one before (Endpoints page, "What changed", Insights regressions). Query: `projectId`, `timeframe`, `limit` (1–500, 200). Returns `{timeframe, endpoints:[{method, endpoint, current:{requests, errors, errorRate, p50, p95, p99, avg, apdex, requestsPerMinute}, previous:{…}}]}`, busiest first. Cached 20 s |
+| GET | `/heatmap` | Requests per UTC hour folded into latency bands (Overview heatmap). Query: `projectId`, `timeframe` (1h\|6h\|24h\|7d, 24h), `method?`, `endpoint?`. Returns `{timeframe, bandsMs:[10,25,50,100,250,500,1000,2500,5000,10000], hours:[{bucket, requests, counts[11]}]}` (`counts[i]` ≤ `bandsMs[i]`, the last is over 10 s; edges accurate to ~10%, the histogram's resolution). Cached 20 s |
+
+## SLOs: `/api/v1/slos`
+
+Service level objectives. Any project member can read and change them. JWT+P: `projectId` in the query (GET, PATCH, DELETE) or body (POST).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/` | `{slos:[{id, projectId, name, kind, method, endpoint, target, thresholdMs, windowDays, createdAt, updatedAt, status}]}`. `status`: `{sli (% good, null without traffic), total, bad, allowedBad, budgetRemaining (% of the error budget left, negative once overspent), burnRate1h, burnRate6h (1 = on budget), state (healthy\|at_risk\|breached\|no_data), daily:[{day, total, bad, budgetRemaining}]}`. At risk = under 25% budget left, or burning ≥ 6× over both the last 1 h and 6 h. Computed from `hourly_metrics` (the window starts at the top of the UTC hour); cached 30 s |
+| POST | `/` | `{projectId, name (≤120), kind: availability\|latency, method?, endpoint? (null = all), target (0–100 exclusive, %), thresholdMs (latency only, 1–300000), windowDays: 7\|30 (30)}` → `201 {slo}`. Availability: good = not a 5xx. Latency: good = at most `thresholdMs` (histogram resolution, ~10%). At most 50 per project (`409`) |
+| PATCH | `/:sloId` | Any of `name, method, endpoint, target, thresholdMs (latency only, else 400), windowDays`; kind can't change → `{slo}` |
+| DELETE | `/:sloId` | `{deleted: true}`; `404` if it isn't in the project |
+
+Changes are recorded in the project activity log (`slo.created`, `slo.updated`, `slo.deleted`).
 
 ## Logs: `/api/v1/logs`
 

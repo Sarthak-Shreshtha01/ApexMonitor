@@ -44,6 +44,11 @@ describe("row-level security: no tenant can reach another tenant's rows (real Po
       body: { projectId: t.projectId, name: 'rls', conditionType: 'error_rate_high', threshold: 1 },
     });
     expect(rule.status).toBe(201);
+    const slo = await api('POST', '/api/v1/slos', {
+      token: t.accessToken,
+      body: { projectId: t.projectId, name: 'rls', kind: 'availability', target: 99 },
+    });
+    expect(slo.status).toBe(201);
     await pgQuery(`INSERT INTO insights (project_id, endpoint, type, message) VALUES ($1, $2, 'latency_spike', 'rls test')`, [
       t.projectId,
       endpoint,

@@ -39,6 +39,8 @@ export const ENDPOINTS = {
     operations: '/api/v1/metrics/operations',
     endpoint: '/api/v1/metrics/endpoint',
     errors: '/api/v1/metrics/errors',
+    endpoints: '/api/v1/metrics/endpoints',
+    heatmap: '/api/v1/metrics/heatmap',
   },
   projects: {
     listMine: '/api/v1/projects',
@@ -68,6 +70,11 @@ export const ENDPOINTS = {
     devices: '/api/v1/rum/devices',
     geo: '/api/v1/rum/geo',
     referrers: '/api/v1/rum/referrers',
+    insights: '/api/v1/rum/insights',
+  },
+  slos: {
+    root: '/api/v1/slos',
+    item: (id: number) => `/api/v1/slos/${id}`,
   },
   insights: {
     list: '/api/v1/insights',

@@ -3,12 +3,17 @@
 import Link from 'next/link';
 import { formatLatency } from '@/shared/format/metrics';
 import { formatDateTime } from '@/shared/format/dates';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { detectChanges } from '@/features/insights/model/changes';
+import { ChangesList } from '@/features/insights/ui/ChangesList';
+import { useEndpointsCompare } from '@/features/metrics/hooks/useExplorer';
+import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { insightsService, type InsightItem } from '@/features/traffic/api/insights.service';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { apiErrorMessage } from '@/shared/api/errors';
 import { logsSearchUrl } from '@/shared/routes/routes';
-import { PageContainer, PageHeader } from '@/shared/ui/Page';
+import { PageContainer, PageHeader, Panel } from '@/shared/ui/Page';
 
 const ms = (value: unknown): string => (typeof value === 'number' ? formatLatency(value) : '—');
 
@@ -30,18 +35,44 @@ export function InsightsExplorer() {
     refetchInterval: 60_000,
   });
   const insights = insightsQuery.data ?? [];
+  const timeframe = useDashboardStore((state) => state.timeframe);
+  const compare = useEndpointsCompare();
+  const changes = useMemo(() => detectChanges(compare.data ?? []), [compare.data]);
+  const regressions = changes.filter((c) => c.regression);
+  const improvements = changes.filter((c) => !c.regression);
 
   return (
     <PageContainer>
-      <PageHeader title="Insights" description="Endpoints that suddenly got much slower than usual, found automatically." />
+      <PageHeader
+        title="Insights"
+        description="What got worse or better against the period before, and sudden slowdowns the anomaly detector caught as they happened."
+      />
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Panel
+          id="regressions"
+          title="Regressions"
+          description={`Endpoints with more errors, slower p95, or traffic that stopped, last ${timeframe} against the ${timeframe} before. Biggest impact first.`}
+        >
+          <ChangesList changes={regressions} limit={15} empty={compare.isLoading ? 'Loading…' : 'No regressions.'} />
+        </Panel>
+        <Panel
+          id="improvements"
+          title="Improvements and traffic shifts"
+          description="Faster, fewer errors, new endpoints and traffic swings."
+        >
+          <ChangesList changes={improvements} limit={15} empty={compare.isLoading ? 'Loading…' : 'Nothing moved noticeably.'} />
+        </Panel>
+      </div>
 
       <section
         aria-labelledby="insights-heading"
         className="min-w-0 max-w-full overflow-hidden rounded-xl border border-outline-variant bg-surface"
       >
-        <h2 id="insights-heading" className="sr-only">
+        <h2 id="insights-heading" className="px-5 pt-4 text-sm font-semibold text-on-surface">
           Detected anomalies
         </h2>
+        <p className="px-5 pb-3 text-xs text-secondary">p99 well above the endpoint&apos;s recent baseline, checked every minute.</p>
         {insightsQuery.isError ? (
           <p role="alert" className="p-6 text-sm text-error">
             {apiErrorMessage(insightsQuery.error, 'Could not load insights.')}

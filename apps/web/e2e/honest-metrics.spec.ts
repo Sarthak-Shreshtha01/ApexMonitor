@@ -25,8 +25,13 @@ test('a project with no data shows empty states, not made-up numbers', async ({ 
   await expect(page.getByText(/Web analytics/).first()).toBeVisible();
   await expect(page.getByText('GOOD', { exact: true })).toHaveCount(0);
   await expect(page.getByText(/System Health/i)).toHaveCount(0);
-  await expect(page.getByText(/Current Visitors|Active now|Bounce Rate|vs prev period/i)).toHaveCount(0);
-  await expect(page.getByText('No data', { exact: true })).toHaveCount(3); // TTFB, FCP, LCP
+  await expect(page.getByText(/Current Visitors|Active now|vs prev period/i)).toHaveCount(0);
+  // Engagement is measured: with no page views it is zero, never a sample figure.
+  await expect(page.getByText(/^Bounce rate$/).locator('..')).toContainText('0%');
+  await expect(page.getByText(/vs previous/)).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Speed Insights' }).click();
+  await expect(page.getByText(/No Web Vitals samples in the last/)).toBeVisible();
+  await expect(page.getByText(/Experience score/)).toHaveCount(0);
 
   await page.goto('/keys');
   await expect(page.getByRole('heading', { name: 'API keys' })).toBeVisible();

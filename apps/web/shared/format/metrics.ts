@@ -68,3 +68,11 @@ export function formatCount(value: number): string {
   if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
   return `${value}`;
 }
+
+/** Durations in tiles: 45s, 3m 05s, 1h 12m. */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${String(Math.round(seconds % 60)).padStart(2, '0')}s`;
+  return `${Math.floor(seconds / 3600)}h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}m`;
+}

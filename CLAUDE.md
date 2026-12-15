@@ -41,6 +41,7 @@ npm run conformance:sdks                   # SDK wire-contract checks (mocked tr
 npm run validate:migrations                # naming/sequence/re-runnable checks on scripts/migrations
 npm run db:migrate                         # apply pending migrations (dev server also does this at boot)
 npm run db:migrate:status                  # list applied/pending (exit 2 if pending)
+npm run db:backfill:server-errors          # fill hourly_metrics.server_error_count for hours before migration 0022
 npm run format                             # Prettier (TS/JS/CSS); CI runs format:check
 npm run lint                               # ESLint: server + SDKs (root eslint.config.mjs) and web
 npm run test:coverage                      # server unit tests + coverage; fails below the thresholds (ratchet, never lower)

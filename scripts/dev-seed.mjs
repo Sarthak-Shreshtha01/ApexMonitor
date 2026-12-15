@@ -10,7 +10,7 @@
  *   Marketing Website    mostly browser analytics, a small contact/newsletter API
  *   Internal Admin       low traffic, staff only, office hours
  *
- * Each gets Production / Staging / CI keys (and, when new, a revoked one), alert rules, teammates
+ * Each gets Production / Staging / CI keys (and, when new, a revoked one), alert rules, SLOs, teammates
  * and a pending invitation. Traffic covers SEED_DAYS (default 14) with a daily and weekly rhythm,
  * so every timeframe up to 7d has a previous period to compare with. Clients come from real ISP
  * address ranges per country (GeoIP resolves them; only a hash is stored) with real user agents.
@@ -143,6 +143,11 @@ const SERVICES = [
       { method: 'GET', path: () => '/health', p50: 3, errorRate: 0, weight: 2 },
     ],
     incidents: [],
+    slos: [
+      { name: 'Storefront availability', kind: 'availability', target: 99, windowDays: 30 },
+      { name: 'Checkout succeeds', kind: 'availability', method: 'POST', endpoint: '/api/checkout', target: 99.5, windowDays: 30 },
+      { name: 'Search under 500ms', kind: 'latency', method: 'GET', endpoint: '/api/search', target: 95, thresholdMs: 500, windowDays: 7 },
+    ],
     rum: { perDay: 900, origin: 'https://shop.acme.example', pages: ['/', '/products', '/products/42', '/cart', '/checkout', '/account'] },
     alerts: [
       { name: 'Checkout errors', conditionType: 'error_rate_high', threshold: 5, windowMinutes: 60, endpointFilter: '/api/checkout' },
@@ -185,6 +190,18 @@ const SERVICES = [
         }),
       },
     ],
+    slos: [
+      { name: 'Payments API availability', kind: 'availability', method: 'POST', endpoint: '/v1/payments', target: 99.9, windowDays: 30 },
+      {
+        name: 'Payments under 1s',
+        kind: 'latency',
+        method: 'POST',
+        endpoint: '/v1/payments',
+        target: 99,
+        thresholdMs: 1000,
+        windowDays: 7,
+      },
+    ],
     alerts: [
       { name: 'Payment failures', conditionType: 'error_rate_high', threshold: 8, windowMinutes: 15, endpointFilter: '/v1/payments' },
       { name: 'Slow API', conditionType: 'latency_p99_high', threshold: 2500, windowMinutes: 30 },
@@ -214,6 +231,10 @@ const SERVICES = [
         match: (log) => log.endpoint === '/v2/feed',
         apply: (log) => ({ ...log, latencyMs: log.latencyMs * rand(4, 9), statusCode: Math.random() < 0.06 ? 504 : log.statusCode }),
       },
+    ],
+    slos: [
+      { name: 'Feed under 1s', kind: 'latency', method: 'GET', endpoint: '/v2/feed', target: 99, thresholdMs: 1000, windowDays: 7 },
+      { name: 'App API availability', kind: 'availability', target: 99.5, windowDays: 30 },
     ],
     alerts: [{ name: 'Feed latency', conditionType: 'latency_p99_high', threshold: 2000, windowMinutes: 15, endpointFilter: '/v2/feed' }],
   },
@@ -462,6 +483,16 @@ async function seedRum(service, rumKey) {
   return sent;
 }
 
+async function ensureSlos(token, projectId, slos = []) {
+  const existing = await call('GET', `/slos?projectId=${projectId}`, { token });
+  const names = new Set((existing.data?.slos ?? []).map((s) => s.name));
+  for (const slo of slos) {
+    if (names.has(slo.name)) continue;
+    const res = await call('POST', '/slos', { token, body: { projectId, ...slo } });
+    if (res.status >= 400) console.log(`  (objective "${slo.name}" not created: HTTP ${res.status} ${JSON.stringify(res.data)})`);
+  }
+}
+
 async function ensureAlerts(token, projectId, alerts) {
   const existing = await call('GET', `/alerts/rules?projectId=${projectId}`, { token });
   const names = new Set((existing.data?.rules ?? []).map((r) => r.name));
@@ -518,6 +549,7 @@ async function main() {
       await sendLogs(keys['CI pipeline'].plaintextKey, ci, service.sdk);
       const rum = service.rum ? await seedRum(service, await rotateRumKey(token, project.id, service.rum.origin)) : 0;
       await ensureAlerts(token, project.id, service.alerts);
+      await ensureSlos(token, project.id, service.slos);
       await ensureTeam(token, project.id, service);
       const requests = production + staging.length + ci.length;
       console.log(`  ${service.name}: ${requests.toLocaleString()} requests${rum ? `, ${rum.toLocaleString()} browser events` : ''}`);

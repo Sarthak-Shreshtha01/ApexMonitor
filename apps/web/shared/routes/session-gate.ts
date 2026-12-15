@@ -16,6 +16,7 @@ const DASHBOARD_SEGMENTS = [
   'live-traffic',
   'endpoints',
   'errors',
+  'slos',
   'activity',
   'logs',
   'analytics',

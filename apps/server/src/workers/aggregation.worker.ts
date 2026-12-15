@@ -88,11 +88,11 @@ export class AggregationWorker {
       await pg.query(
         `
         INSERT INTO hourly_metrics
-          (project_id, endpoint, method, hour_bucket, request_count, error_count,
+          (project_id, endpoint, method, hour_bucket, request_count, error_count, server_error_count,
            latency_sum_ms, latency_min_ms, latency_max_ms, latency_hist,
            avg_ms, p50_ms, p95_ms, p99_ms,
            satisfied_count, tolerating_count, frustrated_count)
-        VALUES ($1, $2, $3, $4, $5::int, $6,
+        VALUES ($1, $2, $3, $4, $5::int, $6, $14,
                 $7::float8, $8::float8, $9::float8, $10::int[],
                 $7::float8 / $5::int,
                 apex_hist_percentile($10::int[], 0.50, $8::float8, $9::float8),
@@ -103,6 +103,8 @@ export class AggregationWorker {
         DO UPDATE SET
           request_count    = hourly_metrics.request_count + EXCLUDED.request_count,
           error_count      = hourly_metrics.error_count + EXCLUDED.error_count,
+          -- Stays NULL (unknown) if the row predates the column, rather than undercounting.
+          server_error_count = hourly_metrics.server_error_count + EXCLUDED.server_error_count,
           latency_sum_ms   = hourly_metrics.latency_sum_ms + EXCLUDED.latency_sum_ms,
           latency_min_ms   = LEAST(hourly_metrics.latency_min_ms, EXCLUDED.latency_min_ms),
           latency_max_ms   = GREATEST(hourly_metrics.latency_max_ms, EXCLUDED.latency_max_ms),
@@ -137,6 +139,7 @@ export class AggregationWorker {
           group.satisfied,
           group.tolerating,
           group.frustrated,
+          group.statusCodes.filter((code: number) => code >= 500).length,
         ],
       );
     }

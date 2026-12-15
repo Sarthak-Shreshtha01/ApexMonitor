@@ -28,5 +28,7 @@ const explorer = new ExplorerController();
 const member = requireProjectAccess({ source: 'query' });
 router.get(SERVER_ENDPOINTS.metrics.endpoint, requireAuth, member, asyncHandler(explorer.endpoint));
 router.get(SERVER_ENDPOINTS.metrics.errors, requireAuth, member, asyncHandler(explorer.errors));
+router.get(SERVER_ENDPOINTS.metrics.endpoints, requireAuth, member, asyncHandler(explorer.endpoints));
+router.get(SERVER_ENDPOINTS.metrics.heatmap, requireAuth, member, asyncHandler(explorer.heatmap));
 
 export { router as metricsRouter };

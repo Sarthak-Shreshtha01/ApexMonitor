@@ -24,6 +24,7 @@ import {
   Route,
   TriangleAlert,
   History,
+  Target,
 } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useProjectStore } from '@/features/projects/state/project.store';
@@ -35,6 +36,7 @@ import { ENDPOINTS } from '@/shared/api/endpoints';
 import { useAuthStore } from '@/features/auth/state/auth.store';
 import { EXTERNAL_LINKS, logsSearchUrl, ROUTES } from '@/shared/routes/routes';
 import { useFiringAlerts } from '@/features/alerts/hooks/useFiringAlerts';
+import { CommandPalette, openCommandPalette } from '@/shared/ui/CommandPalette';
 
 const TIMEFRAMES: DashboardTimeframe[] = ['1h', '6h', '24h', '7d'];
 
@@ -62,6 +64,7 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     label: 'Respond',
     links: [
       { name: 'Alerts', href: ROUTES.dashboard.alerts, icon: Bell },
+      { name: 'SLOs', href: ROUTES.dashboard.slos, icon: Target },
       { name: 'Insights', href: ROUTES.dashboard.insights, icon: LineChart },
     ],
   },
@@ -76,11 +79,24 @@ const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
   },
 ];
 
+const PALETTE_KEYWORDS: Record<string, string> = {
+  [ROUTES.dashboard.errors]: '4xx 5xx failures exceptions',
+  [ROUTES.dashboard.slos]: 'objectives error budget burn rate reliability',
+  [ROUTES.dashboard.webAnalytics]: 'rum vitals lcp speed insights visitors',
+  [ROUTES.dashboard.logs]: 'requests search',
+  [ROUTES.dashboard.keys]: 'api keys tokens',
+  [ROUTES.dashboard.activity]: 'audit log history',
+};
+const PALETTE_LINKS = NAV_GROUPS.flatMap((g) =>
+  g.links.map((l) => ({ name: l.name, href: l.href, icon: l.icon, keywords: PALETTE_KEYWORDS[l.href] })),
+);
+
 /** Pages whose data follows the global timeframe; elsewhere the picker would do nothing. */
 const TIMEFRAME_PAGES = [
   ROUTES.dashboard.overview,
   ROUTES.dashboard.endpoints,
   ROUTES.dashboard.errors,
+  ROUTES.dashboard.insights,
   ROUTES.dashboard.logs,
   ROUTES.dashboard.webAnalytics,
   ROUTES.dashboard.keys,
@@ -195,6 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-app text-on-surface font-sans min-h-screen">
+      <CommandPalette links={PALETTE_LINKS} />
       {isMobileNavOpen && (
         <button
           type="button"
@@ -325,6 +342,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="bg-transparent border-none focus:ring-0 text-sm text-on-surface w-72 placeholder:text-muted outline-none"
             />
           </form>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-keyshortcuts="Meta+K Control+K"
+            className="hidden md:inline-flex items-center gap-2 ml-2 rounded-lg border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-muted hover:text-on-surface"
+          >
+            Jump to…{' '}
+            <kbd aria-hidden className="rounded border border-outline px-1 text-[10px]">
+              ⌘K
+            </kbd>
+          </button>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">

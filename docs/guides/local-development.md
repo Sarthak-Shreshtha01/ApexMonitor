@@ -34,6 +34,7 @@ Migrations live in `scripts/migrations/` (`0001_initial_schema.sql`, `0002_…`)
 ```bash
 npm run db:migrate          # apply pending migrations
 npm run db:migrate:status   # applied / pending (exits 2 if anything is pending)
+npm run db:backfill:server-errors   # once after 0022: 5xx counts for older hours, from the raw logs
 ```
 
 A database set up by hand with the old `init-postgres.sql` + `migrate-v*.sql` files is adopted automatically: every file is safe to re-apply, so the first run re-applies them and records them. To reset everything: `docker compose down -v && docker compose up -d`, then start the server.

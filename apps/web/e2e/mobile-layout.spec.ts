@@ -27,6 +27,7 @@ test('dashboard pages fit a phone screen', async ({ page }) => {
     '/endpoints',
     '/errors',
     '/activity',
+    '/slos',
     '/logs',
     '/keys',
     '/alerts',

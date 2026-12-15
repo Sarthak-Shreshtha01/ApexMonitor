@@ -17,6 +17,7 @@ export const SERVER_ENDPOINTS = {
     keys: '/keys',
     traces: '/traces',
     alerts: '/alerts',
+    slos: '/slos',
     invitations: '/invitations',
   },
   auth: {
@@ -69,6 +70,8 @@ export const SERVER_ENDPOINTS = {
     endpoint: '/endpoint',
     /** Failed requests grouped by method, endpoint and status. */
     errors: '/errors',
+    endpoints: '/endpoints',
+    heatmap: '/heatmap',
   },
   ingest: {
     root: '/',
@@ -81,9 +84,14 @@ export const SERVER_ENDPOINTS = {
     devices: '/devices',
     geo: '/geo',
     referrers: '/referrers',
+    insights: '/insights',
   },
   logs: {
     root: '/',
+  },
+  slos: {
+    root: '/',
+    item: '/:sloId',
   },
   alerts: {
     rules: '/rules',

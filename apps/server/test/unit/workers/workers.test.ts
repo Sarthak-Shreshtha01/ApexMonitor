@@ -123,9 +123,9 @@ describe('AggregationWorker', () => {
     const upserts = pg.calls.filter((c) => c.sql.includes('INSERT INTO hourly_metrics'));
     expect(upserts).toHaveLength(3);
     const get = upserts.find((c) => c.params[0] === PROJECT_A && c.params[2] === 'GET')!;
-    // [project, endpoint, method, bucket, count, errors, latencySum, min, max, histogram, satisfied, tolerating, frustrated]
+    // [project, endpoint, method, bucket, count, errors, latencySum, min, max, histogram, satisfied, tolerating, frustrated, 5xx]
     expect(get.params.slice(4, 6)).toEqual([4, 1]);
-    expect(get.params.slice(10)).toEqual([1, 1, 2]);
+    expect(get.params.slice(10)).toEqual([1, 1, 2, 1]);
     expect(emitted).toEqual([{ projectIds: [PROJECT_A, PROJECT_B] }]);
     expect(channel.acked).toHaveLength(1);
   });
@@ -134,7 +134,8 @@ describe('AggregationWorker', () => {
     await channel.deliver('aggregation_queue', [log({ latencyMs: 50, statusCode: 404 }), log({ latencyMs: 50, statusCode: 200 })]);
     const upsert = pg.calls.find((c) => c.sql.includes('INSERT INTO hourly_metrics'))!;
     expect(upsert.params.slice(4, 6)).toEqual([2, 1]);
-    expect(upsert.params.slice(10)).toEqual([1, 0, 1]);
+    // A 404 is an error and frustrated, but not a server error (availability SLOs).
+    expect(upsert.params.slice(10)).toEqual([1, 0, 1, 0]);
   });
 
   it('dead-letters when the database write fails', async () => {

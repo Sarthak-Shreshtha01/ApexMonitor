@@ -30,7 +30,8 @@
     "lint": "eslint apps/server packages/sdk packages/browser-sdk scripts --max-warnings 0 && npm run lint --workspace=apps/web",
     "test:coverage": "npm run test:coverage --workspace=apps/server",
     "demo:app": "node scripts/demo-app.mjs",
-    "geoip:update": "node scripts/geoip-update.mjs"
+    "geoip:update": "node scripts/geoip-update.mjs",
+    "db:backfill:server-errors": "node scripts/backfill-server-errors.mjs"
   },
   "keywords": [],
   "author": "",

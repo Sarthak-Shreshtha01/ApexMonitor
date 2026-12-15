@@ -2,6 +2,7 @@
 
 import { GeoAttribution } from '@/shared/ui/GeoAttribution';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { keysService } from '@/features/keys/api/keys.service';
 import { formatDateTime } from '@/shared/format/dates';
@@ -10,8 +11,9 @@ import { ROUTES } from '@/shared/routes/routes';
 import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
 import { useRumAnalytics } from '@/features/analytics/hooks/useAnalytics';
-import { GlobalPulseCards } from './GlobalPulseCards';
-import { CoreWebVitals } from './CoreWebVitals';
+import { useRumInsights } from '@/features/metrics/hooks/useExplorer';
+import { Engagement } from './Engagement';
+import { SpeedInsights } from './SpeedInsights';
 import { TrafficChart } from './TrafficChart';
 import { TopPagesTable } from './TopPagesTable';
 import { DeviceStats } from './DeviceStats';
@@ -24,6 +26,8 @@ export function WebAnalyticsExplorer() {
   const timeframe = useDashboardStore((state) => state.timeframe);
 
   const analytics = useRumAnalytics(activeProjectId, timeframe);
+  const insights = useRumInsights();
+  const [tab, setTab] = useState<'audience' | 'speed'>('audience');
 
   const overview = analytics.overview.data;
   // Whether setup is done decides what the empty state says.
@@ -50,6 +54,7 @@ export function WebAnalyticsExplorer() {
     analytics.devices.refetch();
     analytics.geo.refetch();
     analytics.referrers.refetch();
+    insights.refetch();
   };
 
   if (!activeProjectId) {
@@ -119,30 +124,53 @@ export function WebAnalyticsExplorer() {
         )
       ) : null}
 
-      <GlobalPulseCards
-        pageViews={overview?.page_views ?? 0}
-        uniqueVisitors={overview?.unique_visitors ?? 0}
-        uniqueSessions={overview?.unique_sessions ?? 0}
-      />
-
-      <CoreWebVitals
-        hasData={(overview?.page_views ?? 0) > 0}
-        ttfbMs={overview?.avg_ttfb_ms ?? 0}
-        fcpMs={overview?.avg_fcp_ms ?? 0}
-        lcpMs={overview?.avg_lcp_ms ?? 0}
-      />
-
-      <TrafficChart points={series} timeframe={timeframe} />
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <TopPagesTable rows={paths} />
-        <ReferrersMap referrers={referrers} />
-        <DeviceStats rows={devices} />
-        <Panel id="countries" title="Page views by country">
-          <GeoIpLeafletMap data={geo} title="" />
-          <GeoAttribution />
-        </Panel>
+      <div role="tablist" aria-label="Web analytics views" className="flex gap-1 border-b border-outline-variant">
+        {(
+          [
+            ['audience', 'Audience'],
+            ['speed', 'Speed Insights'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`panel-${key}`}
+            onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === key ? 'border-on-surface text-on-surface' : 'border-transparent text-secondary hover:text-on-surface'}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+
+      {tab === 'audience' ? (
+        <div role="tabpanel" id="panel-audience" aria-labelledby="tab-audience" className="space-y-4">
+          {insights.data ? <Engagement data={insights.data} timeframe={timeframe} /> : null}
+          <TrafficChart points={series} timeframe={timeframe} />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <TopPagesTable rows={paths} />
+            <ReferrersMap referrers={referrers} />
+            <DeviceStats rows={devices} />
+            <Panel id="countries" title="Page views by country">
+              <GeoIpLeafletMap data={geo} title="" />
+              <GeoAttribution />
+            </Panel>
+          </div>
+        </div>
+      ) : (
+        <div role="tabpanel" id="panel-speed" aria-labelledby="tab-speed">
+          {insights.isLoading ? <p className="text-sm text-secondary">Loading Speed Insights…</p> : null}
+          {insights.isError ? (
+            <p role="alert" className="text-sm text-error">
+              Couldn&apos;t load Speed Insights. Try refreshing the page.
+            </p>
+          ) : null}
+          {insights.data ? <SpeedInsights data={insights.data} timeframe={timeframe} /> : null}
+        </div>
+      )}
     </PageContainer>
   );
 }

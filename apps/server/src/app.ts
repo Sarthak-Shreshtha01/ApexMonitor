@@ -18,6 +18,7 @@ import { keysRouter } from '@modules/keys/keys.router';
 import { tracesRouter } from '@modules/traces/traces.router';
 import { rumRouter } from '@modules/rum';
 import { alertsRouter } from '@modules/alerts/alerts.router';
+import { slosRouter } from '@modules/slos/slo.router';
 import { API_PREFIX, HEALTH_ENDPOINT, STATUS_ENDPOINT, SERVER_ENDPOINTS } from '@shared/constants/endpoints';
 import { errorHandler, notFoundHandler } from '@shared/middleware/error-handler';
 import { httpLoggerOptions } from '@shared/utils/logger';
@@ -76,6 +77,7 @@ export function createApp(): Application {
   v1.use(SERVER_ENDPOINTS.modules.keys, keysRouter);
   v1.use(SERVER_ENDPOINTS.modules.traces, tracesRouter);
   v1.use(SERVER_ENDPOINTS.modules.alerts, alertsRouter);
+  v1.use(SERVER_ENDPOINTS.modules.slos, slosRouter);
   v1.use(SERVER_ENDPOINTS.modules.invitations, invitationsRouter);
 
   app.use(API_PREFIX, v1);

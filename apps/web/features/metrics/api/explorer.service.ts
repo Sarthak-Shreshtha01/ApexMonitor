@@ -69,18 +69,6 @@ export interface ErrorGroups {
   groups: ErrorGroup[];
 }
 
-/** Rows of GET /metrics/latency: every endpoint, busiest first. */
-export interface EndpointRow {
-  endpoint: string;
-  method: string;
-  request_count: number;
-  error_count: number;
-  p50_ms: number;
-  p95_ms: number;
-  p99_ms: number;
-  avg_ms: number;
-}
-
 export interface ActivityEvent {
   id: number;
   action: string;
@@ -92,17 +80,69 @@ export interface ActivityEvent {
   actor: { id: string; name: string; email: string } | null;
 }
 
+/** GET /metrics/endpoints: every endpoint, this window and the one before. */
+export interface EndpointCompare {
+  method: string;
+  endpoint: string;
+  current: WindowStats;
+  previous: WindowStats;
+}
+
+/** GET /metrics/heatmap: requests per hour per latency band (`bandsMs` are upper bounds; one more open band). */
+export interface LatencyHeatmap {
+  timeframe: string;
+  bandsMs: number[];
+  hours: { bucket: string; requests: number; counts: number[] }[];
+}
+
+type Vital = 'lcp' | 'fcp' | 'ttfb';
+export interface VitalDistribution {
+  p75: number;
+  samples: number;
+  good: number;
+  needsImprovement: number;
+  poor: number;
+}
+export interface VitalBreakdown {
+  samples: number;
+  lcpP75: number;
+  fcpP75: number;
+  ttfbP75: number;
+  poorLcpShare: number;
+}
+export interface Engagement {
+  pageViews: number;
+  visitors: number;
+  sessions: number;
+  bounceRate: number;
+  pagesPerSession: number;
+  medianSessionSeconds: number;
+}
+/** GET /rum/insights: Speed Insights and engagement from raw browser events (kept `rawRetentionDays`). */
+export interface RumInsights {
+  timeframe: string;
+  rawRetentionDays: number;
+  thresholds: Record<Vital, [number, number]>;
+  score: number | null;
+  vitals: Record<Vital, VitalDistribution>;
+  trend: { bucket: string; lcp: number; fcp: number; ttfb: number; samples: number }[];
+  routes: (VitalBreakdown & { path: string; views: number })[];
+  devices: (VitalBreakdown & { device: string })[];
+  countries: (VitalBreakdown & { country: string })[];
+  os: { os: string; views: number }[];
+  engagement: Engagement;
+  /** Null when the window before is older than the raw events are kept. */
+  previous: Engagement | null;
+}
+
 export const explorerService = {
-  endpoints: async (projectId: string, timeframe: string): Promise<EndpointRow[]> =>
-    (await apiClient.get<EndpointRow[]>(ENDPOINTS.metrics.latency, { params: { projectId, timeframe, limit: 200 } })).data.map((r) => ({
-      ...r,
-      request_count: Number(r.request_count),
-      error_count: Number(r.error_count),
-      p50_ms: Number(r.p50_ms),
-      p95_ms: Number(r.p95_ms),
-      p99_ms: Number(r.p99_ms),
-      avg_ms: Number(r.avg_ms),
-    })),
+  endpointsCompare: async (projectId: string, timeframe: string): Promise<EndpointCompare[]> =>
+    (await apiClient.get<{ endpoints: EndpointCompare[] }>(ENDPOINTS.metrics.endpoints, { params: { projectId, timeframe, limit: 300 } }))
+      .data.endpoints,
+  heatmap: async (projectId: string, timeframe: string): Promise<LatencyHeatmap> =>
+    (await apiClient.get<LatencyHeatmap>(ENDPOINTS.metrics.heatmap, { params: { projectId, timeframe } })).data,
+  rumInsights: async (projectId: string, timeframe: string): Promise<RumInsights> =>
+    (await apiClient.get<RumInsights>(ENDPOINTS.rum.insights, { params: { projectId, timeframe } })).data,
   endpoint: async (projectId: string, timeframe: string, method: string, endpoint: string): Promise<EndpointDetail> =>
     (await apiClient.get<EndpointDetail>(ENDPOINTS.metrics.endpoint, { params: { projectId, timeframe, method, endpoint } })).data,
   errors: async (projectId: string, timeframe: string): Promise<ErrorGroups> =>

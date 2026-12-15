@@ -4,6 +4,8 @@ import { validateRumWriteKey } from '@modules/auth/middleware/auth.middleware';
 import { requireAuth } from '@shared/middleware/require-auth';
 import { RumController } from './rum.controller';
 import { asyncHandler } from '@shared/middleware/async-handler';
+import { requireProjectAccess } from '@shared/middleware/require-project-access';
+import { RumInsightsController } from './rum-insights.controller';
 
 const router = Router();
 const controller = new RumController();
@@ -18,5 +20,12 @@ router.get(SERVER_ENDPOINTS.rum.paths, requireAuth, asyncHandler(controller.path
 router.get(SERVER_ENDPOINTS.rum.devices, requireAuth, asyncHandler(controller.devices));
 router.get(SERVER_ENDPOINTS.rum.geo, requireAuth, asyncHandler(controller.geo));
 router.get(SERVER_ENDPOINTS.rum.referrers, requireAuth, asyncHandler(controller.referrers));
+// Speed Insights and engagement from raw events (members of the project).
+router.get(
+  SERVER_ENDPOINTS.rum.insights,
+  requireAuth,
+  requireProjectAccess({ source: 'query' }),
+  asyncHandler(new RumInsightsController().insights),
+);
 
 export { router as rumRouter };

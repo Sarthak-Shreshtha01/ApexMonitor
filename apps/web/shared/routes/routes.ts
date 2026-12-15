@@ -32,6 +32,8 @@ export const ROUTES = {
     requestDetail: (requestId: string) => `/requests/${encodeURIComponent(requestId)}`,
     keys: '/keys',
     alerts: '/alerts',
+    /** Service level objectives and error budgets. */
+    slos: '/slos',
     insights: '/insights',
     billing: '/billing',
     /** Printable invoice; numbers contain slashes (AM/26-27/000001), kept as path segments. */

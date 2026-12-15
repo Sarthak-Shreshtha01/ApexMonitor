@@ -2,49 +2,52 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, Search } from 'lucide-react';
-import { useProjectStore } from '@/features/projects/state/project.store';
 import { useDashboardStore } from '@/features/dashboard/state/dashboard.store';
-import { explorerService, type EndpointRow } from '@/features/metrics/api/explorer.service';
+import type { EndpointCompare } from '@/features/metrics/api/explorer.service';
+import { useEndpointsCompare } from '@/features/metrics/hooks/useExplorer';
+import { compareTo } from '@/shared/format/compare';
 import { formatCount, formatLatency, formatPercent } from '@/shared/format/metrics';
 import { errorRateTone, latencyTone, TONE_TEXT_CLASS } from '@/shared/format/severity';
 import { ROUTES } from '@/shared/routes/routes';
 import { INPUT, PageContainer, PageHeader, Panel } from '@/shared/ui/Page';
 
-type SortKey = 'requests' | 'errorRate' | 'p95' | 'p99' | 'avg';
-const SORTS: { key: SortKey; label: string }[] = [
+type SortKey = 'requests' | 'errorRate' | 'p50' | 'p95' | 'p99' | 'apdex';
+const SORTS: { key: SortKey; label: string; hide?: string }[] = [
   { key: 'requests', label: 'Requests' },
   { key: 'errorRate', label: 'Error rate' },
-  { key: 'avg', label: 'Avg' },
-  { key: 'p95', label: 'p95' },
-  { key: 'p99', label: 'p99' },
+  { key: 'p50', label: 'p50', hide: 'hidden lg:table-cell' },
+  { key: 'p95', label: 'p95', hide: 'hidden md:table-cell' },
+  { key: 'p99', label: 'p99', hide: 'hidden sm:table-cell' },
+  { key: 'apdex', label: 'Apdex', hide: 'hidden lg:table-cell' },
 ];
-
-const errorRate = (r: EndpointRow) => (r.request_count > 0 ? (r.error_count / r.request_count) * 100 : 0);
-const sortValue: Record<SortKey, (r: EndpointRow) => number> = {
-  requests: (r) => r.request_count,
-  errorRate,
-  avg: (r) => r.avg_ms,
-  p95: (r) => r.p95_ms,
-  p99: (r) => r.p99_ms,
+/** Apdex sorts worst first; everything else biggest first. */
+const sortValue: Record<SortKey, (r: EndpointCompare) => number> = {
+  requests: (r) => r.current.requests,
+  errorRate: (r) => r.current.errorRate,
+  p50: (r) => r.current.p50,
+  p95: (r) => r.current.p95,
+  p99: (r) => r.current.p99,
+  apdex: (r) => -r.current.apdex,
 };
+
+function Delta({ current, previous, worse, points }: { current: number; previous: number; worse?: boolean; points?: boolean }) {
+  if (previous === 0 && current === 0) return null;
+  const c = compareTo(current, previous, { higherIsWorse: worse, points });
+  if (!c.text || c.text === 'no change') return null;
+  return <span className={`block text-[10px] ${TONE_TEXT_CLASS[c.tone]}`}>{c.text}</span>;
+}
 
 /** Every endpoint in the timeframe: find one, sort by what hurts, open it. */
 export function EndpointsList() {
-  const projectId = useProjectStore((s) => s.activeProjectId);
   const timeframe = useDashboardStore((s) => s.timeframe);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortKey>('requests');
-  const query = useQuery({
-    queryKey: ['metrics', 'endpoints', projectId, timeframe],
-    queryFn: () => explorerService.endpoints(projectId!, timeframe),
-    enabled: !!projectId,
-  });
-
+  const query = useEndpointsCompare();
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (query.data ?? [])
+      .filter((r) => r.current.requests > 0)
       .filter((r) => !term || `${r.method} ${r.endpoint}`.toLowerCase().includes(term))
       .sort((a, b) => sortValue[sort](b) - sortValue[sort](a));
   }, [query.data, search, sort]);
@@ -57,8 +60,8 @@ export function EndpointsList() {
       />
       <Panel
         id="endpoints"
-        title={query.data ? `${query.data.length} endpoint${query.data.length === 1 ? '' : 's'}` : 'Endpoints'}
-        description="Latency percentiles are merged over all requests (not averaged per hour)."
+        title={query.data ? `${rows.length} endpoint${rows.length === 1 ? '' : 's'}` : 'Endpoints'}
+        description={`Changes are against the ${timeframe} before. Latency percentiles are merged over all requests (not averaged per hour).`}
         bodyClassName="pt-3"
         actions={
           <div className="relative w-full sm:w-72">
@@ -97,7 +100,7 @@ export function EndpointsList() {
                       key={s.key}
                       scope="col"
                       aria-sort={sort === s.key ? 'descending' : 'none'}
-                      className={`px-3 py-2 text-right font-medium ${s.key === 'avg' || s.key === 'p95' ? 'hidden md:table-cell' : ''} ${s.key === 'p99' ? 'hidden sm:table-cell' : ''}`}
+                      className={`px-3 py-2 text-right font-medium ${s.hide ?? ''}`}
                     >
                       <button
                         type="button"
@@ -113,7 +116,8 @@ export function EndpointsList() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {rows.map((r) => {
-                  const rate = errorRate(r);
+                  const c = r.current;
+                  const p = r.previous;
                   return (
                     <tr key={`${r.method} ${r.endpoint}`} className="hover:bg-surface-container">
                       <td className="max-w-0 w-full px-4 sm:px-5 py-2">
@@ -125,20 +129,28 @@ export function EndpointsList() {
                           <span className="truncate font-mono text-[13px] text-on-surface hover:text-primary">{r.endpoint}</span>
                         </Link>
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatCount(r.request_count)}</td>
-                      <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[errorRateTone(rate, r.request_count)]}`}>
-                        {formatPercent(Number(rate.toFixed(2)))}
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCount(c.requests)}
+                        <Delta current={c.requests} previous={p.requests} />
                       </td>
-                      <td className={`hidden md:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(r.avg_ms)]}`}>
-                        {formatLatency(r.avg_ms)}
+                      <td className={`px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[errorRateTone(c.errorRate, c.requests)]}`}>
+                        {formatPercent(c.errorRate)}
+                        {p.requests > 0 ? <Delta current={c.errorRate} previous={p.errorRate} worse points /> : null}
                       </td>
-                      <td className={`hidden md:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(r.p95_ms)]}`}>
-                        {formatLatency(r.p95_ms)}
+                      <td className={`hidden lg:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(c.p50)]}`}>
+                        {formatLatency(c.p50)}
+                      </td>
+                      <td className={`hidden md:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(c.p95)]}`}>
+                        {formatLatency(c.p95)}
+                        {p.requests > 0 ? <Delta current={c.p95} previous={p.p95} worse /> : null}
+                      </td>
+                      <td className={`hidden sm:table-cell px-3 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(c.p99)]}`}>
+                        {formatLatency(c.p99)}
                       </td>
                       <td
-                        className={`hidden sm:table-cell px-3 sm:pr-5 py-2 text-right tabular-nums ${TONE_TEXT_CLASS[latencyTone(r.p99_ms)]}`}
+                        className={`hidden lg:table-cell px-3 sm:pr-5 py-2 text-right tabular-nums ${c.apdex >= 0.94 ? 'text-success' : c.apdex >= 0.85 ? 'text-warning' : 'text-error'}`}
                       >
-                        {formatLatency(r.p99_ms)}
+                        {c.apdex.toFixed(2)}
                       </td>
                     </tr>
                   );
